@@ -4458,6 +4458,14 @@ function TempQuickView({devices, log, setLog, upsert, onExit}) {
           <div style={{padding:'14px 16px',borderRadius:12,marginBottom:14,background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',
             fontSize:16,fontWeight:700,color:'var(--t-166534,#166534)'}}>✅ Alles erfasst für heute.</div>
         )}
+        {devices.length===0&&(
+          <div style={{padding:'18px',borderRadius:14,background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',
+            fontSize:15,lineHeight:1.5,color:'var(--t-92400e,#92400e)'}}>
+            <div style={{fontWeight:700,marginBottom:6}}>Dieser Browser ist noch nicht mit deinem Kitchen OS verbunden.</div>
+            Am Rechner im Kitchen OS auf ⚙ Einstellungen → „Verbindungslink kopieren“, den Link per AirDrop oder Notizen aufs iPhone holen
+            und hier im selben Browser öffnen. Das ist nur einmal nötig. Danach diese Seite über den Kurzbefehl erneut öffnen.
+          </div>
+        )}
         <div style={{display:'grid',gap:12}}>
           {devices.map(card)}
         </div>
