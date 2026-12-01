@@ -4482,6 +4482,25 @@ function TempQuickView({devices, log, setLog, upsert, onExit, connected=false}) 
   );
 }
 
+// HACCP-Log aus Supabase laden und mit lokal gespeicherten Einträgen zusammenführen:
+// Einträge, die nur auf diesem Gerät liegen (z. B. weil die Tabelle fehlte), werden hochgeladen statt verworfen.
+async function loadHaccpMerged(client) {
+  const hl = await client.from('haccp_log').select('*').order('datum',{ascending:false}).limit(1500);
+  if (hl.error || !hl.data) return;
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem('simple_haccp_log')||'[]'); } catch(e) {}
+  const ids = new Set(hl.data.map(e=>e.id));
+  const missing = local.filter(e=>e && e.id && !ids.has(e.id));
+  if (missing.length) {
+    const up = await client.from('haccp_log').upsert(missing);
+    if (up.error) console.warn("HACCP-Upload fehlgeschlagen:", up.error.message);
+  }
+  const merged = [...hl.data, ...local.filter(e=>e && e.id && !ids.has(e.id))]
+    .sort((a,b)=>a.datum<b.datum?1:a.datum>b.datum?-1:0);
+  HACCP_LOG_SETTER.current && HACCP_LOG_SETTER.current(merged);
+}
+const HACCP_LOG_SETTER = {current:null};
+
 function App() {
   const [tab, setTab] = useState(0);
   const [quickTemp, setQuickTemp] = useState(()=>window.location.hash==='#temp');
@@ -4521,6 +4540,7 @@ function App() {
   const [eventChecked, setEventChecked] = useLS('simple_event_checked', []);
   const [haccpDevices, setHaccpDevices] = useLS('simple_haccp_devices', HACCP_SEED);
   const [haccpLog,     setHaccpLog]     = useLS('simple_haccp_log', []);
+  HACCP_LOG_SETTER.current = setHaccpLog;
   // Grenzwert-Migration für bereits gespeicherte Geräte-Configs (localStorage)
   useEffect(()=>{ setHaccpDevices(prev=>migrateHaccpDevices(prev)); // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
@@ -4596,10 +4616,7 @@ function App() {
           }
         } catch(e) {}
         // HACCP-Log laden – Tabelle darf fehlen (Migration evtl. noch nicht ausgeführt)
-        try {
-          const hl = await client.from('haccp_log').select('*').order('datum',{ascending:false}).limit(1500);
-          if (!hl.error && hl.data) setHaccpLog(hl.data);
-        } catch(e) {}
+        try { await loadHaccpMerged(client); } catch(e) {}
         setSyncStatus('ok');
       } catch(e) { setSyncStatus('error'); setSyncError(e.message); }
       setLoading(false);
@@ -4646,10 +4663,7 @@ function App() {
   // ── HACCP: beim Öffnen des Tabs (und Rückkehr aufs Handy) frisch laden ──
   const refreshHaccp = useCallback(async () => {
     if (!client) return;
-    try {
-      const hl = await client.from('haccp_log').select('*').order('datum',{ascending:false}).limit(1500);
-      if (!hl.error && hl.data) setHaccpLog(hl.data);
-    } catch(e) {}
+    try { await loadHaccpMerged(client); } catch(e) {}
   }, [client, setHaccpLog]);
   useEffect(() => {
     if (tab!==10 && !quickTemp) return;
