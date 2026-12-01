@@ -4384,11 +4384,12 @@ function TempQuickView({devices, log, setLog, upsert, onExit, connected=false}) 
   const card = (dev, idx) => {
     const e = entryFor(dev.id);
     const showInput = !e || !!editing[dev.id];
-    const raw = inputs[dev.id] ?? '';
-    const t = parseFloat(String(raw).replace(',','.'));
+    const raw = inputs[dev.id] ?? (dev.max<0 ? '-' : '');
+    const t = parseFloat(String(raw).replace(',','.').replace('−','-'));
     const valid = !isNaN(t);
     const out = valid && !haccpInRange(dev,t);
     const note = notes[dev.id] ?? '';
+    const toggleSign = () => setInputs(p=>({...p,[dev.id]: raw.startsWith('-') ? raw.slice(1) : '-'+raw}));
     const canSave = valid && (!out || note.trim().length>=3);
     const doSave = () => {
       if (!canSave) return;
@@ -4396,7 +4397,7 @@ function TempQuickView({devices, log, setLog, upsert, onExit, connected=false}) 
         zeit:new Date().toISOString(), nachgetragen:false, massnahme:out?note.trim():''};
       setLog(prev=>[entry, ...prev.filter(x=>x.id!==entry.id)]);
       upsert && upsert('haccp_log', entry);
-      setInputs(p=>({...p,[dev.id]:''})); setNotes(p=>({...p,[dev.id]:''}));
+      setInputs(p=>{const n={...p}; delete n[dev.id]; return n;}); setNotes(p=>({...p,[dev.id]:''}));
       setEditing(p=>({...p,[dev.id]:false}));
     };
     const ok = e && haccpInRange(dev, e.temp);
@@ -4419,6 +4420,8 @@ function TempQuickView({devices, log, setLog, upsert, onExit, connected=false}) 
         ) : (
           <div>
             <div style={{display:'flex',gap:10}}>
+              <button type="button" onClick={toggleSign} title="Vorzeichen wechseln" className="btn btn-secondary"
+                style={{height:72,minWidth:64,fontSize:30,fontWeight:700,borderRadius:12,flexShrink:0}}>±</button>
               <input type="text" inputMode="decimal" enterKeyHint="done" autoFocus={idx===devices.findIndex(d=>!entryFor(d.id))}
                 placeholder="°C" value={raw}
                 onChange={ev=>setInputs(p=>({...p,[dev.id]:ev.target.value}))}
