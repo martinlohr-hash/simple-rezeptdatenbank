@@ -4372,7 +4372,7 @@ function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
 // ── TEMPERATUR-SCHNELLERFASSUNG (#temp) ──────────────────────────────────────
 // Direktlink für den Handy-Kurzbefehl: nur die Geräte, große Eingabefelder.
 
-function TempQuickView({devices, log, setLog, upsert, onExit}) {
+function TempQuickView({devices, log, setLog, upsert, onExit, connected=false}) {
   const today = haccpDateStr();
   const [inputs, setInputs]   = useState({});
   const [notes, setNotes]     = useState({});
@@ -4461,9 +4461,14 @@ function TempQuickView({devices, log, setLog, upsert, onExit}) {
         {devices.length===0&&(
           <div style={{padding:'18px',borderRadius:14,background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',
             fontSize:15,lineHeight:1.5,color:'var(--t-92400e,#92400e)'}}>
-            <div style={{fontWeight:700,marginBottom:6}}>Dieser Browser ist noch nicht mit deinem Kitchen OS verbunden.</div>
-            Am Rechner im Kitchen OS auf ⚙ Einstellungen → „Verbindungslink kopieren“, den Link per AirDrop oder Notizen aufs iPhone holen
-            und hier im selben Browser öffnen. Das ist nur einmal nötig. Danach diese Seite über den Kurzbefehl erneut öffnen.
+            {connected ? (<>
+              <div style={{fontWeight:700,marginBottom:6}}>Noch keine Kühlgeräte in der Datenbank.</div>
+              Öffne das Kitchen OS einmal auf dem Rechner, auf dem die Geräte angelegt sind. Die Geräte werden dann automatisch übernommen.
+            </>) : (<>
+              <div style={{fontWeight:700,marginBottom:6}}>Dieser Browser ist noch nicht mit deinem Kitchen OS verbunden.</div>
+              Am Rechner im Kitchen OS auf ⚙ Einstellungen → „Verbindungslink kopieren“, den Link per AirDrop oder Notizen aufs iPhone holen
+              und hier im selben Browser öffnen. Das ist nur einmal nötig. Danach diese Seite über den Kurzbefehl erneut öffnen.
+            </>)}
           </div>
         )}
         <div style={{display:'grid',gap:12}}>
@@ -4581,6 +4586,10 @@ function App() {
             if (d.targetWePct!=null)  setTargetWePct(d.targetWePct);
             if (d.targetDB!=null)     setTargetDB(d.targetDB);
             if (Array.isArray(d.haccpDevices)&&d.haccpDevices.length) setHaccpDevices(migrateHaccpDevices(d.haccpDevices));
+          }
+          // HACCP-Geräte nur lokal vorhanden → einmalig in die DB übernehmen, damit andere Geräte sie kennen
+          if (!(Array.isArray(d?.haccpDevices)&&d.haccpDevices.length) && haccpDevices.length) {
+            await client.from('settings').upsert([{id:'global', data:{...(d||{}), haccpDevices}}]);
           }
         } catch(e) {}
         // HACCP-Log laden – Tabelle darf fehlen (Migration evtl. noch nicht ausgeführt)
@@ -4736,7 +4745,7 @@ function App() {
 
   if (quickTemp) return (
     <>
-      <TempQuickView devices={haccpDevices} log={haccpLog} setLog={setHaccpLog} upsert={upsert}
+      <TempQuickView devices={haccpDevices} log={haccpLog} setLog={setHaccpLog} upsert={upsert} connected={!!client}
         onExit={()=>{ history.replaceState(null,'',window.location.pathname); setQuickTemp(false); setTab(10); }}/>
       <Toasts toasts={toasts} onDismiss={dismissToast}/>
     </>
