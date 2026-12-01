@@ -930,8 +930,11 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
             const age = bestPriceAge(a, warnDays, alertDays);
             const suppliers = allSuppliers(a);
             const hasVariants = (a.varianten||[]).length > 0;
-            const ppuMin = hasVariants ? Math.min(...suppliers.map(s=>supPpu(a,s))) : ppu;
-            const ppuMax = hasVariants ? Math.max(...suppliers.map(s=>supPpu(a,s))) : ppu;
+            // EK-Spanne folgt der €/Einheit-Spanne: links der Lieferant mit dem günstigsten, rechts der mit dem teuersten Einheitspreis
+            const byPpu = [...suppliers].sort((x,y)=>supPpu(a,x)-supPpu(a,y));
+            const cheapest = byPpu[0], priciest = byPpu[byPpu.length-1];
+            const ppuMin = hasVariants ? supPpu(a,cheapest) : ppu;
+            const ppuMax = hasVariants ? supPpu(a,priciest) : ppu;
             return (
               <tr key={a.id} style={{...(a.archiv?{opacity:.5}:{}),cursor:'pointer'}} onClick={()=>setModal({...a})}>
                 <td style={{padding:'4px 6px',textAlign:'center'}} onClick={e=>e.stopPropagation()}>
@@ -941,7 +944,11 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                 </td>
                 <td><strong>{a.name}</strong></td>
                 <td style={{color:'var(--t-566373,#566373)'}}>{a.g} {a.e}</td>
-                <td>{fmt(a.ek)}</td>
+                <td>
+                  {hasVariants && cheapest.ek !== priciest.ek
+                    ? <span title={`${cheapest.lief||'—'}: ${fmt(cheapest.ek)}\n${priciest.lief||'—'}: ${fmt(priciest.ek)}`}>{fmt(cheapest.ek)}–{fmt(priciest.ek)}</span>
+                    : fmt(a.ek)}
+                </td>
                 <td style={{fontFamily:'monospace'}}>
                   {hasVariants
                     ? <span>{fmt(ppuMin)}–{fmt(ppuMax)}<span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>/{a.e}</span></span>
