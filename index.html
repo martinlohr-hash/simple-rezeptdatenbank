@@ -4369,8 +4369,111 @@ function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
   );
 }
 
+// ── TEMPERATUR-SCHNELLERFASSUNG (#temp) ──────────────────────────────────────
+// Direktlink für den Handy-Kurzbefehl: nur die Geräte, große Eingabefelder.
+
+function TempQuickView({devices, log, setLog, upsert, onExit}) {
+  const today = haccpDateStr();
+  const [inputs, setInputs]   = useState({});
+  const [notes, setNotes]     = useState({});
+  const [editing, setEditing] = useState({});
+  const entryFor = gid => log.find(e=>e.datum===today&&e.geraet===gid);
+  const doneCount = devices.filter(d=>entryFor(d.id)).length;
+  const allDone = devices.length>0 && doneCount===devices.length;
+
+  const card = (dev, idx) => {
+    const e = entryFor(dev.id);
+    const showInput = !e || !!editing[dev.id];
+    const raw = inputs[dev.id] ?? '';
+    const t = parseFloat(String(raw).replace(',','.'));
+    const valid = !isNaN(t);
+    const out = valid && !haccpInRange(dev,t);
+    const note = notes[dev.id] ?? '';
+    const canSave = valid && (!out || note.trim().length>=3);
+    const doSave = () => {
+      if (!canSave) return;
+      const entry = {id:haccpEntryId(today,dev.id), datum:today, geraet:dev.id, temp:t,
+        zeit:new Date().toISOString(), nachgetragen:false, massnahme:out?note.trim():''};
+      setLog(prev=>[entry, ...prev.filter(x=>x.id!==entry.id)]);
+      upsert && upsert('haccp_log', entry);
+      setInputs(p=>({...p,[dev.id]:''})); setNotes(p=>({...p,[dev.id]:''}));
+      setEditing(p=>({...p,[dev.id]:false}));
+    };
+    const ok = e && haccpInRange(dev, e.temp);
+    return (
+      <div key={dev.id} style={{background:'var(--b-fff,#fff)',borderRadius:16,padding:'18px 18px 20px',
+        border:`2px solid ${e&&!editing[dev.id]?(ok?'var(--d-bbf7d0,#bbf7d0)':'var(--d-fca5a5,#fca5a5)'):'var(--d-e2e8f0,#e2e8f0)'}`}}>
+        <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8,marginBottom:12}}>
+          <div style={{fontSize:20,fontWeight:700,color:'var(--t-1a1a1a,#1a1a1a)'}}>{dev.name}</div>
+          <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',flexShrink:0}}>Soll {dev.min} bis {dev.max} °C</div>
+        </div>
+        {!showInput ? (
+          <div style={{display:'flex',alignItems:'center',gap:12}}>
+            <span style={{fontSize:36,fontWeight:700,letterSpacing:'-.5px',color:ok?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)'}}>
+              {ok?'✓':'⚠'} {haccpFmtTemp(e.temp)}
+            </span>
+            <span style={{flex:1}}/>
+            <button className="btn btn-secondary" style={{fontSize:15,padding:'10px 14px'}}
+              onClick={()=>{setEditing(p=>({...p,[dev.id]:true}));setInputs(p=>({...p,[dev.id]:String(e.temp).replace('.',',')}));setNotes(p=>({...p,[dev.id]:e.massnahme||''}));}}>Ändern</button>
+          </div>
+        ) : (
+          <div>
+            <div style={{display:'flex',gap:10}}>
+              <input type="text" inputMode="decimal" enterKeyHint="done" autoFocus={idx===devices.findIndex(d=>!entryFor(d.id))}
+                placeholder="°C" value={raw}
+                onChange={ev=>setInputs(p=>({...p,[dev.id]:ev.target.value}))}
+                onKeyDown={ev=>ev.key==='Enter'&&doSave()}
+                style={{flex:1,minWidth:0,height:72,padding:'0 16px',borderRadius:12,fontSize:36,fontWeight:700,textAlign:'center',
+                  border:`2px solid ${out?'var(--d-fca5a5,#fca5a5)':'var(--d-cbd5e1,#cbd5e1)'}`}}/>
+              <button className="btn btn-primary" onClick={doSave} disabled={!canSave}
+                style={{height:72,minWidth:88,fontSize:20,fontWeight:700,borderRadius:12,opacity:canSave?1:.4,flexShrink:0}}>OK</button>
+            </div>
+            {out&&(
+              <div style={{marginTop:10}}>
+                <div style={{fontSize:14,fontWeight:600,color:'var(--t-dc2626,#dc2626)',marginBottom:6}}>⚠ Außerhalb Soll-Bereich: Maßnahme eintragen</div>
+                <input type="text" placeholder="z. B. Ware umgelagert, Techniker informiert" value={note}
+                  onChange={ev=>setNotes(p=>({...p,[dev.id]:ev.target.value}))}
+                  onKeyDown={ev=>ev.key==='Enter'&&doSave()}
+                  style={{width:'100%',padding:'12px 14px',border:'2px solid var(--d-fca5a5,#fca5a5)',borderRadius:10,fontSize:16}}/>
+              </div>
+            )}
+            {e&&<button className="btn btn-ghost btn-sm" style={{marginTop:8,color:'var(--t-5e6e7f,#5e6e7f)'}} onClick={()=>setEditing(p=>({...p,[dev.id]:false}))}>Abbrechen</button>}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div style={{minHeight:'100vh',background:'var(--b-f3f4f6,#f3f4f6)',padding:'20px 16px 40px'}}>
+      <div style={{maxWidth:560,margin:'0 auto'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,marginBottom:6}}>
+          <h1 style={{fontSize:22,fontWeight:700,letterSpacing:'-.5px',margin:0,color:'var(--t-1a1a1a,#1a1a1a)',whiteSpace:'nowrap'}}>🌡 Temperaturen</h1>
+          <button className="btn btn-ghost btn-sm" style={{color:'var(--t-5e6e7f,#5e6e7f)',whiteSpace:'nowrap'}} onClick={onExit}>Kitchen OS →</button>
+        </div>
+        <div style={{fontSize:14,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:16}}>
+          {new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} · {doneCount} von {devices.length} erfasst
+        </div>
+        {allDone&&(
+          <div style={{padding:'14px 16px',borderRadius:12,marginBottom:14,background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',
+            fontSize:16,fontWeight:700,color:'var(--t-166534,#166534)'}}>✅ Alles erfasst für heute.</div>
+        )}
+        <div style={{display:'grid',gap:12}}>
+          {devices.map(card)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [tab, setTab] = useState(0);
+  const [quickTemp, setQuickTemp] = useState(()=>window.location.hash==='#temp');
+  useEffect(()=>{
+    const h = () => setQuickTemp(window.location.hash==='#temp');
+    window.addEventListener('hashchange', h);
+    return () => window.removeEventListener('hashchange', h);
+  },[]);
   const [sbUrl, setSbUrl] = useLS('sb_url','');
   const [sbKey, setSbKey] = useLS('sb_key','');
   const [showSettings, setShowSettings] = useState(false);
@@ -4529,12 +4632,12 @@ function App() {
     } catch(e) {}
   }, [client, setHaccpLog]);
   useEffect(() => {
-    if (tab!==10) return;
+    if (tab!==10 && !quickTemp) return;
     refreshHaccp();
     const h = () => { if (document.visibilityState==='visible') refreshHaccp(); };
     document.addEventListener('visibilitychange', h);
     return () => document.removeEventListener('visibilitychange', h);
-  }, [tab, refreshHaccp]);
+  }, [tab, quickTemp, refreshHaccp]);
 
   // ── Einkaufsliste & Event geräteübergreifend (settings-Zeile id='shopping') ──
   const cloudListDirty = useRef(false);
@@ -4621,6 +4724,14 @@ function App() {
       <div style={{fontWeight:600,color:'var(--t-374151,#374151)',fontSize:16}}>Lade Daten von Supabase…</div>
       <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Erstverbindung kann einen Moment dauern</div>
     </div>
+  );
+
+  if (quickTemp) return (
+    <>
+      <TempQuickView devices={haccpDevices} log={haccpLog} setLog={setHaccpLog} upsert={upsert}
+        onExit={()=>{ history.replaceState(null,'',window.location.pathname); setQuickTemp(false); setTab(10); }}/>
+      <Toasts toasts={toasts} onDismiss={dismissToast}/>
+    </>
   );
 
   return (
