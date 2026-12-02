@@ -3312,26 +3312,26 @@ function MobileHeader({title, right}) {
 
 function MobileNav({tab, setTab}) {
   const [showMehr, setShowMehr] = useState(false);
-  const isMehrActive = ![0,1,3,5].includes(tab);
+  const isMehrActive = ![8,1,11,10].includes(tab);
 
   const NavIcon = ({type}) => {
     const s = {stroke:'currentColor',fill:'none',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round'};
-    if (type==='dash') return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>;
+    if (type==='cart') return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><path d="M3 4h2l2.4 11.2a1 1 0 001 .8h9.2a1 1 0 001-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg>;
     if (type==='art')  return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none"/></svg>;
-    if (type==='rec')  return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>;
-    if (type==='lief') return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
+    if (type==='inv')  return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg>;
+    if (type==='temp') return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><path d="M14 14.76V4a2 2 0 10-4 0v10.76a4 4 0 104 0z"/><path d="M12 9v7"/></svg>;
     return <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>;
   };
 
   const MEHR_TABS = [
-    {tabIdx:2,label:'Rechnungen',icon:'📄'},
+    {tabIdx:0,label:'Dashboard',icon:'📊'},
+    {tabIdx:3,label:'Rezepte',icon:'📖'},
     {tabIdx:4,label:'Vorprodukte',icon:'🧪'},
-    {tabIdx:8,label:'Einkauf',icon:'🛒'},
+    {tabIdx:5,label:'Lieferanten',icon:'🚚'},
+    {tabIdx:2,label:'Rechnungen',icon:'📄'},
     {tabIdx:6,label:'Preislog',icon:'📈'},
     {tabIdx:7,label:'Vorlagen',icon:'📌'},
     {tabIdx:9,label:'Event',icon:'🎉'},
-    {tabIdx:10,label:'HACCP',icon:'🌡'},
-    {tabIdx:11,label:'Bestand',icon:'📦'},
   ];
 
   return (
@@ -3339,10 +3339,10 @@ function MobileNav({tab, setTab}) {
       <nav className="mob-nav" aria-label="Hauptnavigation">
         <div className="mob-nav-inner">
           {[
-            {id:'dash',tabIdx:0,label:'Dashboard',iconType:'dash'},
-            {id:'art', tabIdx:1,label:'Artikel',  iconType:'art'},
-            {id:'rec', tabIdx:3,label:'Rezepte',  iconType:'rec'},
-            {id:'lief',tabIdx:5,label:'Lieferanten',iconType:'lief'},
+            {id:'cart',tabIdx:8, label:'Einkauf',   iconType:'cart'},
+            {id:'art', tabIdx:1, label:'Artikel',   iconType:'art'},
+            {id:'inv', tabIdx:11,label:'Inventur',  iconType:'inv'},
+            {id:'temp',tabIdx:10,label:'Temperatur',iconType:'temp'},
             {id:'mehr',tabIdx:-1,label:'Mehr',    iconType:'mehr'},
           ].map(n=>{
             const isActive = n.tabIdx===-1?(isMehrActive||showMehr):tab===n.tabIdx;
@@ -3632,6 +3632,174 @@ function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSett
   );
 }
 
+// ── PREIS-CHECK (Regalschild fotografieren → kaufen oder nicht?) ─────────────
+// Menge in der Einheit des Artikels (art.e); null wenn nicht vergleichbar (z.B. Stück vs. kg)
+function qtyInArtUnit(menge, einheit, artE) {
+  const mult = {kg:1,g:0.001,l:1,ml:0.001,cl:0.01,dl:0.1};
+  const u = (einheit||'').toLowerCase(), a = (artE||'').toLowerCase();
+  const sameDim = (isWeightUnit(u)||u==='g') && (isWeightUnit(a)||a==='g') ||
+                  (isVolumeUnit(u) && isVolumeUnit(a));
+  if (sameDim) return menge * mult[u] / mult[a];
+  if (!(u in mult) && !(a in mult)) return menge;   // Stück ↔ Stück
+  return null;
+}
+
+function PriceCheck({articles, apiKey}) {
+  const [scanning, setScanning] = useState(false);
+  const [error, setError] = useState('');
+  const [res, setRes] = useState(null); // {raw, artId, preis, menge, einheit, netto}
+
+  const scan = async (file) => {
+    if (!file) return;
+    if (!apiKey) { setError('Kein API-Key hinterlegt — bitte im Tab „Rechnungen" eintragen.'); return; }
+    setScanning(true); setError(''); setRes(null);
+    try {
+      const b64 = await new Promise((ok,fail)=>{
+        const r=new FileReader();
+        r.onload=e=>ok(e.target.result.split(',')[1]);
+        r.onerror=fail; r.readAsDataURL(file);
+      });
+      const artList = articles.filter(a=>!a.archiv).map(a=>`${a.id}|${a.name}|${a.e}`).join('\n');
+      const systemPrompt = `Du liest ein Preisschild aus einem Supermarkt oder Großmarkt (Regaletikett oder Angebotsschild).
+Extrahiere Produkt, Verkaufspreis und Packungsgröße. Ordne das Produkt dem am besten passenden Artikel aus der Artikelliste zu (Format "id|name|einheit"). Passt keiner, artId null.
+- preis: Preis der Packung/Einheit in Euro. Gibt es Normal- und Aktionspreis, nimm den Aktionspreis.
+- menge + einheit: Packungsgröße (einheit eine von kg, g, l, ml, Stk). "1 kg" → 1, "kg". Preis pro kg ohne Packung (lose Ware) → menge 1, einheit "kg".
+- netto: true nur wenn das Schild ausdrücklich Nettopreise zeigt (z.B. "zzgl. MwSt.", Großmarkt-Nettopreis). Zeigt es netto UND brutto, nimm den Nettopreis und netto true. Sonst false.
+
+ARTIKELLISTE:
+${artList}
+
+Antworte NUR mit gültigem JSON, ohne Erklärung:
+{"raw":"Tomaten rispen","artId":"A093","preis":2.99,"menge":1,"einheit":"kg","netto":false}
+Unbekannte Werte auf null.`;
+      const resp = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{
+          'x-api-key':apiKey,
+          'anthropic-version':'2023-06-01',
+          'content-type':'application/json',
+          'anthropic-dangerous-direct-browser-access':'true',
+        },
+        body:JSON.stringify({
+          model:'claude-haiku-4-5-20251001',
+          max_tokens:512,
+          system:systemPrompt,
+          messages:[{role:'user',content:[
+            {type:'image',source:{type:'base64',media_type:file.type||'image/jpeg',data:b64}},
+            {type:'text',text:'Lies das Preisschild.'}
+          ]}]
+        })
+      });
+      const json = await resp.json();
+      if(!resp.ok) throw new Error(json.error?.message||'API Fehler');
+      const m = json.content[0].text.match(/\{[\s\S]*\}/);
+      if(!m) throw new Error('Kein JSON in Antwort');
+      const p = JSON.parse(m[0]);
+      if(p.preis==null) throw new Error('Kein Preis erkannt — Schild näher/schärfer fotografieren.');
+      setRes({raw:p.raw||'', artId:p.artId||null, preis:p.preis, menge:p.menge??1, einheit:p.einheit||'kg', netto:!!p.netto});
+    } catch(e){ setError(e.message); }
+    setScanning(false);
+  };
+
+  const set = patch => setRes(r=>({...r,...patch}));
+  const art = res && res.artId ? articles.find(a=>a.id===res.artId) : null;
+  const best = art ? bestSupplier(art) : null;
+  const mwst = art && getKat(art)==='Food' ? 7 : 19;
+  const preis = parseFloat(String(res?.preis??'').replace(',','.'));
+  const menge = parseFloat(String(res?.menge??'').replace(',','.'));
+  const qty = art && menge>0 ? qtyInArtUnit(menge, res.einheit, art.e) : null;
+  const labelPpu = qty>0 && preis>0 ? (res.netto ? preis : preis/(1+mwst/100)) / qty : null;
+  const diff = labelPpu!=null && best && best.ppu>0 ? (labelPpu-best.ppu)/best.ppu : null;
+  const verdict = diff==null ? null
+    : diff <= -0.05 ? {t:'Kaufen – gutes Angebot', c:'var(--t-15803d,#15803d)', b:'var(--b-f0fdf4,#f0fdf4)', d:'var(--d-86efac,#86efac)', i:'✅'}
+    : diff <=  0.05 ? {t:'Normaler Preis', c:'var(--t-92400e,#92400e)', b:'var(--b-fffbeb,#fffbeb)', d:'var(--d-fcd34d,#fcd34d)', i:'➖'}
+    :                 {t:'Nicht kaufen – zu teuer', c:'var(--t-b91c1c,#b91c1c)', b:'var(--b-fef2f2,#fef2f2)', d:'var(--d-fca5a5,#fca5a5)', i:'✋'};
+
+  const katGroups = {Food:[],Bev:[],Nonfood:[]};
+  articles.filter(a=>!a.archiv).sort((a,b)=>a.name.localeCompare(b.name,'de'))
+    .forEach(a=>{ (katGroups[getKat(a)]||katGroups.Food).push(a); });
+
+  return (
+    <div style={{marginBottom:18}}>
+      {scanning ? (
+        <div className="invoice-drop" style={{display:'block',margin:0,padding:'18px 12px'}}>
+          <div style={{fontSize:28}}>⏳</div>
+          <p style={{fontWeight:600,color:'var(--t-374151,#374151)'}}>Preisschild wird gelesen…</p>
+        </div>
+      ) : (
+        <label className="invoice-drop" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:12,margin:0,padding:'16px 12px'}}>
+          <input type="file" accept="image/*" capture="environment" style={{display:'none'}}
+            onChange={e=>{const f=e.target.files[0]; e.target.value=''; if(f) scan(f);}}/>
+          <span style={{fontSize:26}}>🏷</span>
+          <span style={{textAlign:'left'}}>
+            <span style={{display:'block',fontWeight:700,color:'var(--t-374151,#374151)'}}>Preisschild prüfen</span>
+            <span style={{display:'block',fontSize:12,color:'var(--t-64748b,#64748b)'}}>Foto im Laden – lohnt sich der Kauf?</span>
+          </span>
+        </label>
+      )}
+
+      {error && <div className="warn-banner" style={{background:'var(--b-fef2f2,#fef2f2)',borderColor:'var(--d-fca5a5,#fca5a5)',color:'var(--t-b91c1c,#b91c1c)',marginTop:10}}>⚠ {error}</div>}
+
+      {res && (
+        <div style={{marginTop:10,border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:14,background:'var(--b-f8fafc,#f8fafc)'}}>
+          {verdict ? (
+            <div style={{background:verdict.b,border:`1px solid ${verdict.d}`,borderRadius:10,padding:'12px 14px',marginBottom:12}}>
+              <div style={{fontSize:18,fontWeight:800,color:verdict.c}}>{verdict.i} {verdict.t}</div>
+              <div style={{fontSize:13,color:'var(--t-374151,#374151)',marginTop:6,lineHeight:1.5}}>
+                Schild: <strong>{fmt(labelPpu)}/{art.e}</strong> netto
+                {' · '}{diff>0?'+':''}{(diff*100).toFixed(0).replace('-','−')} %<br/>
+                Dein bester Preis: <strong>{fmt(best.ppu)}/{art.e}</strong>{best.lief?` bei ${best.lief}`:''}
+                {best.datum && <span style={{color:'var(--t-64748b,#64748b)'}}> ({relDate(best.datum)})</span>}
+              </div>
+            </div>
+          ) : (
+            <div className="warn-banner" style={{marginBottom:12}}>
+              {!art ? 'Artikel nicht erkannt – bitte unten zuordnen.'
+                : !(best && best.ppu>0) ? 'Für diesen Artikel ist noch kein Preis hinterlegt.'
+                : qty==null ? `Einheit passt nicht zum Artikel (${res.einheit} vs. ${art.e}) – bitte unten anpassen.`
+                : 'Preis oder Menge fehlt – bitte unten ergänzen.'}
+            </div>
+          )}
+
+          <div className="form-row" style={{margin:'0 0 10px'}}>
+            <label>Artikel {res.raw && <span style={{fontWeight:400,color:'var(--t-94a3b8,#94a3b8)'}}>– Schild: „{res.raw}"</span>}</label>
+            <select value={res.artId||''} onChange={e=>set({artId:e.target.value||null})}>
+              <option value="">— kein Artikel —</option>
+              {['Food','Bev','Nonfood'].map(k=>katGroups[k].length?(
+                <optgroup key={k} label={k}>
+                  {katGroups[k].map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+                </optgroup>
+              ):null)}
+            </select>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+            <div className="form-row" style={{margin:0}}>
+              <label>Preis €</label>
+              <input type="text" inputMode="decimal" value={String(res.preis??'').replace('.',',')} onChange={e=>set({preis:e.target.value})}/>
+            </div>
+            <div className="form-row" style={{margin:0}}>
+              <label>Menge</label>
+              <input type="text" inputMode="decimal" value={String(res.menge??'').replace('.',',')} onChange={e=>set({menge:e.target.value})}/>
+            </div>
+            <div className="form-row" style={{margin:0}}>
+              <label>Einheit</label>
+              <select value={res.einheit} onChange={e=>set({einheit:e.target.value})}>
+                {['kg','g','l','ml','Stk'].map(u=><option key={u} value={u}>{u}</option>)}
+              </select>
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,flexWrap:'wrap'}}>
+            <span style={{fontSize:12,color:'var(--t-64748b,#64748b)'}}>Preis auf dem Schild ist</span>
+            <button className={`btn btn-xs ${!res.netto?'btn-primary':'btn-ghost'}`} onClick={()=>set({netto:false})}>Brutto{art?` (${mwst} %)`:''}</button>
+            <button className={`btn btn-xs ${res.netto?'btn-primary':'btn-ghost'}`} onClick={()=>set({netto:true})}>Netto</button>
+            <button className="btn btn-ghost btn-xs" style={{marginLeft:'auto'}} onClick={()=>setRes(null)}>Schließen</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ShoppingTab({articles, suppliers=[], isMobile=false, list, setList}) {
   const [apiKey] = useLS('sk_simple_apikey','');
   const [scanning, setScanning] = useState(false);
@@ -3806,6 +3974,8 @@ Setze artId/menge/einheit auf null wenn nicht erkennbar.`;
     <div className="tab-content" style={{maxWidth:680,margin:'0 auto'}}>
       {!isMobile &&
         <div className="warn-banner">📱 Tipp: Diese Funktion ist fürs Handy gedacht — fotografiere die Tafel und hake vor Ort beim Einkauf ab.</div>}
+
+      <PriceCheck articles={articles} apiKey={apiKey}/>
 
       {scanning ? (
         <div className="invoice-drop" style={{display:'block'}}>
