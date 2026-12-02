@@ -21,12 +21,45 @@ input[type=text],input[type=number],input[type=date],input[type=password],input[
 @media(prefers-color-scheme:dark){.btn-primary{background:#c2410c}.stat-card,.card,.modal{box-shadow:none}.modal-overlay{background:rgba(0,0,0,.65)}}
 body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--b-f3f4f6,#f3f4f6);color:var(--t-1a1a1a,#1a1a1a);min-height:100vh}
 .app{display:flex;flex-direction:column;min-height:100vh}
-.header{background:#111;color:white;padding:12px 24px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #222}
-.header h1{font-size:17px;font-weight:700;letter-spacing:-.5px}
-.header .subtitle{font-size:12px;color:#888;margin-top:1px}
-.tabs{display:flex;background:#1a1a1a;padding:0 24px;gap:2px;overflow-x:auto}
-.tab{padding:11px 16px;color:#999;cursor:pointer;font-size:13px;font-weight:500;border-bottom:3px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s}
-.tab.active{color:#fff;border-bottom-color:#e85d04}
+/* ── DESKTOP SHELL: Seitenleiste + Topbar ───────────────────────────────────*/
+.app.desk{flex-direction:row}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.side{position:sticky;top:0;height:100vh;width:232px;flex-shrink:0;background:#111;border-right:1px solid #1f1f22;color:#d4d4d8;display:flex;flex-direction:column;padding:16px 12px 14px;overflow-y:auto;transition:width .18s ease-out}
+.side.collapsed{width:68px}
+.side-brand{display:flex;align-items:center;gap:10px;padding:0 6px 18px}
+.side-logo{width:32px;height:32px;border-radius:8px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex-shrink:0}
+.side-name{font-size:15px;font-weight:700;line-height:1.15;color:#fff;letter-spacing:-.3px}
+.side-toggle{margin-left:auto;background:#1f1f22;border:1px solid #2e2e33;color:#a1a1aa;border-radius:7px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.side-toggle:hover{color:#fff}
+.side.collapsed .side-brand{flex-direction:column;padding-bottom:12px}
+.side.collapsed .side-toggle{margin-left:0}
+.side-group{font-size:11px;font-weight:700;color:#71717a;text-transform:uppercase;letter-spacing:.6px;padding:16px 10px 6px}
+.side.collapsed .side-group{padding:10px 0 4px;text-align:center;font-size:0;border-top:1px solid #26262a;margin:6px 8px 0}
+.side-item{display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;border:none;background:none;color:#d4d4d8;font:inherit;font-size:14px;font-weight:500;border-radius:8px;cursor:pointer;text-align:left;position:relative;transition:background-color .12s ease-out,color .12s ease-out}
+.side-item:hover{background:#1c1c1f;color:#fff}
+.side-item.active{background:#2a1608;color:#fdba74}
+.side-item.active::before{content:'';position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:#e85d04}
+.side-item svg{flex-shrink:0}
+.side-item:focus-visible{outline:2px solid #e85d04;outline-offset:1px}
+.side.collapsed .side-item{justify-content:center;padding:9px 0}
+.side.collapsed .side-label{display:none}
+.side-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.side-badge.warn{background:#c2410c}
+.side.collapsed .side-badge{position:absolute;top:2px;right:6px;min-width:16px;height:16px;font-size:10px;padding:0 4px}
+.side-foot{margin-top:auto;border-top:1px solid #26262a;padding-top:10px}
+.side-sync{display:flex;align-items:center;gap:8px;padding:6px 10px 0;font-size:12px;color:#a1a1aa}
+.side.collapsed .side-sync{justify-content:center;padding:6px 0 0}
+.topbar{position:sticky;top:0;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 28px;background:var(--b-f3f4f6,#f3f4f6);border-bottom:1px solid var(--d-e2e8f0,#e2e8f0)}
+.crumb{font-size:14px;color:var(--t-5e6e7f,#5e6e7f)}
+.crumb b{color:var(--t-1a1a1a,#1a1a1a);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid;background:none;font-family:inherit}
+.chip-red{color:var(--t-dc2626,#dc2626);border-color:var(--d-fecaca,#fecaca);background:var(--b-fef2f2,#fef2f2)}
+.chip-orange{color:var(--t-c2410c,#c2410c);border-color:var(--d-fed7aa,#fed7aa);background:var(--b-fff7ed,#fff7ed)}
+.page-head{margin-bottom:18px}
+.page-head h1{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.15}
+.page-head p{font-size:14px;color:var(--t-5e6e7f,#5e6e7f);margin-top:4px}
+.app.desk .content{padding:22px 28px 32px}
+@media(prefers-reduced-motion:reduce){.side{transition:none}}
 .content{flex:1;padding:20px 24px;max-width:1440px;width:100%}
 table{width:100%;border-collapse:collapse;font-size:13px;background:var(--b-fff,#fff)}
 thead th{background:var(--b-f1f5f9,#f1f5f9);padding:9px 12px;text-align:left;font-weight:600;color:var(--t-566373,#566373);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--d-e2e8f0,#e2e8f0);white-space:nowrap}
@@ -95,7 +128,6 @@ input:checked+.slider:before{transform:translateX(16px)}
 .modal{transition:opacity 200ms ease-out,transform 200ms ease-out}
 @supports (transition-behavior:allow-discrete){@starting-style{.modal-overlay{opacity:0}.modal{opacity:0;transform:scale(0.97)}}}
 @media(hover:hover)and(pointer:fine){
-  .tab:hover{color:#ccc}
   tbody tr:hover{background:var(--b-f7f8fb,#f7f8fb)}
   .btn-primary:hover{background:#9a3412}
   .btn-secondary:hover{background:var(--b-e2e8f0,#e2e8f0)}
@@ -119,10 +151,7 @@ input:checked+.slider:before{transform:translateX(16px)}
   .sup-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--d-e2e8f0,#e2e8f0)}
   .sup-row>:first-child{grid-column:1/-1}
   .sup-row input[type=date]{min-width:0}
-  .header{flex-wrap:wrap;padding:10px 16px;gap:8px}
   .content{padding:12px 16px}
-  .tabs{padding:0 12px}
-  .tab{padding:9px 12px}
   .toolbar{gap:8px}
   .search{max-width:100%}
   .stats-row{grid-template-columns:repeat(2,1fr);gap:8px}
@@ -144,7 +173,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 .mob-nav-inner{display:flex;width:100%}
 .mob-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;cursor:pointer;font-size:11px;font-weight:600;color:var(--t-64748b,#64748b);letter-spacing:.3px;border:none;background:none;-webkit-tap-highlight-color:transparent;outline:none}
 .mob-nav-item.active{color:var(--t-c2410c,#c2410c)}
-.mob-nav-item:focus-visible,.tab:focus-visible,.btn:focus-visible,.shop-row:focus-visible{outline:2px solid #c2410c;outline-offset:2px}
+.mob-nav-item:focus-visible,.btn:focus-visible,.shop-row:focus-visible{outline:2px solid #c2410c;outline-offset:2px}
 .mob-nav-icon{display:flex;align-items:center;justify-content:center;line-height:1}
 /* ── MOBILE ARTICLE CARDS ───────────────────────────────────────────────────*/
 .mob-art-card{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:12px;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -155,7 +184,6 @@ input:checked+.slider:before{transform:translateX(16px)}
 /* ── MOBILE MEHR SHEET ──────────────────────────────────────────────────────*/
 .mob-mehr-sheet{position:fixed;bottom:0;left:0;right:0;z-index:300;background:var(--b-fff,#fff);border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.14);padding:16px 20px calc(80px + env(safe-area-inset-bottom,0))}
 @media(max-width:767px){
-  .header,.tabs{display:none!important}
   .content{padding:0;padding-bottom:76px}
   .mob-header{display:flex}
   .mob-nav{display:flex}
@@ -866,27 +894,6 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
 
   return (
     <div className="tab-content">
-      <div className="stats-row">
-        <div className="stat-card">
-          <div className="stat-label">Artikel aktiv</div>
-          <div className="stat-value">{articles.filter(a=>!a.archiv).length}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Archiviert</div>
-          <div className="stat-value" style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>{articles.filter(a=>a.archiv).length}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Lieferanten</div>
-          <div className="stat-value">{new Set(articles.filter(a=>!a.archiv&&a.lief).map(a=>a.lief.toUpperCase())).size}</div>
-        </div>
-        <div className="stat-card" style={{cursor:'pointer',outline:statusFilter==='red'?'2px solid #dc2626':'none',outlineOffset:2}} onClick={()=>setStatusFilter(s=>s==='red'?'all':'red')}>
-          <div className="stat-label">Preis veraltet (rot)</div>
-          <div className="stat-value" style={{color:'var(--t-dc2626,#dc2626)'}}>
-            {articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length}
-          </div>
-          {statusFilter==='red'&&<div style={{fontSize:10,color:'var(--t-dc2626,#dc2626)',marginTop:2,fontWeight:600}}>● Filter aktiv</div>}
-        </div>
-      </div>
       <div className="toolbar">
         <input className="search" placeholder="Suche Artikel oder Lieferant…" value={q} onChange={e=>setQ(e.target.value)}/>
         <button onClick={()=>setShowFav(s=>!s)} style={{padding:'6px 12px',borderRadius:6,border:'1px solid',fontSize:13,cursor:'pointer',fontWeight:600,transition:'all .15s',borderColor:showFav?'#f59e0b':'var(--d-e2e8f0,#e2e8f0)',background:showFav?'var(--b-fffbeb,#fffbeb)':'white',color:showFav?'var(--t-d97706,#d97706)':'var(--t-5e6e7f,#5e6e7f)'}}>
@@ -2400,12 +2407,6 @@ function SupplierTab({suppliers, setSuppliers, upsert}) {
 
   return (
     <div className="tab-content">
-      <div className="stats-row">
-        <div className="stat-card"><div className="stat-label">Lieferanten gesamt</div><div className="stat-value">{suppliers.length}</div></div>
-        <div className="stat-card"><div className="stat-label">Mit Kundennummer</div><div className="stat-value">{suppliers.filter(s=>s.kdnr).length}</div></div>
-        <div className="stat-card"><div className="stat-label">Mit Bestell-URL</div><div className="stat-value">{suppliers.filter(s=>isUrl(s.url)).length}</div></div>
-        <div className="stat-card"><div className="stat-label">Mit Notizen</div><div className="stat-value">{suppliers.filter(s=>s.notizen).length}</div></div>
-      </div>
       <div className="toolbar">
         <input className="search" placeholder="Suche Lieferant…" value={q} onChange={e=>setQ(e.target.value)}/>
         <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>setModal({})}>+ Lieferant</button>
@@ -3547,7 +3548,89 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
   history.replaceState(null, '', window.location.pathname + window.location.search);
 })();
 
-const TABS = ['Dashboard','Artikel','Rechnungen','Rezepte','Vorprodukte','Lieferanten','Preislog','Vorlagen','Einkauf','Event','HACCP','Bestand'];
+// Index = Tab-Nummer (setTab). Gruppen bestimmen die Desktop-Seitenleiste; sub = Untertitel im Seitenkopf
+// (null: Tab bringt eigene Überschrift mit).
+const TABS = [
+  {name:'Dashboard',   group:null,      icon:'home',     sub:null},
+  {name:'Artikel',     group:'Einkauf', icon:'box',      sub:'Alle Zutaten, Preise und Lieferanten im Blick.'},
+  {name:'Rechnungen',  group:'Einkauf', icon:'file',     sub:'Rechnung hochladen – Preise werden automatisch erkannt.'},
+  {name:'Rezepte',     group:'Küche',   icon:'book',     sub:'Kalkulation, Wareneinsatz und Verkaufspreise pro Rezept.'},
+  {name:'Vorprodukte', group:'Küche',   icon:'layers',   sub:'Selbst hergestellte Komponenten mit Kosten pro Kilo.'},
+  {name:'Lieferanten', group:'Einkauf', icon:'users',    sub:'Kontakte, Kundennummern und Bestell-Links.'},
+  {name:'Preislog',    group:'Einkauf', icon:'trend',    sub:'Alle Preisänderungen chronologisch.'},
+  {name:'Vorlagen',    group:'Küche',   icon:'copy',     sub:'Zutaten-Bausteine für neue Rezepte.'},
+  {name:'Einkaufsliste',group:'Einkauf',icon:'cart',     sub:'Tafel abfotografieren, abhaken – sortiert nach Lieferant.'},
+  {name:'Event',       group:'Betrieb', icon:'calendar', sub:null},
+  {name:'HACCP',       group:'Betrieb', icon:'shield',   sub:null},
+  {name:'Bestand',     group:'Betrieb', icon:'package',  sub:null},
+];
+const NAV_GROUPS = [
+  {label:null,      tabs:[0]},
+  {label:'Küche',   tabs:[3,4,7]},
+  {label:'Einkauf', tabs:[8,1,5,2,6]},
+  {label:'Betrieb', tabs:[9,10,11]},
+];
+
+const NAV_ICON_PATHS = {
+  home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
+  layers:'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5',
+  copy:'M8 8h12v12H8zM4 16V4h12',
+  cart:'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1M18 20.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1',
+  box:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
+  users:'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.2a3.5 3.5 0 0 1 0 6.6',
+  file:'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6',
+  trend:'M3 17l6-6 4 4 8-8M15 7h6v6',
+  calendar:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  shield:'M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6zM9 12l2 2 4-4',
+  package:'M12 3 3 7.5v9L12 21l9-4.5v-9zM3 7.5 12 12l9-4.5M12 12v9',
+  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',
+  chevron:'M15 6l-6 6 6 6',
+};
+const NavIcon = ({type, size=20, flip=false}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={flip?{transform:'scaleX(-1)'}:undefined}>
+    <path d={NAV_ICON_PATHS[type]}/>
+  </svg>
+);
+
+function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSettings, sync}) {
+  return (
+    <nav className={`side${collapsed?' collapsed':''}`} aria-label="Hauptnavigation">
+      <div className="side-brand">
+        <div className="side-logo" aria-hidden="true">S</div>
+        {!collapsed && <div className="side-name">Simple<br/>Kitchen OS</div>}
+        <button className="side-toggle" onClick={()=>setCollapsed(c=>!c)} title={collapsed?'Seitenleiste ausklappen':'Seitenleiste einklappen'} aria-label={collapsed?'Seitenleiste ausklappen':'Seitenleiste einklappen'}>
+          <NavIcon type="chevron" size={16} flip={collapsed}/>
+        </button>
+      </div>
+      {NAV_GROUPS.map(g=>(
+        <div key={g.label||'top'}>
+          {g.label && <div className="side-group">{g.label}</div>}
+          {g.tabs.map(i=>{
+            const t = TABS[i], b = badges[i];
+            return (
+              <button key={i} className={`side-item${tab===i?' active':''}`} onClick={()=>setTab(i)}
+                aria-current={tab===i?'page':undefined} title={collapsed?t.name:undefined}>
+                <NavIcon type={t.icon}/>
+                <span className="side-label">{t.name}</span>
+                {b && b.n>0 && <span className={`side-badge${b.warn?' warn':''}`} title={b.title}>{b.n}</span>}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      <div className="side-foot">
+        <button className="side-item" onClick={onSettings} title={collapsed?'Einstellungen':undefined}>
+          <NavIcon type="gear"/><span className="side-label">Einstellungen</span>
+        </button>
+        <div className="side-sync" title={sync.label}>
+          <span style={{width:8,height:8,borderRadius:'50%',background:sync.c,flexShrink:0}}/>
+          {!collapsed && <span>{sync.label}</span>}
+        </div>
+      </div>
+    </nav>
+  );
+}
 
 function ShoppingTab({articles, suppliers=[], isMobile=false, list, setList}) {
   const [apiKey] = useLS('sk_simple_apikey','');
@@ -4716,6 +4799,7 @@ function App() {
   const [sbUrl, setSbUrl] = useLS('sb_url','');
   const [sbKey, setSbKey] = useLS('sb_key','');
   const [showSettings, setShowSettings] = useState(false);
+  const [sideCollapsed, setSideCollapsed] = useLS('simple_sidebar_collapsed', false);
   const [loading, setLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState('idle');
   const [syncError, setSyncError] = useState('');
@@ -4949,7 +5033,7 @@ function App() {
     ? {c:'var(--t-d97706,#d97706)', label:'Sync…'}
     : syncStatus==='error'
     ? {c:'var(--t-dc2626,#dc2626)', label:'Fehler'}
-    : {c:'var(--t-16a34a,#16a34a)', label:'Supabase ✓'};
+    : {c:'var(--t-16a34a,#16a34a)', label:'Synchronisiert'};
 
   const warnCount  = recipes.filter(r=>!r.archiv&&r.wePct>38).length;
   const staleCount = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
@@ -4973,37 +5057,32 @@ function App() {
   );
 
   return (
-    <div className="app">
-      <div className="header">
-        <div>
-          <div className="header" style={{padding:0,background:'transparent'}}>
-            <h1>🥪 Simple Kitchen OS</h1>
+    <div className={`app${isMobile?'':' desk'}`}>
+      {!isMobile&&<DesktopSidebar tab={tab} setTab={setTab} collapsed={sideCollapsed} setCollapsed={setSideCollapsed}
+        onSettings={()=>setShowSettings(true)} sync={si}
+        badges={{
+          3:{n:warnCount, title:`${warnCount} Rezepte mit Marge über 38%`},
+          10:{n:haccpOpenCount, warn:true, title:`Heute noch ${haccpOpenCount} Geräte ohne Messung`},
+        }}/>}
+      <div className="main">
+      {!isMobile&&(
+        <div className="topbar">
+          <div className="crumb">{TABS[tab].group&&<>{TABS[tab].group}&nbsp;&nbsp;/&nbsp;&nbsp;</>}<b>{TABS[tab].name}</b></div>
+          <div style={{marginLeft:'auto',display:'flex',gap:8,alignItems:'center'}}>
+            {haccpOpenCount>0&&<button className="chip chip-orange" onClick={()=>setTab(10)} title="Tägliche Temperaturkontrolle noch unvollständig">🌡 HACCP {haccpDevices.length-haccpOpenCount}/{haccpDevices.length}</button>}
+            {warnCount>0&&<button className="chip chip-red" onClick={()=>setTab(3)} title="Rezepte mit Marge über 38%">⚠ {warnCount} Margenalarm{warnCount===1?'':'e'}</button>}
+            {staleCount>0&&<button className="chip chip-orange" onClick={()=>{setPendingStatusFilter('red');setTab(1);}} title="Artikel mit veraltetem Preis anzeigen">📅 {staleCount} Preise veraltet</button>}
           </div>
         </div>
-        <div style={{marginLeft:'auto',display:'flex',gap:10,alignItems:'center'}}>
-          {haccpOpenCount>0&&<span className="badge badge-orange" style={{cursor:'pointer'}} onClick={()=>setTab(10)} title="Tägliche Temperaturkontrolle noch unvollständig">🌡 HACCP {haccpDevices.length-haccpOpenCount}/{haccpDevices.length}</span>}
-          {warnCount>0&&<span className="badge badge-red" style={{cursor:'pointer'}} onClick={()=>setTab(3)} title="Rezepte mit Marge über 38%">⚠ {warnCount} Margenalarm</span>}
-          {staleCount>0&&<span className="badge badge-orange" style={{cursor:'pointer'}} onClick={()=>{setPendingStatusFilter('red');setTab(1);}}>📅 {staleCount} Preise veraltet</span>}
-          <span style={{fontSize:12,color:si.c,fontWeight:600,display:'flex',alignItems:'center',gap:5,cursor:'pointer'}} onClick={()=>setShowSettings(true)} title="Einstellungen">
-            <span style={{width:7,height:7,borderRadius:'50%',background:si.c,display:'inline-block',flexShrink:0}}/>
-            {si.label}
-          </span>
-          <button className="btn btn-ghost" style={{color:'#aaa',fontSize:22,padding:'4px 8px',lineHeight:1}} onClick={()=>setShowSettings(true)} title="Einstellungen">⚙</button>
-        </div>
-      </div>
-      <div className="tabs">
-        {TABS.map((t,i)=>(
-          <div key={t} className={`tab${tab===i?' active':''}`} onClick={()=>setTab(i)}>
-            {t}
-            {i===3&&warnCount>0&&<span className="badge badge-red" style={{marginLeft:6,padding:'1px 6px'}}>{warnCount}</span>}
-          </div>
-        ))}
-      </div>
+      )}
       {isMobile&&<MobileHeader
-        title={tab===0?'Dashboard':tab===1?'Artikel':tab===2?'Rechnungen':tab===3?'Rezepte':tab===4?'Vorprodukte':tab===5?'Lieferanten':tab===6?'Preislog':tab===7?'Vorlagen':tab===8?'Einkauf':tab===9?'Event':'HACCP'}
+        title={TABS[tab].name}
         right={<button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:19,padding:'4px 6px',lineHeight:1}} onClick={()=>setShowSettings(true)} title="Einstellungen">⚙</button>}
       />}
       <div className="content">
+        {!isMobile&&TABS[tab].sub&&(
+          <div className="page-head"><h1>{TABS[tab].name}</h1><p>{TABS[tab].sub}</p></div>
+        )}
         {tab===0&&<DashboardTab recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
           onNewArticle={()=>{setPendingModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false});setTab(1);}}
@@ -5050,6 +5129,7 @@ function App() {
         {tab===9&&<EventTab recipes={recipes} articles={articles} vps={vps} items={eventItems} setItems={setEventItemsSync} evName={evName} setEvName={setEvNameSync} checkedIds={eventChecked} setCheckedIds={setEventCheckedSync} setShopping={setShoppingSync}/>}
         {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
         {tab===11&&<BestandTab client={client} recipes={recipes} isMobile={isMobile} addToast={addToast}/>}
+      </div>
       </div>
       {isMobile&&<MobileNav tab={tab} setTab={setTab}/>}
       {appImpactModal&&<ImpactModal {...appImpactModal} onClose={()=>setAppImpactModal(null)}/>}
