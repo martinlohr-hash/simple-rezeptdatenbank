@@ -3330,6 +3330,7 @@ function MobileNav({tab, setTab}) {
     {tabIdx:7,label:'Vorlagen',icon:'📌'},
     {tabIdx:9,label:'Event',icon:'🎉'},
     {tabIdx:10,label:'HACCP',icon:'🌡'},
+    {tabIdx:11,label:'Bestand',icon:'📦'},
   ];
 
   return (
@@ -3546,7 +3547,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
   history.replaceState(null, '', window.location.pathname + window.location.search);
 })();
 
-const TABS = ['Dashboard','Artikel','Rechnungen','Rezepte','Vorprodukte','Lieferanten','Preislog','Vorlagen','Einkauf','Event','HACCP'];
+const TABS = ['Dashboard','Artikel','Rechnungen','Rezepte','Vorprodukte','Lieferanten','Preislog','Vorlagen','Einkauf','Event','HACCP','Bestand'];
 
 function ShoppingTab({articles, suppliers=[], isMobile=false, list, setList}) {
   const [apiKey] = useLS('sk_simple_apikey','');
@@ -4058,6 +4059,157 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// ── BESTAND TAB (Pilot: Soll-Bestand aus Inventur + Eingang − Verkauf × Rezept) ──
+const BESTAND_MODES = {
+  inventur:  {label:'Inventur', hint:'Gezählten Bestand eintragen (morgens vor Lieferung und Service).'},
+  eingang:   {label:'Wareneingang', hint:'Gelieferte Menge eintragen.'},
+  ausschuss: {label:'Ausschuss', hint:'Verdorbenes, Fehlproduktion, Personalessen.'},
+  verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Uber).'},
+};
+function BestandTab({client, recipes=[], isMobile=false, addToast}) {
+  const [rows, setRows]   = useState([]);
+  const [recIds, setRecIds] = useState([]);
+  const [verk, setVerk]   = useState([]);
+  const [moves, setMoves] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr]     = useState('');
+  const [mode, setMode]   = useState(null);
+  const [vals, setVals]   = useState({});
+  const [datum, setDatum] = useState(haccpDateStr());
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async()=>{
+    if(!client){ setLoading(false); return; }
+    setLoading(true); setErr('');
+    try {
+      const [b,r,v,m] = await Promise.all([
+        client.from('bestand_aktuell').select('*').order('name'),
+        client.from('rezept_verbrauch').select('recipe_id'),
+        client.from('verkauf').select('*').order('datum',{ascending:false}).limit(14),
+        client.from('bestand_bewegung').select('*').order('created_at',{ascending:false}).limit(20),
+      ]);
+      const e = b.error||r.error||v.error||m.error; if(e) throw e;
+      setRows(b.data||[]); setRecIds([...new Set((r.data||[]).map(x=>x.recipe_id))]);
+      setVerk(v.data||[]); setMoves(m.data||[]);
+    } catch(e){ setErr(e.message||String(e)); }
+    setLoading(false);
+  },[client]);
+  useEffect(()=>{ load(); },[load]);
+
+  if(!client) return <div className="tab-content"><div className="card" style={{padding:20}}>Der Bestand braucht die Supabase-Verbindung (Einstellungen → Erweitert).</div></div>;
+
+  const recName = id => (recipes.find(r=>r.id===id)||{}).name || id;
+  const artName = id => (rows.find(r=>r.article_id===id)||{}).name || id;
+  const num = s => { const n = parseFloat(String(s).replace(',','.')); return isFinite(n) ? n : null; };
+  const fmt = n => n==null ? '–' : Number(n).toLocaleString('de-DE',{maximumFractionDigits:2});
+  const fmtD = d => d ? d.split('-').reverse().join('.') : '–';
+  const col = s => s==='OK' ? 'var(--t-16a34a,#16a34a)' : s==='NACHBESTELLEN' ? '#d97706' : s==='LEER' ? 'var(--t-dc2626,#dc2626)' : 'var(--t-5e6e7f,#5e6e7f)';
+  const warn = rows.filter(r=>r.status==='LEER'||r.status==='NACHBESTELLEN');
+
+  const openMode = m => { setMode(m); setVals({}); setDatum(haccpDateStr()); };
+  const save = async()=>{
+    const entries = Object.entries(vals).map(([k,v])=>[k,num(v)]).filter(([,n])=>n!=null);
+    if(!entries.length){ setMode(null); return; }
+    setSaving(true);
+    try {
+      const res = mode==='verkauf'
+        ? await client.from('verkauf').upsert(entries.map(([rid,n])=>({datum, recipe_id:rid, anzahl:Math.max(0,Math.round(n)), quelle:'manuell'})))
+        : await client.from('bestand_bewegung').insert(entries.map(([aid,n])=>({datum, article_id:aid, typ:mode, menge:n, quelle:'app'})));
+      if(res.error) throw res.error;
+      addToast && addToast('success','Gespeichert');
+      setMode(null); setVals({}); await load();
+    } catch(e){ addToast ? addToast('error','Speichern fehlgeschlagen: '+(e.message||e)) : alert(e.message||e); }
+    setSaving(false);
+  };
+  const delMove = async m => {
+    if(!window.confirm(`Buchung löschen? ${BESTAND_MODES[m.typ].label} ${fmt(m.menge)} ${artName(m.article_id)}`)) return;
+    const {error} = await client.from('bestand_bewegung').delete().eq('id', m.id);
+    if(error) addToast && addToast('error', error.message); else load();
+  };
+
+  const inp = {width:90,padding:'8px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:16,textAlign:'right'};
+  return (
+    <div className="tab-content">
+      <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginBottom:14,padding:isMobile?'0 4px':0}}>
+        <h2 style={{fontSize:isMobile?20:28,fontWeight:700,letterSpacing:'-.5px'}}>📦 Bestand · Pilot</h2>
+        <button className="btn btn-secondary btn-sm" onClick={load}>Aktualisieren</button>
+      </div>
+      {err && <div className="card" style={{padding:14,marginBottom:12,color:'var(--t-dc2626,#dc2626)'}}>Fehler: {err}</div>}
+      {!loading && warn.length>0 && (
+        <div className="card" style={{padding:14,marginBottom:12,borderLeft:'4px solid #d97706'}}>
+          <div style={{fontWeight:700,marginBottom:4}}>⚠️ Achtung</div>
+          {warn.map(w=><div key={w.article_id} style={{fontSize:14}}>{w.status==='LEER'?'Leer':'Bald leer'}: <b>{w.name}</b> (Soll {fmt(w.soll_bestand)} {w.zaehl_einheit})</div>)}
+        </div>
+      )}
+      {loading ? <div className="card" style={{padding:20}}>Lade Bestand…</div> : (
+        <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
+          {rows.map(r=>(
+            <div key={r.article_id} className="card" style={{padding:16,borderTop:`4px solid ${col(r.status)}`}}>
+              <div style={{fontSize:14,fontWeight:600,marginBottom:6}}>{r.name}</div>
+              <div style={{display:'flex',alignItems:'baseline',gap:8}}>
+                <span style={{fontSize:30,fontWeight:700,color:col(r.status)}}>{fmt(r.soll_bestand)}</span>
+                <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>{r.zaehl_einheit}</span>
+              </div>
+              <div style={{fontSize:13,fontWeight:700,color:col(r.status),marginTop:2}}>{r.status}{r.reichweite_tage!=null && r.inventur_datum ? ` · reicht ca. ${fmt(Math.max(0,r.reichweite_tage))} Tage` : ''}</div>
+              <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:8,lineHeight:1.5}}>
+                Inventur {fmtD(r.inventur_datum)}: {fmt(r.inventur_menge)}<br/>
+                + Eingang {fmt(r.eingaenge)} − Verbrauch {fmt(r.verbrauch)} − Ausschuss {fmt(r.ausschuss)}<br/>
+                Mindestbestand {fmt(r.mindestbestand)}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
+        {Object.entries(BESTAND_MODES).map(([k,m])=>(
+          <button key={k} className={mode===k?'btn btn-primary':'btn btn-secondary'} onClick={()=>openMode(k)}>{m.label}</button>
+        ))}
+      </div>
+      {mode && (
+        <div className="card" style={{padding:16,marginBottom:16}}>
+          <div style={{fontWeight:700,fontSize:16}}>{BESTAND_MODES[mode].label}</div>
+          <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:12}}>{BESTAND_MODES[mode].hint}</div>
+          <div style={{marginBottom:12}}>
+            <label style={{fontSize:13,marginRight:8}}>Datum</label>
+            <input type="date" value={datum} max={haccpDateStr()} onChange={e=>setDatum(e.target.value||haccpDateStr())} style={{...inp,width:'auto',textAlign:'left'}}/>
+          </div>
+          {(mode==='verkauf' ? recIds.map(id=>({id, name:recName(id), unit:'Stück'})) : rows.map(r=>({id:r.article_id, name:r.name, unit:r.zaehl_einheit}))).map(x=>(
+            <div key={x.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'8px 0',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
+              <span style={{fontSize:14}}>{x.name}</span>
+              <span><input inputMode="decimal" value={vals[x.id]||''} onChange={e=>setVals(v=>({...v,[x.id]:e.target.value}))} style={inp}/> <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{x.unit}</span></span>
+            </div>
+          ))}
+          <div style={{display:'flex',gap:8,marginTop:14}}>
+            <button className="btn btn-primary" disabled={saving} onClick={save}>{saving?'Speichere…':'Speichern'}</button>
+            <button className="btn btn-secondary" onClick={()=>setMode(null)}>Abbrechen</button>
+          </div>
+        </div>
+      )}
+      <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:12}}>
+        <div className="card" style={{padding:16}}>
+          <div style={{fontWeight:700,marginBottom:8}}>Letzte Buchungen</div>
+          {moves.length===0 && <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Noch keine. Start mit einer Inventur.</div>}
+          {moves.map(m=>(
+            <div key={m.id} style={{display:'flex',justifyContent:'space-between',fontSize:13,padding:'5px 0',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
+              <span>{fmtD(m.datum)} · {BESTAND_MODES[m.typ].label} · {artName(m.article_id)}</span>
+              <span><b>{fmt(m.menge)}</b> <button className="btn btn-secondary btn-sm" style={{marginLeft:6}} onClick={()=>delMove(m)}>✕</button></span>
+            </div>
+          ))}
+        </div>
+        <div className="card" style={{padding:16}}>
+          <div style={{fontWeight:700,marginBottom:8}}>Verkäufe (letzte Tage)</div>
+          {verk.length===0 && <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Noch keine Verkäufe erfasst.</div>}
+          {verk.map(v=>(
+            <div key={v.datum+v.recipe_id+v.quelle} style={{display:'flex',justifyContent:'space-between',fontSize:13,padding:'5px 0',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
+              <span>{fmtD(v.datum)} · {recName(v.recipe_id)} <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>({v.quelle})</span></span><b>{v.anzahl}</b>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -4845,6 +4997,7 @@ function App() {
         {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} isMobile={isMobile} list={shopping} setList={setShoppingSync}/>}
         {tab===9&&<EventTab recipes={recipes} articles={articles} vps={vps} items={eventItems} setItems={setEventItemsSync} evName={evName} setEvName={setEvNameSync} checkedIds={eventChecked} setCheckedIds={setEventCheckedSync} setShopping={setShoppingSync}/>}
         {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
+        {tab===11&&<BestandTab client={client} recipes={recipes} isMobile={isMobile} addToast={addToast}/>}
       </div>
       {isMobile&&<MobileNav tab={tab} setTab={setTab}/>}
       {appImpactModal&&<ImpactModal {...appImpactModal} onClose={()=>setAppImpactModal(null)}/>}
