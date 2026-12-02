@@ -4067,7 +4067,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
 const BESTAND_MODES = {
   inventur:  {label:'Inventur', hint:'Gezählten Bestand eintragen (morgens vor Lieferung und Service).'},
   eingang:   {label:'Wareneingang', hint:'Gelieferte Menge eintragen.'},
-  ausschuss: {label:'Ausschuss', hint:'Verdorbenes, Fehlproduktion, Personalessen.'},
+  ausschuss: {label:'Bruch', hint:'Bruch, Verderb, Fehlproduktion, Personalessen.'},
   verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Uber).'},
 };
 function BestandTab({client, recipes=[], isMobile=false, addToast}) {
@@ -4081,6 +4081,10 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
   const [vals, setVals]   = useState({});
   const [datum, setDatum] = useState(haccpDateStr());
   const [saving, setSaving] = useState(false);
+  const [sel, setSel]       = useState(null);   // angetippter Artikel
+  const [selKind, setSelKind] = useState('inventur');
+  const [selQty, setSelQty] = useState('');
+  const [selTiming, setSelTiming] = useState('vor');
 
   const load = useCallback(async()=>{
     if(!client){ setLoading(false); return; }
@@ -4111,6 +4115,17 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
   const warn = rows.filter(r=>r.status==='LEER'||r.status==='NACHBESTELLEN');
 
   const openMode = m => { setMode(m); setVals({}); setDatum(haccpDateStr()); };
+  const tomorrowStr = () => haccpDateStr(new Date(Date.now()+864e5));
+  const openSel = r => { setSel(r); setSelKind('eingang'); setSelQty(''); setSelTiming(new Date().getHours()<12?'vor':'nach'); };
+  const saveSel = async()=>{
+    const n = num(selQty); if(n==null||!sel) return;
+    setSaving(true);
+    const d = selKind==='inventur' && selTiming==='nach' ? tomorrowStr() : haccpDateStr();
+    const {error} = await client.from('bestand_bewegung').insert({datum:d, article_id:sel.article_id, typ:selKind, menge:n, quelle:'app'});
+    setSaving(false);
+    if(error){ addToast ? addToast('error','Speichern fehlgeschlagen: '+error.message) : alert(error.message); return; }
+    addToast && addToast('success','Gespeichert'); setSel(null); load();
+  };
   const save = async()=>{
     const entries = Object.entries(vals).map(([k,v])=>[k,num(v)]).filter(([,n])=>n!=null);
     if(!entries.length){ setMode(null); return; }
@@ -4148,7 +4163,7 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
       {loading ? <div className="card" style={{padding:20}}>Lade Bestand…</div> : (
         <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
           {rows.map(r=>(
-            <div key={r.article_id} className="card" style={{padding:16,borderTop:`4px solid ${col(r.status)}`}}>
+            <div key={r.article_id} className="card" role="button" tabIndex={0} onClick={()=>openSel(r)} onKeyDown={e=>{if(e.key==='Enter')openSel(r);}} style={{padding:16,borderTop:`4px solid ${col(r.status)}`,cursor:'pointer'}}>
               <div style={{fontSize:14,fontWeight:600,marginBottom:6}}>{r.name}</div>
               <div style={{display:'flex',alignItems:'baseline',gap:8}}>
                 <span style={{fontSize:30,fontWeight:700,color:col(r.status)}}>{fmt(r.soll_bestand)}</span>
@@ -4157,9 +4172,10 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
               <div style={{fontSize:13,fontWeight:700,color:col(r.status),marginTop:2}}>{r.status}{r.reichweite_tage!=null && r.inventur_datum ? ` · reicht ca. ${fmt(Math.max(0,r.reichweite_tage))} Tage` : ''}</div>
               <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:8,lineHeight:1.5}}>
                 Inventur {fmtD(r.inventur_datum)}: {fmt(r.inventur_menge)}<br/>
-                + Eingang {fmt(r.eingaenge)} − Verbrauch {fmt(r.verbrauch)} − Ausschuss {fmt(r.ausschuss)}<br/>
+                + Eingang {fmt(r.eingaenge)} − Verkauf {fmt(r.verbrauch)} − Bruch {fmt(r.ausschuss)}<br/>
                 Mindestbestand {fmt(r.mindestbestand)}
               </div>
+              <div style={{fontSize:12,fontWeight:600,marginTop:8,color:'var(--t-166534,#166534)'}}>Antippen zum Korrigieren →</div>
             </div>
           ))}
         </div>
@@ -4175,7 +4191,7 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
           <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:12}}>{BESTAND_MODES[mode].hint}</div>
           <div style={{marginBottom:12}}>
             <label style={{fontSize:13,marginRight:8}}>Datum</label>
-            <input type="date" value={datum} max={haccpDateStr()} onChange={e=>setDatum(e.target.value||haccpDateStr())} style={{...inp,width:'auto',textAlign:'left'}}/>
+            <input type="date" value={datum} max={tomorrowStr()} onChange={e=>setDatum(e.target.value||haccpDateStr())} style={{...inp,width:'auto',textAlign:'left'}}/>
           </div>
           {(mode==='verkauf' ? recIds.map(id=>({id, name:recName(id), unit:'Stück'})) : rows.map(r=>({id:r.article_id, name:r.name, unit:r.zaehl_einheit}))).map(x=>(
             <div key={x.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'8px 0',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
@@ -4189,6 +4205,42 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
           </div>
         </div>
       )}
+      {sel && (()=>{
+        const n = num(selQty);
+        const diff = selKind==='inventur' && n!=null ? n - Number(sel.soll_bestand||0) : null;
+        const seg = (k,l,cur,set)=>(
+          <button key={k} className={cur===k?'btn btn-primary':'btn btn-secondary'} style={{flex:1,padding:'10px 6px'}} onClick={()=>set(k)}>{l}</button>);
+        return (
+          <div onClick={()=>setSel(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.5)',zIndex:1000,display:'flex',alignItems:isMobile?'flex-end':'center',justifyContent:'center'}}>
+            <div className="card" onClick={e=>e.stopPropagation()} style={{width:isMobile?'100%':440,maxWidth:'100%',padding:20,borderRadius:isMobile?'16px 16px 0 0':12,paddingBottom:isMobile?'calc(20px + env(safe-area-inset-bottom,0px))':20}}>
+              <div style={{fontWeight:700,fontSize:17}}>{sel.name}</div>
+              <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:14}}>Laut System: <b>{fmt(sel.soll_bestand)}</b> {sel.zaehl_einheit}</div>
+              <div style={{display:'flex',gap:6,marginBottom:14}}>
+                {seg('eingang','+ Wareneingang',selKind,setSelKind)}{seg('ausschuss','− Bruch',selKind,setSelKind)}{seg('inventur','Inventur',selKind,setSelKind)}
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+                <input autoFocus inputMode="decimal" value={selQty} onChange={e=>setSelQty(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveSel();}}
+                  placeholder={selKind==='inventur'?'Gezählter Bestand':'Menge'} style={{...inp,flex:1,width:'auto',fontSize:24,padding:'12px 14px'}}/>
+                <span style={{fontSize:14,color:'var(--t-5e6e7f,#5e6e7f)'}}>{sel.zaehl_einheit}</span>
+              </div>
+              {selKind==='inventur' && (<>
+                <div style={{display:'flex',gap:6,marginBottom:6}}>
+                  {seg('vor','Vor dem Service',selTiming,setSelTiming)}{seg('nach','Nach Ladenschluss',selTiming,setSelTiming)}
+                </div>
+                <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:10}}>
+                  {selTiming==='vor'?'Heutige Verkäufe werden noch abgezogen.':'Zählt als Stand für morgen früh, heutige Verkäufe sind schon raus.'}
+                </div>
+                {diff!=null && <div style={{fontSize:14,fontWeight:600,marginBottom:10,color:Math.abs(diff)<0.005?'var(--t-16a34a,#16a34a)':'#d97706'}}>
+                  {Math.abs(diff)<0.005?'Passt genau zum System.':`Abweichung: ${diff>0?'+':''}${fmt(diff)} ${sel.zaehl_einheit}`}</div>}
+              </>)}
+              <div style={{display:'flex',gap:8}}>
+                <button className="btn btn-primary" style={{flex:1,padding:'12px'}} disabled={saving||num(selQty)==null} onClick={saveSel}>{saving?'Speichere…':'Speichern'}</button>
+                <button className="btn btn-secondary" style={{padding:'12px 16px'}} onClick={()=>setSel(null)}>Abbrechen</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:12}}>
         <div className="card" style={{padding:16}}>
           <div style={{fontWeight:700,marginBottom:8}}>Letzte Buchungen</div>
