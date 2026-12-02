@@ -3648,6 +3648,8 @@ function PriceCheck({articles, apiKey}) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [res, setRes] = useState(null); // {raw, artId, preis, menge, einheit, netto}
+  // Merkt sich die Laden-Art: Großmarkt (Metro & Co.) zeigt Nettopreise, Supermarkt brutto
+  const [nettoMode, setNettoMode] = useLS('simple_pricecheck_netto', false);
 
   const scan = async (file) => {
     if (!file) return;
@@ -3664,13 +3666,13 @@ function PriceCheck({articles, apiKey}) {
 Extrahiere Produkt, Verkaufspreis und Packungsgröße. Ordne das Produkt dem am besten passenden Artikel aus der Artikelliste zu (Format "id|name|einheit"). Passt keiner, artId null.
 - preis: Preis der Packung/Einheit in Euro. Gibt es Normal- und Aktionspreis, nimm den Aktionspreis.
 - menge + einheit: Packungsgröße (einheit eine von kg, g, l, ml, Stk). "1 kg" → 1, "kg". Preis pro kg ohne Packung (lose Ware) → menge 1, einheit "kg".
-- netto: true nur wenn das Schild ausdrücklich Nettopreise zeigt (z.B. "zzgl. MwSt.", Großmarkt-Nettopreis). Zeigt es netto UND brutto, nimm den Nettopreis und netto true. Sonst false.
+${nettoMode ? '- Großmarkt: Zeigt das Schild Netto- und Bruttopreis, nimm den NETTOpreis (ohne MwSt.).' : '- Zeigt das Schild Netto- und Bruttopreis, nimm den BRUTTOpreis (inkl. MwSt.).'}
 
 ARTIKELLISTE:
 ${artList}
 
 Antworte NUR mit gültigem JSON, ohne Erklärung:
-{"raw":"Tomaten rispen","artId":"A093","preis":2.99,"menge":1,"einheit":"kg","netto":false}
+{"raw":"Tomaten rispen","artId":"A093","preis":2.99,"menge":1,"einheit":"kg"}
 Unbekannte Werte auf null.`;
       const resp = await fetch('https://api.anthropic.com/v1/messages',{
         method:'POST',
@@ -3696,7 +3698,7 @@ Unbekannte Werte auf null.`;
       if(!m) throw new Error('Kein JSON in Antwort');
       const p = JSON.parse(m[0]);
       if(p.preis==null) throw new Error('Kein Preis erkannt — Schild näher/schärfer fotografieren.');
-      setRes({raw:p.raw||'', artId:p.artId||null, preis:p.preis, menge:p.menge??1, einheit:p.einheit||'kg', netto:!!p.netto});
+      setRes({raw:p.raw||'', artId:p.artId||null, preis:p.preis, menge:p.menge??1, einheit:p.einheit||'kg', netto:nettoMode});
     } catch(e){ setError(e.message); }
     setScanning(false);
   };
@@ -3737,6 +3739,15 @@ Unbekannte Werte auf null.`;
           </span>
         </label>
       )}
+      <div style={{display:'flex',alignItems:'center',gap:8,marginTop:8}}>
+        <span style={{fontSize:12,color:'var(--t-64748b,#64748b)',flex:1}}>Preise im Laden sind</span>
+        <div role="radiogroup" aria-label="Preise im Laden" style={{display:'flex',gap:4}}>
+          <button role="radio" aria-checked={!nettoMode} className={`btn btn-sm ${!nettoMode?'btn-primary':'btn-ghost'}`}
+            onClick={()=>{setNettoMode(false); if(res) set({netto:false});}}>Brutto · Supermarkt</button>
+          <button role="radio" aria-checked={nettoMode} className={`btn btn-sm ${nettoMode?'btn-primary':'btn-ghost'}`}
+            onClick={()=>{setNettoMode(true); if(res) set({netto:true});}}>Netto · Metro</button>
+        </div>
+      </div>
 
       {error && <div className="warn-banner" style={{background:'var(--b-fef2f2,#fef2f2)',borderColor:'var(--d-fca5a5,#fca5a5)',color:'var(--t-b91c1c,#b91c1c)',marginTop:10}}>⚠ {error}</div>}
 
@@ -3789,9 +3800,9 @@ Unbekannte Werte auf null.`;
             </div>
           </div>
           <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,flexWrap:'wrap'}}>
-            <span style={{fontSize:12,color:'var(--t-64748b,#64748b)'}}>Preis auf dem Schild ist</span>
-            <button className={`btn btn-xs ${!res.netto?'btn-primary':'btn-ghost'}`} onClick={()=>set({netto:false})}>Brutto{art?` (${mwst} %)`:''}</button>
-            <button className={`btn btn-xs ${res.netto?'btn-primary':'btn-ghost'}`} onClick={()=>set({netto:true})}>Netto</button>
+            <span style={{fontSize:12,color:'var(--t-64748b,#64748b)'}}>
+              {res.netto ? 'Schildpreis als netto gerechnet' : `Schildpreis brutto – ${art?mwst+' % ':''}MwSt. herausgerechnet`}
+            </span>
             <button className="btn btn-ghost btn-xs" style={{marginLeft:'auto'}} onClick={()=>setRes(null)}>Schließen</button>
           </div>
         </div>
