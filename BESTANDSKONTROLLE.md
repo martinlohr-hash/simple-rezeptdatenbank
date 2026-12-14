@@ -38,7 +38,7 @@ Später / nicht jetzt:
 | B5 ✅ | **Empfehlungen** (umgesetzt 14.12., s. u.) (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
 | B6 ✅ | **Auswertung** (umgesetzt 14.12., s. u.) „Ungeklärter Warenverbrauch“ (Soll/Ist/Differenz/€, nach € sortiert), Rezept „laut Kalkulation vs. tatsächlich“. Formulierungen ohne Schuldzuweisung („prüfe Portionierung, Schnittverlust, Bruch, Rezeptur“). | Kostenkontrolle |
 
-## Entscheidungen, die Martin vor B1 treffen muss
+## Entscheidungen vor B1 (erledigt 14.12.: 1 = abends eintippen, 2 = eigene Lagerorte in der App, 3–5 offen gelassen – Vorprodukte/Pilotartikel/Kürzel bei Bedarf)
 
 1. **Verkaufszahlen ohne Lightspeed:** (a) bei Spotchecks abends die verkaufte Stückzahl der betroffenen Sandwiches
    mit eintippen (1 Zahl pro Produkt), oder (b) bis Lightspeed nur Ist-Verbrauch zeigen.
