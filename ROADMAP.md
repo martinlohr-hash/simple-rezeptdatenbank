@@ -13,7 +13,7 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 | 1.5 | Rezepte korrigiert: Pastrami + Big J → Coleslaw-VP + Meerrettichsauce-VP, Flat White ohne Becher (wird gespült), A044 archiviert. Backup in `backups/` | ✅ |
 | 1.6 | Feld `kanal` (Laden / Nur Lieferdienst); DB Uber = VK netto − Provision (auf Brutto) − Wareneinsatz; Spalte „DB Uber“. Classic (Uber) und OG (Laden) bleiben getrennte Produkte | ✅ |
 | 1.7 | Event-Rechner: Wareneinsatz (Verbrauch), Einkauf in ganzen Gebinden und Restwert getrennt; „Noch einkaufen“ = ganze Gebinde. Gebinde je Lieferant bleibt offen (Event nutzt Standardlieferant) | ✅ |
-| 1.8 | Anzeige: Rezeptmengen in g/ml statt 0,11 kg, Einheiten-Schreibweisen vereinheitlichen (KG/kg, St/St./Stk/Kst), deutsche Datums-/Zahlenformate überall | ○ |
+| 1.8 | Anzeige 110 g statt 0,11 kg (`fmtMenge`), Einheiten einheitlich (`unitLabel`), Einheitenwechsel im Editor rechnet die Menge um (vorher Kostenfehler), neue Rezept-Zutaten in g/ml, Sparhinweis rechnet Einheiten korrekt. Offen: bestehende Rezeptdaten von kg auf g umstellen (Martins Entscheidung) | ✅ |
 | 1.9 | HACCP: gerätespezifische Platzhalter, Erinnerung erst ab Öffnungszeit | ○ |
 | 1.10 | Bestand: negativer Bestand = „Abweichung – nachzählen“, Hinweis auf mögliche Doppelbuchung | ○ |
 

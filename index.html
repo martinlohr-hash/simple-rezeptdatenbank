@@ -458,6 +458,24 @@ function getIngUnits(artE){
   if(isVolumeUnit(artE)) return ['ml','cl','l'];
   return [artE||'St'];
 }
+// Einheiten einheitlich schreiben (Anzeige) – gespeicherte Werte bleiben unverändert
+const UNIT_LABEL = {KG:'kg',Kg:'kg',L:'l',St:'Stk','St.':'Stk',Stk:'Stk','Stk.':'Stk',Stück:'Stk',stk:'Stk'};
+const unitLabel = e => UNIT_LABEL[e] || e || 'Stk';
+const fmtNum = (n, max=3) => (+n||0).toLocaleString('de-DE',{maximumFractionDigits:max});
+// Rezeptmenge lesbar: 0,11 kg → 110 g, 0,15 l → 150 ml
+function fmtMenge(menge, einheit) {
+  const m = +menge||0;
+  if (isWeightUnit(einheit) && einheit!=='g' && m<1) return fmtNum(m*1000,1)+' g';
+  if (['l','L'].includes(einheit) && m<1) return fmtNum(m*1000,1)+' ml';
+  return fmtNum(m)+' '+unitLabel(einheit);
+}
+// Einheitenwechsel im Editor rechnet die Menge mit um (0,11 kg → 110 g statt 0,11 g)
+function convertMenge(menge, from, to) {
+  const m = parseFloat(menge); if (!(m>0)) return menge;
+  const sameDim = (isWeightUnit(from)&&isWeightUnit(to)) || (isVolumeUnit(from)&&isVolumeUnit(to));
+  return sameDim ? +(m*toBaseMultiplier(from)/toBaseMultiplier(to)).toFixed(6) : menge;
+}
+const unitsCompatible = (u, artE) => (isWeightUnit(u)&&isWeightUnit(artE)) || (isVolumeUnit(u)&&isVolumeUnit(artE));
 function defaultIngUnit(artE){
   if(isWeightUnit(artE)) return 'kg';
   if(isVolumeUnit(artE)) return 'l';
@@ -523,7 +541,7 @@ function QuickPriceModal({art, onSave, onClose}) {
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:4}}>
           <div>
             <strong style={{fontSize:17,lineHeight:1.3}}>{art.name}</strong>
-            <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:3}}>{art.lief||'—'} · {art.g} {art.e}</div>
+            <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:3}}>{art.lief||'—'} · {fmtNum(art.g)} {unitLabel(art.e)}</div>
           </div>
           <button className="btn btn-ghost" onClick={onClose} style={{fontSize:20,padding:'2px 8px'}}>✕</button>
         </div>
@@ -626,7 +644,7 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
                   <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:8,marginBottom:8}}>
                     <div>
                       <div style={{fontSize:15,fontWeight:600,color:'var(--t-1a1a1a,#1a1a1a)',lineHeight:1.3}}>{a.name}</div>
-                      <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:1}}>{a.g} {a.e}</div>
+                      <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:1}}>{fmtNum(a.g)} {unitLabel(a.e)}</div>
                     </div>
                     <div style={{textAlign:'right',flexShrink:0}}>
                       {age&&(
@@ -1010,7 +1028,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                   </button>
                 </td>
                 <td><strong>{a.name}</strong></td>
-                <td style={{color:'var(--t-566373,#566373)'}}>{a.g} {a.e}</td>
+                <td style={{color:'var(--t-566373,#566373)'}}>{fmtNum(a.g)} {unitLabel(a.e)}</td>
                 <td>
                   {hasVariants && cheapest.ek !== priciest.ek
                     ? <span title={`${cheapest.lief||'—'}: ${fmt(cheapest.ek)}\n${priciest.lief||'—'}: ${fmt(priciest.ek)}`}>{fmt(cheapest.ek)}–{fmt(priciest.ek)}</span>
@@ -1277,7 +1295,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
                       const a2 = articles.find(a=>a.id===e.target.value);
                       f('zutaten', form.zutaten.map((z2,j)=>j!==i ? z2 : {
                         ...z2, art:e.target.value,
-                        ...(a2?{name:a2.name,einheit:defaultIngUnit(a2.e),variantLief:''}:{})
+                        ...(a2?{name:a2.name,einheit:unitsCompatible(z2.einheit,a2.e)?z2.einheit:(isWeightUnit(a2.e)?'g':isVolumeUnit(a2.e)?'ml':defaultIngUnit(a2.e)),variantLief:''}:{})
                       }));
                     }} style={{fontSize:12}}>
                       <option value="">— Artikel wählen —</option>
@@ -1298,7 +1316,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
                     <input type="number" value={z.menge||''} step="0.001"
                       onChange={e=>setZutat(i,'menge',parseFloat(e.target.value)||0)}
                       style={{fontSize:12,padding:'5px 8px'}}/>
-                    {(()=>{const uOpts=getIngUnits(art?.e);const allU=uOpts.includes(z.einheit)?uOpts:[z.einheit,...uOpts].filter(Boolean);return<select value={z.einheit||''} onChange={e=>setZutat(i,'einheit',e.target.value)} style={{fontSize:12,padding:'3px 4px',width:'100%'}}>{allU.map(u=><option key={u} value={u}>{u}</option>)}</select>;})()}
+                    {(()=>{const uOpts=getIngUnits(art?.e);const allU=uOpts.includes(z.einheit)?uOpts:[z.einheit,...uOpts].filter(Boolean);return<select value={z.einheit||''} onChange={e=>{const nu=e.target.value;f('zutaten',form.zutaten.map((z2,j)=>j!==i?z2:{...z2,einheit:nu,menge:convertMenge(z2.menge,z2.einheit,nu)}));}} style={{fontSize:12,padding:'3px 4px',width:'100%'}}>{allU.map(u=><option key={u} value={u}>{u}</option>)}</select>;})()}
                     <input type="number" value={z.schwund||''} min="0" max="95" step="1" placeholder="0" title="Schwund % (Putzen/Garen): Menge ist das, was im Rezept ankommt" onChange={e=>setZutat(i,'schwund',parseFloat(e.target.value)||0)} style={{fontSize:12,padding:'5px 6px'}}/>
                     <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:zeilKosten>0?'var(--t-374151,#374151)':'var(--t-5e6e7f,#5e6e7f)',fontFamily:'monospace',whiteSpace:'nowrap'}}>
                       {zeilKosten!=null&&zeilKosten>0 ? fmt(zeilKosten) : '—'}
@@ -1529,7 +1547,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
                           return (
                             <tr key={i} style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
                               <td style={{padding:'6px 10px'}}>{z.name||z.art||'—'}{z.variantLief&&z.variantLief!==art?.lief&&<span style={{color:'var(--t-5e6e7f,#5e6e7f)',marginLeft:4}}>({z.variantLief})</span>}</td>
-                              <td style={{padding:'6px 10px',textAlign:'right',fontFamily:'monospace'}}>{z.menge} {z.einheit}{parseFloat(z.schwund)>0&&<span style={{color:'var(--t-b45309,#b45309)',marginLeft:4}} title="Schwund beim Putzen/Garen">−{z.schwund}%</span>}</td>
+                              <td style={{padding:'6px 10px',textAlign:'right',fontFamily:'monospace'}}>{fmtMenge(z.menge,z.einheit)}{parseFloat(z.schwund)>0&&<span style={{color:'var(--t-b45309,#b45309)',marginLeft:4}} title="Schwund beim Putzen/Garen">−{z.schwund}%</span>}</td>
                               <td style={{padding:'6px 10px',textAlign:'right',fontFamily:'monospace',fontWeight:600}}>{kosten!=null?fmt(kosten):'—'}</td>
                             </tr>
                           );
@@ -1621,7 +1639,7 @@ function VPModal({vp, articles, onSave, onClose}) {
                       const a2 = articles.find(a=>a.id===e.target.value);
                       f('zutaten', form.zutaten.map((z2,j)=>j!==i ? z2 : {
                         ...z2, art:e.target.value,
-                        ...(a2?{name:a2.name,einheit:defaultIngUnit(a2.e),variantLief:''}:{})
+                        ...(a2?{name:a2.name,einheit:unitsCompatible(z2.einheit,a2.e)?z2.einheit:defaultIngUnit(a2.e),variantLief:''}:{})
                       }));
                     }} style={{fontSize:12}}>
                       <option value="">— Artikel wählen —</option>
@@ -1644,7 +1662,7 @@ function VPModal({vp, articles, onSave, onClose}) {
                     <input type="number" value={z.menge||''} step="0.001"
                       onChange={e=>setZutat(i,'menge',parseFloat(e.target.value)||0)}
                       style={{fontSize:12,padding:'5px 8px'}}/>
-                    {(()=>{const uOpts=getIngUnits(art?.e);const allU=uOpts.includes(z.einheit)?uOpts:[z.einheit,...uOpts].filter(Boolean);return<select value={z.einheit||''} onChange={e=>setZutat(i,'einheit',e.target.value)} style={{fontSize:12,padding:'5px 8px',width:'100%'}}>{allU.map(u=><option key={u} value={u}>{u}</option>)}</select>;})()}
+                    {(()=>{const uOpts=getIngUnits(art?.e);const allU=uOpts.includes(z.einheit)?uOpts:[z.einheit,...uOpts].filter(Boolean);return<select value={z.einheit||''} onChange={e=>{const nu=e.target.value;f('zutaten',form.zutaten.map((z2,j)=>j!==i?z2:{...z2,einheit:nu,menge:convertMenge(z2.menge,z2.einheit,nu)}));}} style={{fontSize:12,padding:'5px 8px',width:'100%'}}>{allU.map(u=><option key={u} value={u}>{u}</option>)}</select>;})()}
                     <input type="number" value={z.schwund||''} min="0" max="95" step="1" placeholder="0" title="Schwund % (Putzen/Garen): Menge ist das, was im Rezept ankommt" onChange={e=>setZutat(i,'schwund',parseFloat(e.target.value)||0)} style={{fontSize:12,padding:'5px 6px'}}/>
                     <button className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
                   </div>
@@ -2571,7 +2589,7 @@ function VorlagenModal({tpl, articles, onSave, onClose}) {
                     const a2=articles.find(a=>a.id===e.target.value);
                     f('zutaten', form.zutaten.map((z2,j)=>j!==i ? z2 : {
                       ...z2, art:e.target.value,
-                      ...(a2?{name:a2.name,einheit:defaultIngUnit(a2.e)}:{})
+                      ...(a2?{name:a2.name,einheit:unitsCompatible(z2.einheit,a2.e)?z2.einheit:(isWeightUnit(a2.e)?'g':isVolumeUnit(a2.e)?'ml':defaultIngUnit(a2.e))}:{})
                     }));
                   }} style={{fontSize:12}}>
                     <option value="">— Artikel wählen —</option>
@@ -2713,12 +2731,12 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
     const deltaPPU=defPPU-cheapestPPU;
     let annualSaving=0; const recipeRefs=[];
     recipes.filter(r=>!r.archiv&&(r.zutaten||[]).some(z=>z.art===art.id)).forEach(rec=>{
-      const totalMenge=(rec.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+(z.menge||0),0);
+      const totalMenge=(rec.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+(z.menge||0)*toBaseMultiplier(z.einheit)/yieldFactor(z),0);
       recipeRefs.push({name:rec.name,anzahl:rec.anzahl||null,menge:totalMenge,isVP:false});
       if(rec.anzahl) annualSaving+=deltaPPU*totalMenge*rec.anzahl*52;
     });
     vps.filter(vp=>!vp.archiv&&(vp.zutaten||[]).some(z=>z.art===art.id)).forEach(vp=>{
-      const totalMenge=(vp.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+(z.menge||0),0);
+      const totalMenge=(vp.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+(z.menge||0)*toBaseMultiplier(z.einheit)/yieldFactor(z),0);
       recipeRefs.push({name:vp.name,anzahl:null,menge:totalMenge,isVP:true,outputKg:vp.outputKg||1});
     });
     if(recipeRefs.length) savingsOpps.push({art,cheapestV,deltaPPU,annualSaving,recipeRefs});
@@ -4179,7 +4197,7 @@ function fmtNeed(art, q) {
   if (isWeightUnit(art.e)) return q<1 ? Math.round(q*1000)+' g' : q.toFixed(2).replace('.',',')+' kg';
   if (isVolumeUnit(art.e)) return q<1 ? Math.round(q*1000)+' ml' : q.toFixed(2).replace('.',',')+' l';
   const r = Number.isInteger(q) ? q : Math.round(q*10)/10;
-  return (''+r).replace('.',',')+' '+(art.e||'St');
+  return (''+r).replace('.',',')+' '+unitLabel(art.e);
 }
 function gebindePacks(art, q) { return art.g>0 ? Math.ceil(q/art.g - 1e-9) : null; }
 
@@ -4283,7 +4301,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
         <td><strong style={{textDecoration:done?'line-through':'none'}}>{r.art.name}</strong></td>
         {showLief && <td style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>{liefLabel(r.lief)}</td>}
         <td style={{textAlign:'right',fontWeight:600,whiteSpace:'nowrap'}}>{fmtNeed(r.art,r.qty)}</td>
-        <td style={{textAlign:'right',color:'var(--t-5e6e7f,#5e6e7f)',whiteSpace:'nowrap'}}>{p!=null?`${p}× ${r.art.g} ${r.art.e}`:'—'}</td>
+        <td style={{textAlign:'right',color:'var(--t-5e6e7f,#5e6e7f)',whiteSpace:'nowrap'}}>{p!=null?`${p}× ${fmtNum(r.art.g)} ${unitLabel(r.art.e)}`:'—'}</td>
         <td style={{textAlign:'right',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',color:'var(--t-5e6e7f,#5e6e7f)'}}>{fmt(r.cost)}</td>
         <td style={{textAlign:'right',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',fontWeight:600}} title={r.buy-r.cost>0.005?`Restmenge im Wert von ${fmt(r.buy-r.cost)}`:undefined}>{fmt(r.buy)}</td>
       </tr>
@@ -4295,7 +4313,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
     t += items.filter(i=>Number(i.qty)).map(i=>{const r=recipes.find(x=>x.id===i.recipeId);return `${i.qty}× ${r?r.name:'?'}`;}).join('\n')+'\n\n';
     grouped.forEach(([lief,rows])=>{
       t += '— '+liefLabel(lief)+' —\n';
-      rows.forEach(r=>{ const p=r.packs; t += `• ${r.art.name}: ${fmtNeed(r.art,r.qty)}`+(p!=null?`  (≈ ${p}× ${r.art.g} ${r.art.e})`:'')+'\n'; });
+      rows.forEach(r=>{ const p=r.packs; t += `• ${r.art.name}: ${fmtNeed(r.art,r.qty)}`+(p!=null?`  (≈ ${p}× ${fmtNum(r.art.g)} ${unitLabel(r.art.e)})`:'')+'\n'; });
       t += '\n';
     });
     if (result.vpList.length) {
