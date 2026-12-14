@@ -5076,19 +5076,119 @@ function InventurPlanForm({client, plan=null, rows=[], articles=[], onClose, onS
   );
 }
 
-// Zählmaske für einen Plan: blind, zwischenspeicherbar (gezählte Artikel bleiben gespeichert), Nachzählen bei Abweichung
-function InventurCount({client, plan, rows=[], isMobile=false, onClose, onSaved, addToast}) {
+// ── LAGERORTE (B2) ───────────────────────────────────────────────────────────
+// Tabelle lagerort (Reihenfolge = Laufweg), Zuordnung in bestand_artikel.lagerorte (Liste von IDs).
+// Liegt ein Artikel an mehreren Orten, wird je Ort gezählt und summiert; die Aufteilung landet in bestand_bewegung.aufteilung.
+const activeLocs = (locs=[]) => locs.filter(l=>l.aktiv!==false).sort((a,b)=>(a.reihenfolge||0)-(b.reihenfolge||0));
+const locsOfArticle = (id, artLoc={}, locs=[]) => activeLocs(locs).filter(l=>(artLoc[id]||[]).includes(l.id));
+// Zählmaske in Laufweg-Reihenfolge: [{loc, ids}] – Artikel an mehreren Orten tauchen mehrfach auf, ohne Ort am Ende
+function countSections(ids=[], artLoc={}, locs=[], nameOf=id=>id) {
+  const byName = (a,b)=>nameOf(a).localeCompare(nameOf(b),'de');
+  const secs = activeLocs(locs).map(l=>({loc:l, ids:ids.filter(id=>(artLoc[id]||[]).includes(l.id)).sort(byName)})).filter(s=>s.ids.length);
+  const rest = ids.filter(id=>!locsOfArticle(id, artLoc, locs).length).sort(byName);
+  if (rest.length) secs.push({loc:{id:'', name:'Ohne Lagerort'}, ids:rest});
+  return secs;
+}
+// Eingaben je Artikel zusammenführen: nur vollständig gezählte Artikel (alle Orte ausgefüllt) werden gespeichert
+function sumCounts(ids=[], vals={}, artLoc={}, locs=[]) {
+  const num = s => { const n = parseFloat(String(s??'').replace(',','.')); return isFinite(n) && n>=0 ? n : null; };
+  const done = [], partial = [];
+  ids.forEach(id=>{
+    const ls = locsOfArticle(id, artLoc, locs).map(l=>l.id);
+    const keys = ls.length ? ls : [''];
+    const got = keys.map(k=>num(vals[id+'|'+k]));
+    if (got.every(v=>v==null)) return;
+    if (got.some(v=>v==null)) { partial.push(id); return; }
+    done.push({id, menge: got.reduce((s,v)=>s+v,0), aufteilung: ls.length>1 ? Object.fromEntries(ls.map((k,i)=>[k,got[i]])) : null});
+  });
+  return {done, partial};
+}
+
+function LagerortManager({client, locs=[], rows=[], artLoc={}, onChanged, onClose, addToast}) {
+  const [newName, setNewName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const list = activeLocs(locs);
+  const run = async (fn) => { setBusy(true); try { const r = await fn(); if (r && r.error) throw r.error; onChanged && onChanged(); }
+    catch(e) { addToast ? addToast('error', e.message||String(e)) : alert(e.message||e); } setBusy(false); };
+  const rename = (l, name) => { name = name.trim(); if (name && name!==l.name) run(()=>client.from('lagerort').update({name}).eq('id', l.id)); };
+  const move = (i, dir) => { const a = list[i], b = list[i+dir]; if (!a||!b) return;
+    run(async()=>{ const r1 = await client.from('lagerort').update({reihenfolge:b.reihenfolge}).eq('id', a.id); if (r1.error) return r1;
+      return client.from('lagerort').update({reihenfolge:a.reihenfolge}).eq('id', b.id); }); };
+  const remove = l => { const n = rows.filter(r=>(artLoc[r.article_id]||[]).includes(l.id)).length;
+    if (!window.confirm(`Lagerort „${l.name}“ entfernen?${n?` ${n} Artikel verlieren diese Zuordnung.`:''}`)) return;
+    run(()=>client.from('lagerort').update({aktiv:false}).eq('id', l.id)); };
+  const addLoc = () => { const name = newName.trim(); if (!name) return;
+    const max = Math.max(0, ...locs.map(l=>l.reihenfolge||0));
+    run(async()=>{ const r = await client.from('lagerort').insert({id:'LO'+uid(), name, reihenfolge:max+1}); if (!r.error) setNewName(''); return r; }); };
+  const toggle = (artId, locId) => {
+    const cur = artLoc[artId]||[];
+    const next = cur.includes(locId) ? cur.filter(x=>x!==locId) : [...cur, locId];
+    run(()=>client.from('bestand_artikel').update({lagerorte:next}).eq('article_id', artId));
+  };
+  const inp = {padding:'8px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:15,background:'var(--b-fff,#fff)',color:'inherit',minWidth:0};
+  return (
+    <div className="card" style={{padding:16,marginBottom:16}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8}}>
+        <div style={{fontWeight:700,fontSize:16}}>Lagerorte</div>
+        <button className="btn btn-secondary btn-sm" onClick={onClose}>Fertig</button>
+      </div>
+      <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',margin:'2px 0 10px'}}>Reihenfolge = Laufweg beim Zählen. Liegt ein Artikel an mehreren Orten, wird an jedem Ort gezählt und zusammengerechnet.</div>
+      {list.map((l,i)=>(
+        <div key={l.id} style={{display:'flex',alignItems:'center',gap:6,padding:'4px 0'}}>
+          <span style={{width:22,fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',textAlign:'right'}}>{i+1}.</span>
+          <input defaultValue={l.name} key={l.name} onBlur={e=>rename(l, e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.target.blur();}} aria-label={`Lagerort ${i+1}`} style={{...inp,flex:1}}/>
+          <button className="btn btn-ghost btn-sm" disabled={busy||i===0} onClick={()=>move(i,-1)} aria-label={`${l.name} nach oben`}>↑</button>
+          <button className="btn btn-ghost btn-sm" disabled={busy||i===list.length-1} onClick={()=>move(i,1)} aria-label={`${l.name} nach unten`}>↓</button>
+          <button className="btn btn-ghost btn-sm" disabled={busy} onClick={()=>remove(l)} aria-label={`${l.name} entfernen`}>✕</button>
+        </div>
+      ))}
+      <div style={{display:'flex',gap:6,margin:'8px 0 16px 28px'}}>
+        <input value={newName} placeholder="Neuer Lagerort" onChange={e=>setNewName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')addLoc();}} style={{...inp,flex:1}}/>
+        <button className="btn btn-secondary btn-sm" disabled={busy||!newName.trim()} onClick={addLoc}>Hinzufügen</button>
+      </div>
+      {rows.length>0 && list.length>0 && <>
+        <div style={{fontWeight:600,fontSize:14,marginBottom:6}}>Welcher Artikel liegt wo?</div>
+        <div style={{overflowX:'auto'}}>
+          <table style={{borderCollapse:'collapse',fontSize:13,width:'100%'}}>
+            <thead><tr><th style={{textAlign:'left',padding:'6px 8px'}}>Artikel</th>
+              {list.map(l=><th key={l.id} style={{padding:'6px 4px',fontWeight:600,fontSize:11,writingMode:'vertical-rl',transform:'rotate(180deg)',whiteSpace:'nowrap'}}>{l.name}</th>)}</tr></thead>
+            <tbody>{rows.map(r=>(
+              <tr key={r.article_id} style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
+                <td style={{padding:'6px 8px'}}>{r.name}{!(artLoc[r.article_id]||[]).some(id=>list.some(l=>l.id===id))&&<span className="badge badge-orange" style={{marginLeft:6}}>ohne Ort</span>}</td>
+                {list.map(l=>(
+                  <td key={l.id} style={{textAlign:'center',padding:0}}>
+                    <label style={{display:'flex',alignItems:'center',justifyContent:'center',minWidth:40,minHeight:40,cursor:'pointer'}}>
+                      <input type="checkbox" disabled={busy} checked={(artLoc[r.article_id]||[]).includes(l.id)} onChange={()=>toggle(r.article_id, l.id)} aria-label={`${r.name} im ${l.name}`}/>
+                    </label>
+                  </td>
+                ))}
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </>}
+    </div>
+  );
+}
+
+// Zählmaske für einen Plan: nach Lagerort (Laufweg), blind, Entwurf bleibt auf dem Gerät, Nachzählen bei Abweichung
+function InventurCount({client, plan, rows=[], locs=[], artLoc={}, isMobile=false, onClose, onSaved, addToast}) {
   const today = haccpDateStr();
   const [zeit, setZeit]   = useState(plan.zeitpunkt || 'nach');
-  const [vals, setVals]   = useState({});    // article_id -> Eingabe
+  const stand = zeit==='vor' ? today : addDays(today, 1);
+  const draftKey = `simple_count_${plan.id}_${stand}`;
+  const readDraft = k => { try { return JSON.parse(localStorage.getItem(k)||'{}'); } catch(e) { return {}; } };
+  const [vals, setVals]   = useState(()=>readDraft(draftKey));   // "artId|lagerortId" -> Eingabe
   const [saved, setSaved] = useState({});    // article_id -> {id, menge} schon gespeichert für diesen Stichtag
   const [recount, setRecount] = useState({}); // article_id -> 1. Zählung (Abweichung → nachzählen)
+  const [partial, setPartial] = useState([]);
   const [saving, setSaving] = useState(false);
-  const stand = zeit==='vor' ? today : addDays(today, 1);
-  const ids = planArticles(plan, rows).slice().sort((a,b)=>{
-    const na=(rows.find(r=>r.article_id===a)||{}).name||a, nb=(rows.find(r=>r.article_id===b)||{}).name||b; return na.localeCompare(nb,'de'); });
   const rowOf = id => rows.find(r=>r.article_id===id) || {};
-  const num = s => { const n = parseFloat(String(s).replace(',','.')); return isFinite(n) ? n : null; };
+  const nameOf = id => rowOf(id).name || id;
+  const ids = planArticles(plan, rows);
+  const secs = countSections(ids, artLoc, locs, nameOf);
+  useEffect(()=>{ setVals(readDraft(draftKey)); }, [draftKey]);
+  useEffect(()=>{ try { Object.keys(vals).length ? localStorage.setItem(draftKey, JSON.stringify(vals)) : localStorage.removeItem(draftKey); } catch(e) {} }, [vals, draftKey]);
   const loadSaved = useCallback(async () => {
     if (!ids.length) return;
     const {data} = await client.from('bestand_bewegung').select('id,article_id,menge').eq('typ','inventur').eq('datum', stand).in('article_id', ids).order('created_at');
@@ -5098,36 +5198,38 @@ function InventurCount({client, plan, rows=[], isMobile=false, onClose, onSaved,
   useEffect(()=>{ loadSaved(); setRecount({}); }, [loadSaved]);
 
   const save = async (finish) => {
-    const entries = ids.map(id=>[id, num(vals[id])]).filter(([,n])=>n!=null && n>=0);
-    if (!entries.length) { if (finish) onClose(); return; }
+    const {done, partial:part} = sumCounts(ids, vals, artLoc, locs);
+    setPartial(part);
+    if (!done.length) { if (part.length) addToast && addToast('error', `${part.length} Artikel noch nicht an allen Orten gezählt`); else if (finish) onClose(); return; }
     setSaving(true);
     try {
-      // Plausibilität: gegen den rechnerischen Bestand (vor dem Speichern), nur bei Erstzählung
-      const {data:cur} = await client.from('bestand_aktuell').select('article_id,inventur_datum,soll_bestand,verbrauch').in('article_id', entries.map(e=>e[0]));
+      const {data:cur} = await client.from('bestand_aktuell').select('article_id,inventur_datum,soll_bestand,verbrauch').in('article_id', done.map(e=>e.id));
       const flag = {}, ok = [];
-      entries.forEach(([id,n])=>{
-        const r = (cur||[]).find(x=>x.article_id===id);
-        if (recount[id]==null && !saved[id] && r && r.inventur_datum && r.inventur_datum < stand) {
+      done.forEach(e=>{
+        const r = (cur||[]).find(x=>x.article_id===e.id);
+        if (recount[e.id]==null && !saved[e.id] && r && r.inventur_datum && r.inventur_datum < stand) {
           const exp = Number(r.soll_bestand), base = Number(r.verbrauch)>0 ? Number(r.verbrauch) : Math.abs(exp);
-          if (Math.abs(n-exp) > Math.max(base*(+plan.toleranz_pct||0)/100, 0.0005)) { flag[id]=n; return; }
+          if (Math.abs(e.menge-exp) > Math.max(base*(+plan.toleranz_pct||0)/100, 0.0005)) { flag[e.id]=e.menge; return; }
         }
-        ok.push([id,n]);
+        ok.push(e);
       });
-      const del = ok.filter(([id])=>saved[id]).map(([id])=>saved[id].id);
+      const del = ok.filter(e=>saved[e.id]).map(e=>saved[e.id].id);
       if (del.length) { const d = await client.from('bestand_bewegung').delete().in('id', del); if (d.error) throw d.error; }
       if (ok.length) {
-        const r = await client.from('bestand_bewegung').insert(ok.map(([id,n])=>({datum:stand, article_id:id, typ:'inventur', menge:n, quelle:'inventurplan',
-          notiz: recount[id]!=null ? `nachgezählt (1. Zählung ${fmtNum(recount[id])})` : saved[id] ? `korrigiert (vorher ${fmtNum(saved[id].menge)})` : `Inventurplan ${plan.name}`})));
+        const r = await client.from('bestand_bewegung').insert(ok.map(e=>({datum:stand, article_id:e.id, typ:'inventur', menge:e.menge, aufteilung:e.aufteilung, quelle:'inventurplan',
+          notiz: recount[e.id]!=null ? `nachgezählt (1. Zählung ${fmtNum(recount[e.id])})` : saved[e.id] ? `korrigiert (vorher ${fmtNum(saved[e.id].menge)})` : `Inventurplan ${plan.name}`})));
         if (r.error) throw r.error;
       }
-      setRecount(rc=>{ const n={...rc}; ok.forEach(([id])=>delete n[id]); return {...n, ...flag}; });
-      setVals(v=>{ const n={...v}; ok.forEach(([id])=>delete n[id]); Object.keys(flag).forEach(id=>delete n[id]); return n; });
+      const clear = new Set([...ok.map(e=>e.id), ...Object.keys(flag)]);
+      setRecount(rc=>{ const n={...rc}; ok.forEach(e=>delete n[e.id]); return {...n, ...flag}; });
+      setVals(v=>Object.fromEntries(Object.entries(v).filter(([k])=>!clear.has(k.split('|')[0]))));
       await loadSaved();
       const nFlag = Object.keys(flag).length;
-      if (nFlag) addToast && addToast('error', `${nFlag} ${nFlag===1?'Artikel':'Artikel'} bitte noch einmal zählen`);
+      if (nFlag) addToast && addToast('error', `${nFlag} Artikel bitte noch einmal zählen`);
+      else if (part.length) addToast && addToast('error', `${ok.length} gespeichert · ${part.length} noch nicht an allen Orten gezählt`);
       else addToast && addToast('success', `${ok.length} gespeichert`);
       onSaved && onSaved();
-      if (finish && !nFlag) onClose();
+      if (finish && !nFlag && !part.length) onClose();
     } catch(e) { addToast ? addToast('error','Speichern fehlgeschlagen: '+(e.message||e)) : alert(e.message||e); }
     setSaving(false);
   };
@@ -5144,32 +5246,41 @@ function InventurCount({client, plan, rows=[], isMobile=false, onClose, onSaved,
               <button key={k} className={zeit===k?'btn btn-primary btn-sm':'btn btn-secondary btn-sm'} style={{flex:1}} onClick={()=>setZeit(k)}>{l}</button>))}
           </div>
         </div>
-        <div style={{overflowY:'auto',padding:'4px 20px'}}>
+        <div style={{overflowY:'auto',padding:'0 20px 4px'}}>
           {ids.length===0 && <div style={{padding:'16px 0',fontSize:14}}>Dieser Plan enthält keine aktiven Bestandsartikel.</div>}
-          {ids.map(id=>{
-            const r = rowOf(id), rc = recount[id];
-            return (
-              <div key={id} style={{padding:'10px 0',borderBottom:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
-                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
-                  <div style={{minWidth:0}}>
-                    <div style={{fontSize:15,fontWeight:600}}>{saved[id]&&rc==null&&<span style={{color:'var(--t-16a34a,#16a34a)'}} aria-label="gezählt">✓ </span>}{r.name||id}</div>
-                    <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{saved[id] ? `gespeichert: ${fmtNum(saved[id].menge)} ${r.zaehl_einheit||''} – Eingabe ersetzt` : r.zaehl_einheit}</div>
+          {secs.map(sec=>(
+            <div key={sec.loc.id||'ohne'}>
+              <div style={{position:'sticky',top:0,background:'var(--b-fff,#fff)',zIndex:1,fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',padding:'12px 0 4px',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>📍 {sec.loc.name}</div>
+              {sec.ids.map(id=>{
+                const r = rowOf(id), rc = recount[id], key = id+'|'+sec.loc.id;
+                const others = locsOfArticle(id, artLoc, locs).filter(l=>l.id!==sec.loc.id);
+                return (
+                  <div key={key} style={{padding:'10px 0',borderBottom:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+                      <div style={{minWidth:0}}>
+                        <div style={{fontSize:15,fontWeight:600}}>{saved[id]&&rc==null&&<span style={{color:'var(--t-16a34a,#16a34a)'}} aria-label="gezählt">✓ </span>}{r.name||id}</div>
+                        <div style={{fontSize:12,color:partial.includes(id)?'var(--t-b45309,#b45309)':'var(--t-5e6e7f,#5e6e7f)'}}>
+                          {r.zaehl_einheit}{others.length>0 && ` · nur hier, auch in ${others.map(l=>l.name).join(', ')}`}
+                          {saved[id] && ` · gespeichert ${fmtNum(saved[id].menge)} gesamt`}
+                        </div>
+                      </div>
+                      <div style={{display:'flex',alignItems:'center',gap:6,flexShrink:0}}>
+                        <button className="btn btn-ghost btn-sm" onClick={()=>setVals(v=>({...v,[key]:'0'}))} title="Nichts da" aria-label={`${r.name||id} im ${sec.loc.name}: nichts da`}>0</button>
+                        <input inputMode="decimal" value={vals[key]||''} aria-label={`${r.name||id} im ${sec.loc.name} gezählt`}
+                          onChange={e=>setVals(v=>({...v,[key]:e.target.value}))} style={{...inp, borderColor:rc!=null||partial.includes(id)?'var(--d-fdba74,#fdba74)':undefined}}/>
+                      </div>
+                    </div>
+                    {rc!=null && <div style={{fontSize:12,color:'var(--t-9a3412,#9a3412)',marginTop:4}}>Erste Zählung {fmtNum(rc)} (gesamt) weicht über {fmtNum(plan.toleranz_pct)} % ab – bitte an allen Orten noch einmal zählen.</div>}
                   </div>
-                  <div style={{display:'flex',alignItems:'center',gap:6,flexShrink:0}}>
-                    <button className="btn btn-ghost btn-sm" onClick={()=>setVals(v=>({...v,[id]:'0'}))} title="Nichts mehr da" aria-label={`${r.name||id}: nichts mehr da`}>0</button>
-                    <input inputMode="decimal" value={vals[id]||''} placeholder={saved[id]?fmtNum(saved[id].menge):''} aria-label={`${r.name||id} gezählt`}
-                      onChange={e=>setVals(v=>({...v,[id]:e.target.value}))} style={{...inp, borderColor:rc!=null?'var(--d-fdba74,#fdba74)':undefined}}/>
-                  </div>
-                </div>
-                {rc!=null && <div style={{fontSize:12,color:'var(--t-9a3412,#9a3412)',marginTop:4}}>Erste Zählung {fmtNum(rc)} weicht über {fmtNum(plan.toleranz_pct)} % ab – bitte noch einmal zählen (angebrochene Packungen, andere Lagerorte).</div>}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          ))}
         </div>
         <div style={{display:'flex',gap:8,padding:'12px 20px',paddingBottom:isMobile?'calc(12px + env(safe-area-inset-bottom))':12,borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
           <button className="btn btn-primary" style={{flex:1,padding:12}} disabled={saving} onClick={()=>save(true)}>{saving?'Speichere…':'Speichern & fertig'}</button>
           <button className="btn btn-secondary" style={{padding:'12px 14px'}} disabled={saving} onClick={()=>save(false)}>Zwischenspeichern</button>
-          <button className="btn btn-ghost" style={{padding:'12px 10px'}} onClick={onClose}>Schließen</button>
+          <button className="btn btn-ghost" style={{padding:'12px 10px'}} onClick={onClose} title="Eingaben bleiben auf diesem Gerät erhalten">Schließen</button>
         </div>
       </div>
     </div>
@@ -5230,12 +5341,13 @@ function SpotcheckForm({client, articles=[], recipes=[], initial=null, onClose, 
 }
 
 // Blinde Zählung: Soll bleibt verborgen; weicht die Zählung über die Toleranz ab → einmal nachzählen lassen
-function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], isMobile=false, onClose, onSaved, addToast}) {
+function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], isMobile=false, onClose, onSaved, addToast}) {
   const today = haccpDateStr();
   const [day, setDay]     = useState(today);
   const [sales, setSales] = useState({});   // recipe_id -> Eingabe (manuell)
   const [ls, setLs]       = useState({});   // recipe_id -> Lightspeed-Zahl (nur Anzeige)
   const [qty, setQty]     = useState('');
+  const [locVals, setLocVals] = useState({}); // lagerortId -> Eingabe (nur bei mehreren Orten)
   const [first, setFirst] = useState(null); // 1. Zählung, falls nachgezählt werden soll
   const [existing, setExisting] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -5260,8 +5372,12 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], isMobile=
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[day, sc.id]);
 
+  const multi = locs.length > 1;
+  const locNums = locs.map(l=>num(locVals[l.id]));
+  const total = multi ? (locNums.every(v=>v!=null && v>=0) ? locNums.reduce((s,v)=>s+v,0) : null) : num(qty);
+  const resetQty = () => { setQty(''); setLocVals({}); };
   const save = async () => {
-    const n = num(qty); if (n==null || n<0) return;
+    const n = total; if (n==null || n<0) return;
     setSaving(true);
     try {
       const manual = recIds.filter(id=>ls[id]==null && num(sales[id])!=null)
@@ -5273,12 +5389,13 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], isMobile=
         if (row && row.inventur_datum) {
           const exp = Number(row.soll_bestand), base = Number(row.verbrauch)>0 ? Number(row.verbrauch) : Math.abs(exp);
           const thr = Math.max(base*(+sc.toleranz_pct||0)/100, 0.0005);
-          if (Math.abs(n-exp) > thr) { setFirst(n); setQty(''); setSaving(false); return; }
+          if (Math.abs(n-exp) > thr) { setFirst(n); resetQty(); setSaving(false); return; }
         }
       }
       if (existing) { const d = await client.from('bestand_bewegung').delete().eq('id', existing.id); if (d.error) throw d.error; }
       const notiz = first!=null ? `nachgezählt (1. Zählung ${fmtNum(first)})` : existing ? `korrigiert (vorher ${fmtNum(existing.menge)})` : null;
-      const r = await client.from('bestand_bewegung').insert({datum:addDays(day,1), article_id:sc.article_id, typ:'inventur', menge:n, quelle:'spotcheck', spotcheck_id:sc.id, notiz});
+      const r = await client.from('bestand_bewegung').insert({datum:addDays(day,1), article_id:sc.article_id, typ:'inventur', menge:n, quelle:'spotcheck', spotcheck_id:sc.id, notiz,
+        aufteilung: multi ? Object.fromEntries(locs.map((l,i)=>[l.id, locNums[i]])) : null});
       if (r.error) throw r.error;
       addToast && addToast('success', 'Zählung gespeichert');
       onSaved && onSaved();
@@ -5314,14 +5431,28 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], isMobile=
           Die Zählung ({fmtNum(first)} {unit}) weicht mehr als {fmtNum(sc.toleranz_pct)} % vom erwarteten Verbrauch ab. Bitte noch einmal in Ruhe nachzählen – auch angebrochene Packungen und andere Lagerorte. Die zweite Zählung wird gespeichert.
         </div>}
         {existing && <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:8}}>Für diesen Tag ist schon {fmtNum(existing.menge)} {unit} gespeichert – Speichern ersetzt den Wert.</div>}
+        {multi ? <div style={{marginBottom:12}}>
+          {locs.map((l,i)=>(
+            <div key={l.id} style={{display:'flex',alignItems:'center',gap:8,padding:'5px 0'}}>
+              <span style={{flex:1,fontSize:14}}>📍 {l.name}</span>
+              <button className="btn btn-ghost btn-sm" onClick={()=>setLocVals(v=>({...v,[l.id]:'0'}))} aria-label={`${l.name}: nichts da`}>0</button>
+              <input autoFocus={i===0} inputMode="decimal" value={locVals[l.id]||''} onChange={e=>setLocVals(v=>({...v,[l.id]:e.target.value}))} aria-label={`${l.name} gezählt`}
+                style={{...inp,width:110,fontSize:18}}/>
+              <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',width:44}}>{unit}</span>
+            </div>
+          ))}
+          <div style={{fontSize:13,textAlign:'right',color:'var(--t-5e6e7f,#5e6e7f)',marginTop:4}}>Gesamt: <b>{total==null?'–':fmtNum(total)}</b> {unit}</div>
+        </div> : <>
+        {locs.length===1 && <div style={{fontSize:13,marginBottom:4}}>📍 {locs[0].name}</div>}
         <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
           <input autoFocus inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save();}}
             placeholder="Menge" style={{...inp,flex:1,fontSize:24,padding:'12px 14px'}}/>
           <span style={{fontSize:14,color:'var(--t-5e6e7f,#5e6e7f)'}}>{unit}</span>
         </div>
         <button className="btn btn-secondary btn-sm" style={{marginBottom:14}} onClick={()=>setQty('0')}>Nichts mehr da (0)</button>
+        </>}
         <div style={{display:'flex',gap:8}}>
-          <button className="btn btn-primary" style={{flex:1,padding:12}} disabled={saving||num(qty)==null||num(qty)<0} onClick={save}>{saving?'Speichere…':first!=null?'Zweite Zählung speichern':'Speichern'}</button>
+          <button className="btn btn-primary" style={{flex:1,padding:12}} disabled={saving||total==null||total<0} onClick={save}>{saving?'Speichere…':first!=null?'Zweite Zählung speichern':'Speichern'}</button>
           <button className="btn btn-secondary" style={{padding:'12px 16px'}} onClick={onClose}>Abbrechen</button>
         </div>
       </div>
@@ -5452,6 +5583,9 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
   const [plans, setPlans] = useState([]);
   const [planForm, setPlanForm] = useState(null);   // null | true (neu) | plan (bearbeiten)
   const [planCount, setPlanCount] = useState(null);
+  const [locs, setLocs] = useState([]);
+  const [artLoc, setArtLoc] = useState({});   // article_id -> [lagerort-IDs]
+  const [showLocs, setShowLocs] = useState(false);
 
   const load = useCallback(async()=>{
     if(!client){ setLoading(false); return; }
@@ -5468,13 +5602,17 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
       const e = b.error||r.error||v.error||m.error||sp.error||sm.error; if(e) throw e;
       // Für Vorschläge: Bewegungen + Verkäufe der letzten 70 Tage, „Nicht jetzt“-Liste (Tabelle darf fehlen)
       const since = addDays(haccpDateStr(), -70);
-      const [hm, hv, ig, ip] = await Promise.all([
+      const [hm, hv, ig, ip, lo, ba] = await Promise.all([
         client.from('bestand_bewegung').select('*').gte('datum', since).order('datum').order('created_at'),
         client.from('verkauf').select('*').gte('datum', since),
         client.from('spotcheck_ignoriert').select('*'),
         client.from('inventurplan').select('*').eq('aktiv', true).order('created_at'),
+        client.from('lagerort').select('*').order('reihenfolge'),
+        client.from('bestand_artikel').select('article_id,lagerorte'),
       ]);
       setPlans(ip.error?[]:(ip.data||[]));
+      setLocs(lo.error?[]:(lo.data||[]));
+      setArtLoc(ba.error?{}:Object.fromEntries((ba.data||[]).map(x=>[x.article_id, x.lagerorte||[]])));
       setHist({moves:hm.data||[], sales:effectiveSales(hv.data||[]), ignored:ig.error?[]:(ig.data||[])});
       setRows(b.data||[]); setUsage(r.data||[]);
       setRecIds([...new Set((r.data||[]).filter(x=>{const rec=recipes.find(y=>y.id===x.recipe_id); return !rec||!rec.archiv;}).map(x=>x.recipe_id))]);
@@ -5579,7 +5717,10 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
     <div className="tab-content">
       <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginBottom:14,padding:isMobile?'0 4px':0}}>
         <h2 style={{fontSize:isMobile?20:28,fontWeight:700,letterSpacing:'-.5px'}}>📦 Bestand · Pilot</h2>
-        <button className="btn btn-secondary btn-sm" onClick={load}>Aktualisieren</button>
+        <span style={{display:'flex',gap:6}}>
+          <button className="btn btn-secondary btn-sm" onClick={()=>setShowLocs(v=>!v)}>📍 Lagerorte</button>
+          <button className="btn btn-secondary btn-sm" onClick={load}>Aktualisieren</button>
+        </span>
       </div>
       {err && <div className="card" style={{padding:14,marginBottom:12,color:'var(--t-dc2626,#dc2626)'}}>Fehler: {err}</div>}
       {!loading && warn.length>0 && (
@@ -5666,20 +5807,22 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
           })}
         </div>
       )}
+      {showLocs && <LagerortManager client={client} locs={locs} rows={rows} artLoc={artLoc} addToast={addToast} onChanged={load} onClose={()=>setShowLocs(false)}/>}
       {planForm && <InventurPlanForm key={planForm.id||'neu'} client={client} plan={planForm===true?null:planForm} rows={rows} articles={articles} addToast={addToast}
         onClose={()=>setPlanForm(null)} onSaved={()=>{setPlanForm(null);reload();}}/>}
-      {planCount && <InventurCount key={planCount.id} client={client} plan={planCount} rows={rows} isMobile={isMobile} addToast={addToast}
+      {planCount && <InventurCount key={planCount.id} client={client} plan={planCount} rows={rows} locs={locs} artLoc={artLoc} isMobile={isMobile} addToast={addToast}
         onClose={()=>setPlanCount(null)} onSaved={reload}/>}
       {scForm && <SpotcheckForm key={scForm.article_id||'neu'} client={client} articles={articles} recipes={recipes} initial={scForm===true?null:scForm} addToast={addToast} onClose={()=>setScForm(false)} onSaved={()=>{setScForm(false);reload();}}/>}
       {scReport && <SpotcheckReport key={scReport.id} client={client} sc={scReport} name={scName(scReport)} unit={scUnit(scReport)} art={articles.find(a=>a.id===scReport.article_id)}
         usage={scUsage(scReport)} recipes={recipes} schedule={schedule} onClose={()=>setScReport(null)}/>}
-      {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes}
+      {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes} locs={locsOfArticle(scCount.article_id, artLoc, locs)}
         isMobile={isMobile} addToast={addToast} onClose={()=>setScCount(null)} onSaved={()=>{setScCount(null);reload();}}/>}
       {loading ? <div className="card" style={{padding:20}}>Lade Bestand…</div> : (
         <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
           {rows.map(r=>(
             <div key={r.article_id} className="card" role="button" tabIndex={0} onClick={()=>openSel(r)} onKeyDown={e=>{if(e.key==='Enter')openSel(r);}} style={{padding:16,borderTop:`4px solid ${col(r.status)}`,cursor:'pointer'}}>
-              <div style={{fontSize:14,fontWeight:600,marginBottom:6}}>{r.name}{artOf(r.article_id)?.lief&&<span style={{fontWeight:400,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}> · {artOf(r.article_id).lief}</span>}</div>
+              <div style={{fontSize:14,fontWeight:600,marginBottom:locsOfArticle(r.article_id, artLoc, locs).length?0:6}}>{r.name}{artOf(r.article_id)?.lief&&<span style={{fontWeight:400,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}> · {artOf(r.article_id).lief}</span>}</div>
+              {locsOfArticle(r.article_id, artLoc, locs).length>0 && <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:6}}>📍 {locsOfArticle(r.article_id, artLoc, locs).map(l=>l.name).join(', ')}</div>}
               {blindIds.has(r.article_id) ? (
                 <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',margin:'6px 0'}}>🔎 Spotcheck läuft – Sollbestand bis zum Ende verborgen.</div>
               ) : (<>

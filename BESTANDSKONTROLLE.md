@@ -32,7 +32,7 @@ Später / nicht jetzt:
 | # | Inhalt | Ergebnis |
 |---|---|---|
 | B1 | **Fundament.** `bestand_artikel` erweitern: Lagerorte (mehrere), Zähleinheit + Gebindegröße, angebrochen erlaubt, Toleranz % und €, Mindestbestand, Zählintervall, für Spotchecks freigegeben. Tabelle `lagerorte` (Name, Reihenfolge). Soll-Verbrauch aus `recipes.zutaten` statt `rezept_verbrauch`. Zählungen als Sitzung (`zaehlung`: Art, Start/Ende, Status) + Positionen. | saubere Rechenbasis |
-| B2 | **Handy-Zählmodus** (eigene Vollbild-Ansicht wie `#temp`): nach Lagerort sortiert, große Felder, Packungen ± und Anbruch, automatische Umrechnung, blind, Plausibilitätsprüfung → „bitte noch einmal zählen“ (Sollwert bleibt verborgen), Zwischenspeichern + Fortsetzen, „nicht vorhanden“ ≠ „übersprungen“. | Zählen in < 2 Min |
+| B2 ✅ | **Handy-Zählmodus** (Lagerorte umgesetzt 14.12., s. u.) (eigene Vollbild-Ansicht wie `#temp`): nach Lagerort sortiert, große Felder, Packungen ± und Anbruch, automatische Umrechnung, blind, Plausibilitätsprüfung → „bitte noch einmal zählen“ (Sollwert bleibt verborgen), Zwischenspeichern + Fortsetzen, „nicht vorhanden“ ≠ „übersprungen“. | Zählen in < 2 Min |
 | B3 ✅ | **Inventurpläne** (umgesetzt 14.12., s. u.) (mehrere, je Warengruppe/Artikelauswahl: Intervall, Wochentag, vor Öffnung/nach Ladenschluss) → Aufgabe im Dashboard „Heute“ wie HACCP. | regelmäßige Zählung |
 | B4 ✅ | **Spotchecks** (umgesetzt 14.12., s. u.) (Artikel, Start, Dauer, Frequenz Öffnungstage, Toleranz) → tägliche Aufgabe, endet automatisch, Abschlussbericht. Auswertung Ist-Verbrauch/Tag; Soll/Ist + € sobald Verkaufszahlen da sind. | gezielte Prüfung |
 | B5 ✅ | **Empfehlungen** (umgesetzt 14.12., s. u.) (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
@@ -96,3 +96,14 @@ Noch nicht: „neuer Lieferant / Rezept geändert“ (braucht Rezeptversionen 3.
 - Zählmaske: alle Artikel des Plans, blind, „0“-Knopf, Zwischenspeichern (gespeicherte bleiben ✓ und können ersetzt werden), Nachzählen bei Abweichung über Toleranz, Buchung `quelle='inventurplan'`.
 - Artikel, die noch nicht im Bestand sind, werden beim Speichern des Plans angelegt (`ensureBestandArtikel`, gemeinsam mit Spotchecks).
 - Sortierung vorerst alphabetisch – Laufweg nach Lagerort kommt mit B2.
+
+## Umgesetzt: B2 Lagerorte (14.12.2026)
+
+Martin: Lagerorte in der App pflegbar; Start: Tresen, Servicekühlschrank, Küchenkühlschrank, TK Schrank, Küche, Getränkelager (LO1–LO6).
+
+- Tabelle `lagerort` (Name, Reihenfolge = Laufweg, aktiv), Zuordnung `bestand_artikel.lagerorte` (ID-Liste), Aufteilung je Ort in `bestand_bewegung.aufteilung`.
+- Bestand → „📍 Lagerorte“: umbenennen, ↑/↓, entfernen (aktiv=false), hinzufügen; Matrix „Welcher Artikel liegt wo?“.
+- Inventur-Zählmaske nach Lagerort gruppiert (fixierte Ortsüberschrift), Artikel an mehreren Orten erscheinen an jedem Ort und werden summiert; gespeichert wird ein Artikel erst, wenn alle seine Orte ausgefüllt sind. Ohne Ort → Abschnitt „Ohne Lagerort“ am Ende.
+- Entwurf der Eingaben bleibt pro Plan + Stichtag auf dem Gerät (localStorage `simple_count_<plan>_<stichtag>`), auch nach Schließen.
+- Spotcheck-Zählung: bei mehreren Orten ein Feld je Ort + Summe.
+- Noch nicht: Gebinde ± / Anbruch-Eingabe, eigener Vollbild-Modus (die Zählmaske ist am Handy ein Blatt mit 94 % Höhe).

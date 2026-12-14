@@ -202,3 +202,17 @@ CREATE TABLE IF NOT EXISTS inventurplan (
 ALTER TABLE inventurplan ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "allow_all" ON inventurplan FOR ALL USING (true) WITH CHECK (true);
 GRANT ALL ON inventurplan TO anon;
+
+-- Lagerorte (B2): in der App pflegbar, Reihenfolge = Laufweg beim Zählen
+CREATE TABLE IF NOT EXISTS lagerort (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  reihenfolge INTEGER NOT NULL DEFAULT 0,
+  aktiv       BOOLEAN NOT NULL DEFAULT true,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE lagerort ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow_all" ON lagerort FOR ALL USING (true) WITH CHECK (true);
+GRANT ALL ON lagerort TO anon;
+ALTER TABLE bestand_artikel  ADD COLUMN IF NOT EXISTS lagerorte  JSONB NOT NULL DEFAULT '[]'::jsonb;  -- Liste von lagerort.id
+ALTER TABLE bestand_bewegung ADD COLUMN IF NOT EXISTS aufteilung JSONB;                               -- {lagerortId: Menge} bei mehreren Orten
