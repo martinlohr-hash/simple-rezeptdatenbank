@@ -35,7 +35,7 @@ Später / nicht jetzt:
 | B2 | **Handy-Zählmodus** (eigene Vollbild-Ansicht wie `#temp`): nach Lagerort sortiert, große Felder, Packungen ± und Anbruch, automatische Umrechnung, blind, Plausibilitätsprüfung → „bitte noch einmal zählen“ (Sollwert bleibt verborgen), Zwischenspeichern + Fortsetzen, „nicht vorhanden“ ≠ „übersprungen“. | Zählen in < 2 Min |
 | B3 | **Inventurpläne** (mehrere, je Warengruppe/Artikelauswahl: Intervall, Wochentag, vor Öffnung/nach Ladenschluss) → Aufgabe im Dashboard „Heute“ wie HACCP. | regelmäßige Zählung |
 | B4 ✅ | **Spotchecks** (umgesetzt 14.12., s. u.) (Artikel, Start, Dauer, Frequenz Öffnungstage, Toleranz) → tägliche Aufgabe, endet automatisch, Abschlussbericht. Auswertung Ist-Verbrauch/Tag; Soll/Ist + € sobald Verkaufszahlen da sind. | gezielte Prüfung |
-| B5 | **Empfehlungen** (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
+| B5 ✅ | **Empfehlungen** (umgesetzt 14.12., s. u.) (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
 | B6 | **Auswertung** „Ungeklärter Warenverbrauch“ (Soll/Ist/Differenz/€, nach € sortiert), Rezept „laut Kalkulation vs. tatsächlich“. Formulierungen ohne Schuldzuweisung („prüfe Portionierung, Schnittverlust, Bruch, Rezeptur“). | Kostenkontrolle |
 
 ## Entscheidungen, die Martin vor B1 treffen muss
@@ -70,3 +70,20 @@ Entscheidungen Martin: Verkaufszahlen werden beim Zählen abends mit eingetippt 
 - Aufgabe im Dashboard „Heute“ an Öffnungstagen (HACCP-Zeitplan), ab 16 Uhr orange; Klick öffnet die Zählmaske.
 - Bericht/Zwischenstand: je Zeitraum zwischen zwei Zählungen Verkauft, Soll, Ist (= vorher + Eingang − Bruch − nachher), Differenz in Menge, % und €; Fazit ohne Schuldzuweisung; nicht gezählte Öffnungstage werden genannt.
 - Grenzen: Vorprodukte werden nicht in Rohware aufgelöst (wer Weißkohl zählt, sieht keinen Soll aus Pastrami); € nur, wenn Zähleinheit = Artikeleinheit.
+
+## Umgesetzt: B5 Spotcheck-Vorschläge (14.12.2026)
+
+`spotcheckSuggestions()` (eine Funktion für Bestand-Tab und Dashboard „Heute“), nur Vorschläge – Start per Klick, Formular vorbelegt mit Grund.
+
+| Signal | Regel | Stufe |
+|---|---|---|
+| Abweichung | letzte zwei Zählungen: Ist vs. Soll > 10 % (`stockIntervals`, dieselbe Rechnung wie der Bericht) | Mehrverbrauch rot, Minderverbrauch orange |
+| Negativer Bestand | `soll_bestand` < 0 | rot (in „Heute“ nicht doppelt, dort gibt es schon „Nachzählen“) |
+| Wiederholte Korrekturen | ≥ 2 Zählungen mit „nachgezählt/korrigiert“ in 30 Tagen | orange |
+| Lange nicht gezählt | > 21 Tage oder nie | grau |
+| Stichprobe der Woche | gewichteter Zufall nach Warenwert/Woche (`recipes.anzahl` × Rezeptmenge × Preis), Top 15, ≥ 5 €/Woche, kein Spotcheck in 8 Wochen; stabil pro Kalenderwoche | grau |
+
+„Nicht jetzt“ blendet einen Artikel 14 Tage aus (Tabelle `spotcheck_ignoriert`, geräteübergreifend). Artikel mit laufendem/geplantem Spotcheck werden nie vorgeschlagen.
+„Heute“: rot/orange einzeln, graue als eine Sammelzeile.
+
+Noch nicht: „neuer Lieferant / Rezept geändert“ (braucht Rezeptversionen 3.6 bzw. Lieferantenhistorie).

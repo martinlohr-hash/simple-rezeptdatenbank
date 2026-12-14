@@ -60,4 +60,5 @@ Voraussetzung: Tabelle `verkauf` hat erst 17 Zeilen (nur Meatball-Pilot seit 03.
 Plan und offene Entscheidungen: siehe `BESTANDSKONTROLLE.md`. Lightspeed-Vollanbindung (3.1) geparkt.
 
 - ✅ B4 Spotchecks (14.12.): anlegen, tägliche Aufgabe, blinde Zählung mit Nachzählen, Verkäufe abends eintippen, Bericht Soll/Ist/€
-- ○ B5 Empfehlungen (dynamischer Spotcheck), B3 Inventurpläne, B2 Zählmodus mit Lagerorten, B1 Rest (rezept_verbrauch ablösen)
+- ✅ B5 Spotcheck-Vorschläge (14.12.): Abweichung, negativer Bestand, Korrekturen, lange nicht gezählt, Stichprobe nach Warenwert; „Nicht jetzt“ 14 Tage
+- ○ B3 Inventurpläne, B2 Zählmodus mit Lagerorten, B1 Rest (rezept_verbrauch ablösen)

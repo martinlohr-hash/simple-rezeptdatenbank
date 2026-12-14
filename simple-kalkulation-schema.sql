@@ -175,3 +175,13 @@ CREATE OR REPLACE VIEW verkauf_effektiv AS
      OR NOT EXISTS (SELECT 1 FROM verkauf l WHERE l.quelle='lightspeed' AND l.datum=v.datum AND l.recipe_id=v.recipe_id);
 GRANT SELECT ON verkauf_effektiv TO anon;
 -- bestand_aktuell rechnet mit verkauf_effektiv × rezept_artikel_verbrauch (Definition siehe Supabase-Migration „verkauf_effektiv“)
+
+-- „Nicht jetzt“ für Spotcheck-Vorschläge (B5): Artikel bis Datum ausblenden
+CREATE TABLE IF NOT EXISTS spotcheck_ignoriert (
+  article_id TEXT PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,
+  bis        DATE NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE spotcheck_ignoriert ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow_all" ON spotcheck_ignoriert FOR ALL USING (true) WITH CHECK (true);
+GRANT ALL ON spotcheck_ignoriert TO anon;

@@ -2997,8 +2997,13 @@ function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], supplie
 
 // ── HEUTE: Aufgaben aus allen Modulen ───────────────────────────────────────
 // Liefert [{sev:'red'|'orange'|'gray', title, action, go}] – go wird in der App auf Navigation abgebildet.
-function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180, spotDue=[]}) {
+function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180, spotDue=[], spotSuggest=[]}) {
   const t = [];
+  // Spotcheck-Vorschläge: auffällige einzeln, Rest (Stichprobe, lange nicht gezählt) als eine Sammelzeile
+  spotSuggest.filter(sg=>sg.sev!=='gray' && !/negativ/.test(sg.reasons.join())).forEach(sg=>
+    t.push({sev:'orange', title:`Spotcheck-Vorschlag ${sg.name}: ${sg.reasons[0]}`, action:'Ansehen', go:'bestand'}));
+  const quiet = spotSuggest.filter(sg=>sg.sev==='gray').length;
+  if (quiet) t.push({sev:'gray', title:`${quiet} ${quiet===1?'Spotcheck-Vorschlag':'Spotcheck-Vorschläge'} (Stichprobe, lange nicht gezählt)`, action:'Ansehen', go:'bestand'});
   // Spotchecks werden nach Ladenschluss gezählt → ab 16 Uhr als wichtig markieren
   const late = new Date().getHours() >= 16;
   spotDue.forEach(sc=>{
@@ -4849,8 +4854,103 @@ const spotchecksDue = (spotchecks=[], counts=[], schedule=HACCP_SCHEDULE_DEFAULT
 const effectiveSales = rows => rows.filter(v => v.quelle!=='manuell'
   || !rows.some(l => l.quelle==='lightspeed' && l.datum===v.datum && l.recipe_id===v.recipe_id));
 
-function SpotcheckForm({client, articles=[], recipes=[], onClose, onSaved, addToast}) {
-  const [artId, setArtId] = useState('');
+// Ist- gegen Soll-Verbrauch zwischen je zwei Zählungen eines Artikels (Bericht + Vorschläge rechnen identisch).
+// moves: bestand_bewegung des Artikels, sales: effektive Verkäufe, perRec: recipe_id → Soll-Menge je Stück
+function stockIntervals(moves=[], sales=[], perRec={}, schedule=HACCP_SCHEDULE_DEFAULT, tol=10) {
+  const byDay = {}; moves.filter(x=>x.typ==='inventur').forEach(x=>{ byDay[x.datum]=x; });   // je Stichtag die letzte Zählung
+  const counts = Object.values(byDay).sort((a,b)=>a.datum<b.datum?-1:1);
+  const rows = [];
+  for (let i=1; i<counts.length; i++) {
+    const a = counts[i-1], b = counts[i];
+    const inR = d => d>=a.datum && d<b.datum;
+    const eingang = moves.filter(x=>x.typ==='eingang'&&inR(x.datum)).reduce((s,x)=>s+(+x.menge||0),0);
+    const bruch   = moves.filter(x=>x.typ==='ausschuss'&&inR(x.datum)).reduce((s,x)=>s+(+x.menge||0),0);
+    const sold    = sales.filter(v=>inR(v.datum)&&perRec[v.recipe_id]!=null);
+    const stk     = sold.reduce((s,v)=>s+(+v.anzahl||0),0);
+    const soll    = sold.reduce((s,v)=>s+(+v.anzahl||0)*perRec[v.recipe_id],0);
+    const ist     = (+a.menge||0) + eingang - bruch - (+b.menge||0);
+    const diff    = ist - soll;
+    const pct     = soll>0 ? diff/soll*100 : null;
+    const days=[]; for(let d=a.datum; d<b.datum; d=addDays(d,1)) days.push(d);
+    rows.push({from:a.datum, to:addDays(b.datum,-1), open:days.filter(d=>haccpIsOpenDay(d, schedule)).length, stk, soll, ist, bruch, eingang, diff, pct,
+      out: pct!=null && Math.abs(pct) > (+tol||0), nach:(b.notiz||'').startsWith('nachgezählt')});
+  }
+  return {counts, rows};
+}
+
+// Wareneinsatz pro Woche je Artikel aus hinterlegten Stückzahlen (recipes.anzahl) × Rezeptmenge × Preis
+function weeklyArticleValue(recipes=[], articles=[]) {
+  const val = {};
+  recipes.filter(r=>!r.archiv && +r.anzahl>0).forEach(r=>(r.zutaten||[]).forEach(z=>{
+    const art = z.art && articles.find(a=>a.id===z.art);
+    // Pauschalen/Schätzungen sind nicht zählbar
+    if (!art || art.archiv || getKat(art)==='Nonfood' || /pauschal|schätzung/i.test(art.name+' '+(art.lief||''))) return;
+    const q = (+z.menge||0)*toBaseMultiplier(z.einheit)/yieldFactor(z);
+    val[art.id] = (val[art.id]||0) + (+r.anzahl)*q*pricePerUnit(art);
+  }));
+  return val;
+}
+
+const SC_SUGGEST_TOL = 10;      // % Abweichung, ab der eine Zählung auffällig ist
+const SC_SUGGEST_STALE = 21;    // Tage ohne Zählung
+const SC_SUGGEST_PAUSE = 56;    // Stichprobe: Artikel, die so lange keinen Spotcheck hatten
+// Vorschläge für dynamische Spotchecks. Nur Vorschläge – gestartet wird per Klick.
+// Ergebnis: [{article_id, name, sev:'red'|'orange'|'gray', reasons:[…], tol}] sortiert nach Dringlichkeit
+function spotcheckSuggestions({rows=[], moves=[], sales=[], usage=[], spots=[], ignored=[], articles=[], recipes=[], schedule, today=haccpDateStr()}) {
+  const busy = new Set(spots.filter(sc=>['laeuft','geplant'].includes(scState(sc,today))).map(sc=>sc.article_id));
+  const muted = new Set(ignored.filter(x=>x.bis>=today).map(x=>x.article_id));
+  const skip = id => busy.has(id) || muted.has(id);
+  const out = {};
+  const add = (id, sev, reason, extra={}) => {
+    if (skip(id)) return;
+    const name = (rows.find(r=>r.article_id===id)||articles.find(a=>a.id===id)||{}).name || id;
+    const o = out[id] || (out[id] = {article_id:id, name, sev, reasons:[], tol:SC_SUGGEST_TOL});
+    const rank = {red:0, orange:1, gray:2};
+    if (rank[sev] < rank[o.sev]) o.sev = sev;
+    o.reasons.push(reason); Object.assign(o, extra);
+  };
+  const unitOf = id => (rows.find(r=>r.article_id===id)||{}).zaehl_einheit || '';
+  rows.forEach(r=>{
+    const id = r.article_id, unit = unitOf(id);
+    const mv = moves.filter(m=>m.article_id===id);
+    const perRec = {}; usage.filter(u=>u.article_id===id).forEach(u=>{ perRec[u.recipe_id]=(perRec[u.recipe_id]||0)+(+u.menge||0); });
+    // 1. letzte Zählung weicht vom Rezept ab
+    const {rows:iv} = stockIntervals(mv, sales, perRec, schedule, SC_SUGGEST_TOL);
+    const lastIv = iv[iv.length-1];
+    if (lastIv && lastIv.pct!=null && Math.abs(lastIv.pct) > SC_SUGGEST_TOL) {
+      const art = articles.find(a=>a.id===id);
+      const eur = art && unitLabel(art.e)===unit ? lastIv.diff*pricePerUnit(art) : null;
+      add(id, lastIv.diff>0?'red':'orange', `Letzte Zählung: ${fmtNum(Math.abs(lastIv.pct),0)} % ${lastIv.diff>0?'mehr':'weniger'} verbraucht als laut Rezept${eur!=null&&Math.abs(eur)>=1?` (≈ ${fmtNum(Math.abs(eur),0)} €)`:''}`);
+    }
+    // 2. Bestand rechnerisch negativ
+    if (Number(r.soll_bestand) < -0.0001) add(id, 'red', 'Bestand rechnerisch negativ');
+    // 3. wiederholte Korrekturen in 30 Tagen
+    const corr = mv.filter(m=>m.typ==='inventur' && /^(nachgezählt|korrigiert)/.test(m.notiz||'') && (m.created_at||'').slice(0,10) >= addDays(today,-30)).length;
+    if (corr>=2) add(id, 'orange', `${corr}× nachgezählt oder korrigiert in 30 Tagen`);
+    // 4. lange nicht gezählt
+    const age = r.inventur_datum ? Math.floor((new Date(today+'T12:00')-new Date(r.inventur_datum+'T12:00'))/864e5) : null;
+    if (age==null) add(id, 'gray', 'Noch nie gezählt');
+    else if (age > SC_SUGGEST_STALE) add(id, 'gray', `Seit ${age} Tagen nicht gezählt`);
+  });
+  // 5. Stichprobe der Woche: gewichtet nach Warenwert, stabil innerhalb einer Kalenderwoche
+  const recent = new Set(spots.filter(sc=>sc.start >= addDays(today,-SC_SUGGEST_PAUSE)).map(sc=>sc.article_id));
+  const val = weeklyArticleValue(recipes, articles);
+  const pool = Object.entries(val).filter(([id,v])=>v>=5 && !recent.has(id) && !skip(id) && !out[id]).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const total = pool.reduce((s,[,v])=>s+v,0);
+  if (total>0) {
+    const d = new Date(today+'T12:00'); const monday = addDays(today, -((d.getDay()+6)%7));
+    let seed = [...monday].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0, 7);
+    seed = (seed*1103515245+12345)>>>0;
+    let pick = (seed/4294967296)*total, chosen = pool[0];
+    for (const e of pool) { pick -= e[1]; if (pick<=0) { chosen = e; break; } }
+    add(chosen[0], 'gray', `Stichprobe der Woche: hoher Warenwert (≈ ${fmtNum(chosen[1],0)} € pro Woche laut Stückzahlen)`, {sample:true});
+  }
+  const rank = {red:0, orange:1, gray:2};
+  return Object.values(out).sort((a,b)=>rank[a.sev]-rank[b.sev] || b.reasons.length-a.reasons.length);
+}
+
+function SpotcheckForm({client, articles=[], recipes=[], initial=null, onClose, onSaved, addToast}) {
+  const [artId, setArtId] = useState(initial?.article_id || '');
   const [start, setStart] = useState(haccpDateStr());
   const [tage, setTage]   = useState('14');
   const [tol, setTol]     = useState('10');
@@ -4885,6 +4985,7 @@ function SpotcheckForm({client, articles=[], recipes=[], onClose, onSaved, addTo
   return (
     <div className="card" style={{padding:16,marginBottom:16}}>
       <div style={{fontWeight:700,fontSize:16}}>Spotcheck starten</div>
+      {initial?.reasons?.length>0 && <div style={{fontSize:13,margin:'4px 0 6px',color:'var(--t-374151,#374151)'}}>Vorschlag, weil: {initial.reasons.join(' · ')}</div>}
       <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:12}}>Ein Artikel wird für einen Zeitraum an jedem Öffnungstag nach Ladenschluss gezählt. Die erste Zählung ist der Ausgangspunkt.</div>
       <label style={{fontSize:13,fontWeight:600}}>Artikel</label>
       <select value={artId} onChange={e=>setArtId(e.target.value)} style={{...inp,marginBottom:6}}>
@@ -5038,25 +5139,7 @@ function SpotcheckReport({client, sc, name, unit, art, usage=[], recipes=[], sch
   let body = <div style={{padding:12}}>Lade Bericht…</div>;
   if (err) body = <div style={{padding:12,color:'var(--t-dc2626,#dc2626)'}}>Fehler: {err}</div>;
   else if (data) {
-    // je Stichtag die zuletzt erfasste Zählung
-    const byDay = {}; data.moves.filter(x=>x.typ==='inventur').forEach(x=>{ byDay[x.datum]=x; });
-    const counts = Object.values(byDay).sort((a,b)=>a.datum<b.datum?-1:1);
-    const rows = [];
-    for (let i=1; i<counts.length; i++) {
-      const a = counts[i-1], b = counts[i];
-      const inR = d => d>=a.datum && d<b.datum;
-      const eingang = data.moves.filter(x=>x.typ==='eingang'&&inR(x.datum)).reduce((s,x)=>s+(+x.menge||0),0);
-      const bruch   = data.moves.filter(x=>x.typ==='ausschuss'&&inR(x.datum)).reduce((s,x)=>s+(+x.menge||0),0);
-      const sold    = data.sales.filter(v=>inR(v.datum)&&perRec[v.recipe_id]!=null);
-      const stk     = sold.reduce((s,v)=>s+(+v.anzahl||0),0);
-      const soll    = sold.reduce((s,v)=>s+(+v.anzahl||0)*perRec[v.recipe_id],0);
-      const ist     = (+a.menge||0) + eingang - bruch - (+b.menge||0);
-      const diff    = ist - soll;
-      const pct     = soll>0 ? diff/soll*100 : null;
-      const days=[]; for(let d=a.datum; d<b.datum; d=addDays(d,1)) days.push(d);
-      rows.push({from:a.datum, to:addDays(b.datum,-1), open:days.filter(d=>haccpIsOpenDay(d, schedule)).length, stk, soll, ist, bruch, eingang, diff, pct,
-        out: pct!=null && Math.abs(pct) > (+sc.toleranz_pct||0), nach:(b.notiz||'').startsWith('nachgezählt')});
-    }
+    const {counts, rows} = stockIntervals(data.moves, data.sales, perRec, schedule, sc.toleranz_pct);
     const tot = rows.reduce((s,r)=>({stk:s.stk+r.stk, soll:s.soll+r.soll, ist:s.ist+r.ist, bruch:s.bruch+r.bruch, diff:s.diff+r.diff, open:s.open+r.open}),{stk:0,soll:0,ist:0,bruch:0,diff:0,open:0});
     const totPct = tot.soll>0 ? tot.diff/tot.soll*100 : null;
     const openDays = []; for (let d=sc.start; d<=end && d<=haccpDateStr(); d=addDays(d,1)) if (haccpIsOpenDay(d, schedule)) openDays.push(d);
@@ -5146,6 +5229,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
   const [scCount, setScCount] = useState(null);
   const [scReport, setScReport] = useState(null);
   const [showOldSc, setShowOldSc] = useState(false);
+  const [hist, setHist] = useState({moves:[], sales:[], ignored:[]});
 
   const load = useCallback(async()=>{
     if(!client){ setLoading(false); return; }
@@ -5160,6 +5244,14 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
         client.from('bestand_bewegung').select('datum,spotcheck_id').not('spotcheck_id','is',null),
       ]);
       const e = b.error||r.error||v.error||m.error||sp.error||sm.error; if(e) throw e;
+      // Für Vorschläge: Bewegungen + Verkäufe der letzten 70 Tage, „Nicht jetzt“-Liste (Tabelle darf fehlen)
+      const since = addDays(haccpDateStr(), -70);
+      const [hm, hv, ig] = await Promise.all([
+        client.from('bestand_bewegung').select('*').gte('datum', since).order('datum').order('created_at'),
+        client.from('verkauf').select('*').gte('datum', since),
+        client.from('spotcheck_ignoriert').select('*'),
+      ]);
+      setHist({moves:hm.data||[], sales:effectiveSales(hv.data||[]), ignored:ig.error?[]:(ig.data||[])});
       setRows(b.data||[]); setUsage(r.data||[]);
       setRecIds([...new Set((r.data||[]).filter(x=>{const rec=recipes.find(y=>y.id===x.recipe_id); return !rec||!rec.archiv;}).map(x=>x.recipe_id))]);
       setVerk(v.data||[]); setMoves(m.data||[]); setSpots(sp.data||[]); setScMoves(sm.data||[]);
@@ -5201,6 +5293,11 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
     if (error) addToast && addToast('error', error.message); else reload();
   };
   const activeSc = spots.filter(sc=>['laeuft','geplant'].includes(scState(sc,today)));
+  const suggestions = spotcheckSuggestions({rows, moves:hist.moves, sales:hist.sales, usage, spots, ignored:hist.ignored, articles, recipes, schedule, today});
+  const muteSuggestion = async sg => {
+    const {error} = await client.from('spotcheck_ignoriert').upsert({article_id:sg.article_id, bis:addDays(today,14)});
+    if (error) addToast && addToast('error', error.message); else { addToast && addToast('success', `${sg.name}: 14 Tage keine Vorschläge`); reload(); }
+  };
   const oldSc = spots.filter(sc=>!['laeuft','geplant'].includes(scState(sc,today)));
   const artOf = id => articles.find(a=>a.id===id);
   const onList = id => shopping.some(x=>x.artId===id&&!x.checked);
@@ -5267,6 +5364,20 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
               {!activeSc.length && <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Einen Artikel ein paar Tage lang täglich zählen und mit dem Rezept vergleichen.</div>}</div>
             {!scForm && <button className="btn btn-secondary btn-sm" onClick={()=>{setScForm(true);setScReport(null);}}>+ Spotcheck</button>}
           </div>
+          {suggestions.length>0 && <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'8px 12px',marginBottom:10}}>
+            <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',marginBottom:2}}>Vorschläge</div>
+            {suggestions.slice(0,5).map(sg=>(
+              <div key={sg.article_id} style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding:'6px 0',borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
+                <span style={{width:9,height:9,borderRadius:'50%',background:SEV_DOT[sg.sev],flexShrink:0}} aria-hidden="true"/>
+                <div style={{flex:1,minWidth:180}}>
+                  <div style={{fontSize:14,fontWeight:600}}>{sg.name}</div>
+                  <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{sg.reasons.join(' · ')}</div>
+                </div>
+                <button className="btn btn-secondary btn-sm" onClick={()=>{setScForm(sg);setScReport(null);}}>Spotcheck starten</button>
+                <button className="btn btn-ghost btn-sm" onClick={()=>muteSuggestion(sg)} title="14 Tage nicht mehr vorschlagen">Nicht jetzt</button>
+              </div>
+            ))}
+          </div>}
           {activeSc.map(sc=>{
             const st = scState(sc,today), n = scCountsOf(sc);
             return (
@@ -5296,7 +5407,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
           </div>}
         </div>
       )}
-      {scForm && <SpotcheckForm client={client} articles={articles} recipes={recipes} addToast={addToast} onClose={()=>setScForm(false)} onSaved={()=>{setScForm(false);reload();}}/>}
+      {scForm && <SpotcheckForm key={scForm.article_id||'neu'} client={client} articles={articles} recipes={recipes} initial={scForm===true?null:scForm} addToast={addToast} onClose={()=>setScForm(false)} onSaved={()=>{setScForm(false);reload();}}/>}
       {scReport && <SpotcheckReport key={scReport.id} client={client} sc={scReport} name={scName(scReport)} unit={scUnit(scReport)} art={articles.find(a=>a.id===scReport.article_id)}
         usage={scUsage(scReport)} recipes={recipes} schedule={schedule} onClose={()=>setScReport(null)}/>}
       {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes}
@@ -6089,16 +6200,23 @@ function App() {
   const [spotchecks, setSpotchecks] = useState([]);
   const [spotCounts, setSpotCounts] = useState([]);
   const [pendingSpotcheck, setPendingSpotcheck] = useState(null);
+  const [spotHist, setSpotHist] = useState({moves:[], sales:[], usage:[], ignored:[], all:[]});
   const refreshBestand = useCallback(async () => {
     if (!client) return;
-    const [b, sp, sm] = await Promise.all([
-      client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status'),
-      client.from('spotcheck').select('*').eq('status','aktiv'),
+    const since = addDays(haccpDateStr(), -70);
+    const [b, sp, sm, hm, hv, u, ig] = await Promise.all([
+      client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status,inventur_datum'),
+      client.from('spotcheck').select('*'),
       client.from('bestand_bewegung').select('datum,spotcheck_id').not('spotcheck_id','is',null).gte('datum', haccpDateStr()),
+      client.from('bestand_bewegung').select('*').gte('datum', since).order('datum').order('created_at'),
+      client.from('verkauf').select('*').gte('datum', since),
+      client.from('rezept_artikel_verbrauch').select('*'),
+      client.from('spotcheck_ignoriert').select('*'),
     ]);
     if (!b.error) setBestandRows(b.data||[]);
-    if (!sp.error) setSpotchecks(sp.data||[]);   // Tabelle darf fehlen → einfach keine Spotchecks
+    if (!sp.error) setSpotchecks((sp.data||[]).filter(x=>x.status==='aktiv'));   // Tabelle darf fehlen → einfach keine Spotchecks
     if (!sm.error) setSpotCounts(sm.data||[]);
+    setSpotHist({moves:hm.data||[], sales:effectiveSales(hv.data||[]), usage:u.data||[], ignored:ig.error?[]:(ig.data||[]), all:sp.data||[]});
   }, [client]);
   useEffect(()=>{
     if (tab!==0) return;
@@ -6254,7 +6372,8 @@ function App() {
         )}
         {tab===0&&<DashboardTab recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
-          todayTasks={buildTodayTasks({bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule)})}
+          todayTasks={buildTodayTasks({bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
+            spotSuggest:spotcheckSuggestions({rows:bestandRows, moves:spotHist.moves, sales:spotHist.sales, usage:spotHist.usage, spots:spotHist.all, ignored:spotHist.ignored, articles, recipes, schedule:haccpSchedule})})}
           onTask={go=>{
             if (go==='bestand') setTab(11);
             else if (go==='haccp') setTab(10);
