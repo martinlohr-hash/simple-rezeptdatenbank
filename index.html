@@ -2031,39 +2031,41 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
               <button aria-label="Schließen" className="btn btn-ghost" onClick={()=>setDetail(null)}>✕</button>
             </div>
             <div className="modal-body">
-              <div className="form-grid" style={{marginBottom:16}}>
-                {[['Kanal',detail.kanal==='liefer'?'Nur Lieferdienst':'Laden'],
-                  ['VK Laden',detail.kanal==='liefer'?'—':fmt(detail.vkBrutto)],
-                  ['VK Uber',detail.kanal==='liefer'?fmt(detail.vkBrutto):detail.vkUber?fmt(detail.vkUber):'—'],
-                  ['Wareneinsatz',fmt(detail.weEuro)+' ('+fmtPct(detail.wePct)+')'],
-                  ['DB / Stück Laden',detail.kanal==='liefer'?'—':fmt(detail.dbNetto)],
-                  ['DB / Stück Uber',detail.dbUber!=null?fmt(detail.dbUber):'—'],
-                  ['MwSt.',detail.mwst+'%'],
-                  ...(detail.personen ? [['Macht satt',detail.personen+' Personen']] : []),
-                  ['Ernährungsform',(ERNAEHRUNG_ICON[detail.ernaehrung]||'')+' '+(detail.ernaehrung||'Omnivore')],
-                  ['Brot',detail.brot||'—'],
-                ].map(([k,v])=>(
-                  <div key={k} style={{background:'var(--b-f8fafc,#f8fafc)',borderRadius:6,padding:'10px 12px'}}>
-                    <div style={{fontSize:11,color:'var(--t-566373,#566373)',fontWeight:600,textTransform:'uppercase'}}>{k}</div>
-                    <div style={{fontSize:15,fontWeight:600,marginTop:2}}>{v}</div>
+              {(()=>{
+                // Hauptzahl Wareneinsatz groß, Geld darunter, Stammdaten als eine leise Zeile
+                const st = ampelWE(detail.wePct), ok = weLimits().ok, liefer = detail.kanal==='liefer';
+                const mw = 1+(detail.mwst||7)/100;
+                const label = st==='green' ? `im Ziel (≤ ${ok} %)` : `${st==='red'?'kritisch · ':''}${(detail.wePct-ok).toFixed(1).replace('.',',')} Punkte über Ziel (${ok} %)`;
+                const kpi = (k,v,sub) => (
+                  <div style={{flex:'1 1 120px',minWidth:0}}>
+                    <div style={{fontSize:11,color:'var(--t-566373,#566373)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.3px'}}>{k}</div>
+                    <div style={{fontSize:17,fontWeight:700,marginTop:3}}>{v}</div>
+                    {sub&&<div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:1}}>{sub}</div>}
                   </div>
-                ))}
-              </div>
-              <div className={`ampel ${ampelWE(detail.wePct)}`} style={{fontSize:14,padding:'10px 14px',background:'var(--b-f8fafc,#f8fafc)',borderRadius:6,display:'flex'}}>
-                <span className="dot" style={{width:12,height:12}}/>
-                Wareneinsatz {fmtPct(detail.wePct)} —
-                {ampelWE(detail.wePct)==='green'?' im Ziel':
-                 ` ${ampelWE(detail.wePct)==='red'?'kritisch, ':''}${(detail.wePct-weLimits().ok).toFixed(1).replace('.',',')} Prozentpunkte über Ziel (${weLimits().ok} %)`}
-              </div>
-              <div style={{marginTop:16,padding:'10px 14px',background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:6,fontSize:13,color:'var(--t-166534,#166534)'}}>
-                <strong>VK-Empfehlung bei Ziel-Wareneinsatz {weLimits().ok} %:</strong> {fmt(detail.weEuro/(weLimits().ok/100) * (1+(detail.mwst||7)/100))}
-                {' '}| bei 32%: {fmt(detail.weEuro/0.32 * (detail.mwst===19?1.19:1.07))}
-              </div>
+                );
+                const meta = [liefer?'Nur Lieferdienst':'Laden', `${detail.mwst} % MwSt.`, (ERNAEHRUNG_ICON[detail.ernaehrung]||'')+' '+(detail.ernaehrung||'Omnivore'),
+                  detail.brot&&`Brot: ${detail.brot}`, detail.personen&&`Macht satt: ${detail.personen} Personen`].filter(Boolean);
+                return (<>
+                  <div style={{display:'flex',alignItems:'baseline',gap:12,flexWrap:'wrap'}}>
+                    <span style={{fontSize:40,fontWeight:700,letterSpacing:'-1px',lineHeight:1,color:WE_COLOR[st]}}>{fmtPct(detail.wePct)}</span>
+                    <span style={{fontSize:14,fontWeight:600,color:WE_COLOR[st]}}>{label}</span>
+                  </div>
+                  <div style={{fontSize:13,color:'var(--t-566373,#566373)',marginTop:6}}>Wareneinsatz {fmt(detail.weEuro)} von {fmt(detail.vkBrutto)} brutto</div>
+                  <div style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:20,paddingTop:16,borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
+                    {liefer
+                      ? kpi('Lieferdienst', fmt(detail.vkBrutto), detail.dbUber!=null?`DB ${fmt(detail.dbUber)} / Stück`:null)
+                      : kpi('Laden', fmt(detail.vkBrutto), `DB ${fmt(detail.dbNetto)} / Stück`)}
+                    {!liefer&&detail.vkUber>0&&kpi('Uber', fmt(detail.vkUber), detail.dbUber!=null?`DB ${fmt(detail.dbUber)} / Stück`:null)}
+                    {st!=='green'&&kpi(`VK für ${ok} %`, fmt(detail.weEuro/(ok/100)*mw), `für 32 %: ${fmt(detail.weEuro/0.32*mw)}`)}
+                  </div>
+                  <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:16}}>{meta.join(' · ')}</div>
+                </>);
+              })()}
               {(detail.zutaten||[]).length > 0 && (
                 <div style={{marginTop:16}}>
                   <div style={{fontSize:12,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:8}}>Zutaten</div>
                   <div style={{border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,overflow:'hidden'}}>
-                    <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+                    <table style={{width:'100%',minWidth:0,borderCollapse:'collapse',fontSize:12}}>
                       <thead><tr style={{background:'var(--b-f8fafc,#f8fafc)'}}>
                         <th style={{padding:'6px 10px',textAlign:'left',fontWeight:600,color:'var(--t-566373,#566373)'}}>Artikel</th>
                         <th style={{padding:'6px 10px',textAlign:'right',fontWeight:600,color:'var(--t-566373,#566373)'}}>Menge</th>
