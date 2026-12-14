@@ -66,6 +66,12 @@ thead th{background:var(--b-f1f5f9,#f1f5f9);padding:9px 12px;text-align:left;fon
 tbody tr{border-bottom:1px solid var(--d-f1f5f9,#f1f5f9)}
 td{padding:8px 12px;vertical-align:middle;font-variant-numeric:tabular-nums}
 .card{background:var(--b-fff,#fff);border-radius:8px;border:1px solid var(--d-e2e8f0,#e2e8f0);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
+/* Tabellenkopf bleibt beim Scrollen stehen: overflow:clip statt hidden, sonst greift sticky nicht */
+.card.tbl-sticky{overflow:clip}
+.tbl-sticky thead th{position:sticky;top:0;z-index:2}
+.desk .tbl-sticky thead th{top:57px}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--t-1a1a1a,#1a1a1a)}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 .search{padding:8px 12px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:7px;font-size:13px;max-width:260px;width:100%;outline:none;background:var(--b-fff,#fff)}
 .search:focus{border-color:#e85d04;box-shadow:0 0 0 2px #e85d0420}
@@ -1415,6 +1421,10 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
   const [modal, setModal] = useState(null);
   const [showArchiv, setShowArchiv] = useState(false);
   const [weFilter, setWeFilter] = useState(null); // null | 'red' | 'yellow' | 'green' – per Klick auf Kachel/Hinweis
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useLS('simple_recipe_sort', {col:'name', dir:'asc'});
+  const recVal = (r, col) => ({name:r.name, vk:r.kanal==='liefer'?null:r.vkBrutto, vkUber:r.kanal==='liefer'?r.vkBrutto:(r.vkUber||null),
+    we:r.weEuro, wePct:r.wePct, db:r.kanal==='liefer'?null:r.dbNetto, dbUber:r.dbUber, personen:r.personen||null}[col]);
   useEffect(()=>{
     if (pendingFilter) { setWeFilter(pendingFilter); setShowArchiv(false); onPendingFilterClear&&onPendingFilterClear(); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1437,7 +1447,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
     setDetail(null);
   };
 
-  const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && (!weFilter || (!r.archiv && ampelWE(r.wePct)===weFilter)));
+  const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && (!weFilter || (!r.archiv && ampelWE(r.wePct)===weFilter)) && (!q || searchScore(r.name, q)>0));
   const getKat = r => (r.kategorie==='Sandwich'?'Sandwiches':r.kategorie) ||
     (['R001','R002','R003','R004','R005','R006','R007','R008'].includes(r.id) ? 'Sandwiches' :
      ['R009','R010','R011','R012','R013'].includes(r.id) ? 'Getränke' : 'Weitere');
@@ -1471,21 +1481,27 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
           <span className="switch"><input type="checkbox" checked={showArchiv} onChange={e=>setShowArchiv(e.target.checked)}/><span className="slider"></span></span>
           Archiv
         </label>
+        <input className="search" placeholder="Rezept suchen …" value={q} onChange={e=>setQ(e.target.value)} aria-label="Rezepte durchsuchen" style={{marginLeft:8}}/>
         {weFilter&&<button className="chip" onClick={()=>setWeFilter(null)} style={{marginLeft:8}} title="Filter aufheben">
           Nur: {WE_LABEL[weFilter]} ✕</button>}
         <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>setModal({})}>+ Neues Rezept</button>
       </div>
       {cats.map(cat=>{
-        const recs = visibleRecipes.filter(r=>getKat(r)===cat.kat);
+        const recs = sortBy(visibleRecipes.filter(r=>getKat(r)===cat.kat), sort, recVal);
         if(!recs.length) return null;
         return (
           <div key={cat.label} style={{marginBottom:20}}>
             <div className="section-title">{cat.label}</div>
-            <div className="card">
+            <div className="card tbl-sticky">
               <table>
                 <thead><tr>
-                  <th>Rezept</th>{cat.kat==='Catering'&&<th>Personen</th>}<th>VK Laden</th><th>VK Uber</th>
-                  <th title="Wareneinsatz in Euro pro Stück">WE €</th><th title="Wareneinsatz in % vom Netto-Verkaufspreis">WE %</th><th title="Deckungsbeitrag pro Stück: VK netto − Wareneinsatz (bei reinen Lieferdienst-Rezepten nach Provision)">DB / Stück</th><th title="Deckungsbeitrag über Uber: VK Uber netto − Provision − Wareneinsatz">DB Uber</th><th>MwSt</th><th>Wareneinsatz</th><th></th>
+                  <SortHead col="name" sort={sort} setSort={setSort}>Rezept</SortHead>{cat.kat==='Catering'&&<SortHead col="personen" sort={sort} setSort={setSort} defaultDir="desc">Personen</SortHead>}
+                  <SortHead col="vk" sort={sort} setSort={setSort} defaultDir="desc">VK Laden</SortHead><SortHead col="vkUber" sort={sort} setSort={setSort} defaultDir="desc">VK Uber</SortHead>
+                  <SortHead col="we" sort={sort} setSort={setSort} defaultDir="desc" title="Wareneinsatz in Euro pro Stück">WE €</SortHead>
+                  <SortHead col="wePct" sort={sort} setSort={setSort} defaultDir="desc" title="Wareneinsatz in % vom Netto-Verkaufspreis">WE %</SortHead>
+                  <SortHead col="db" sort={sort} setSort={setSort} defaultDir="desc" title="Deckungsbeitrag pro Stück: VK netto − Wareneinsatz (bei reinen Lieferdienst-Rezepten nach Provision)">DB / Stück</SortHead>
+                  <SortHead col="dbUber" sort={sort} setSort={setSort} defaultDir="desc" title="Deckungsbeitrag über Uber: VK Uber netto − Provision − Wareneinsatz">DB Uber</SortHead>
+                  <th>MwSt</th><th>Wareneinsatz</th><th></th>
                 </tr></thead>
                 <tbody>
                 {recs.map(r=>{
@@ -1745,7 +1761,10 @@ function VPTab({vps, setVPs, articles, setArticles, upsert, pendingModal=null, o
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[pendingModal]);
 
-  const visibleVPs = vps.filter(vp=>showArchiv||!vp.archiv);
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useLS('simple_vp_sort', {col:'name', dir:'asc'});
+  const vpVal = (v, col) => ({name:v.name, output:v.outputKg||null, kosten:v.kosten||null, preisKg:v.preisKg||null, zutaten:(v.zutaten||[]).length}[col]);
+  const visibleVPs = sortBy(vps.filter(vp=>(showArchiv||!vp.archiv) && (!q || searchScore(vp.name, q)>0)), sort, vpVal);
 
   const saveVP = (vp) => {
     const isNew = !vps.find(v=>v.id===vp.id);
@@ -1775,16 +1794,20 @@ function VPTab({vps, setVPs, articles, setArticles, upsert, pendingModal=null, o
           <span className="switch"><input type="checkbox" checked={showArchiv} onChange={e=>setShowArchiv(e.target.checked)}/><span className="slider"></span></span>
           Archiv
         </label>
+        <input className="search" placeholder="Vorprodukt suchen …" value={q} onChange={e=>setQ(e.target.value)} aria-label="Vorprodukte durchsuchen"/>
         <button className="btn btn-primary" style={{marginLeft:'auto'}}
           onClick={()=>setModal({name:'',outputKg:0,zutaten:[]})}>
           + Vorprodukt
         </button>
       </div>
-      <div className="card">
+      <div className="card tbl-sticky">
         <table>
           <thead><tr>
-            <th>Vorprodukt</th><th>Output</th><th>Kosten</th><th>€/kg netto</th>
-            <th>Zutaten</th><th>In Artikelliste</th><th></th>
+            <SortHead col="name" sort={sort} setSort={setSort}>Vorprodukt</SortHead>
+            <SortHead col="output" sort={sort} setSort={setSort} defaultDir="desc" title="Ausbeute pro Ansatz">Ausbeute</SortHead>
+            <SortHead col="kosten" sort={sort} setSort={setSort} defaultDir="desc">Kosten</SortHead>
+            <SortHead col="preisKg" sort={sort} setSort={setSort} defaultDir="desc">€/kg netto</SortHead>
+            <SortHead col="zutaten" sort={sort} setSort={setSort} defaultDir="desc">Zutaten</SortHead><th>In Artikelliste</th><th></th>
           </tr></thead>
           <tbody>
           {visibleVPs.map(vp=>{
@@ -2692,6 +2715,26 @@ function VorlagenTab({templates, setTemplates, articles}) {
 }
 
 // ── DASHBOARD TAB ─────────────────────────────────────────────────────────────
+
+// Sortierbarer Spaltenkopf. sort = {col, dir:'asc'|'desc'}; erneuter Klick dreht die Richtung.
+function SortHead({col, sort, setSort, children, title, defaultDir='asc'}) {
+  const active = sort.col===col;
+  const next = () => setSort(active ? {col, dir: sort.dir==='asc'?'desc':'asc'} : {col, dir: defaultDir});
+  return (
+    <th className="sortable" onClick={next} title={title} aria-sort={active?(sort.dir==='asc'?'ascending':'descending'):'none'}
+      tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next();}}}>
+      {children} <span style={{opacity:active?1:.25,fontSize:10}}>{active&&sort.dir==='desc'?'▼':'▲'}</span>
+    </th>
+  );
+}
+const sortBy = (list, sort, get) => {
+  const d = sort.dir==='desc' ? -1 : 1;
+  return [...list].sort((a,b)=>{
+    const x = get(a, sort.col), y = get(b, sort.col);
+    if (x==null && y==null) return 0; if (x==null) return 1; if (y==null) return -1;
+    return (typeof x==='string' ? x.localeCompare(y,'de') : x-y) * d;
+  });
+};
 
 // ── GLOBALE SUCHE (⌘K) ──────────────────────────────────────────────────────
 const searchNorm = t => (t||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
