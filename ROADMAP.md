@@ -29,6 +29,7 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 | 2.6 | Rezept als Vollansicht (`#/rezepte/ID`, `#/rezepte/neu`): links Stammdaten + Zutaten, rechts mitlaufende Live-Kalkulation (WE % mit Status und Abstand zum Ziel, DB Laden/Uber nach Provision, VK für Ziel-WE, Uber-Preisvorschlag, Top-3-Kostentreiber); Kopfzeile mit Zurück/Abbrechen/Speichern bleibt stehen, ⌘S speichert, Zurück-Taste schließt | ✅ |
 | 2.7 | Artikel-Dialog „Verwendet in“ (Rezepte/VPs mit Menge, Klick öffnet, Wochenbedarf bei hinterlegten Stückzahlen); Bestand zeigt Lieferant + „Auf Einkaufsliste“ bei leer/nachbestellen | ✅ |
 | 2.8 | Allergene: `articles.allergene` (EU-14, Codes A–R; NULL = nicht erfasst, [] = keine), Auswahl im Artikel-Dialog, Vorprodukt-Artikel erben aus Zutaten, Nonfood ausgenommen; Rezept-Seite + Rezepttabelle zeigen abgeleitete Allergene inkl. „unvollständig“; Datenprüfung + Artikelfilter „Allergene fehlen“ | ✅ |
+| 2.9 | Handy-Navigation (14.12.): schwebende Glas-Leiste + runder Such-Knopf; Suche unten am Daumen mit Chips (Alle/Rezepte/Artikel/Vorprodukte/Lieferanten/Bereiche), Treffer als Karten über dem Feld; „Mehr“ poppt als Karte aus dem Knopf auf; vom linken Rand zurückwischen mit Momentaufnahme des vorherigen Bildschirms (nur als Home-Bildschirm-App, Safari hat eine eigene Geste). Nebenbei: ⌘K zeigte immer alle Vorprodukte/Bereiche an – behoben | ✅ |
 
 ## Etappe 3 – Automatisierung (braucht Verkaufsdaten)
 

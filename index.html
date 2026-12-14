@@ -2,7 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kitchen OS">
 <meta name="color-scheme" content="light dark">
 <title>Simple Kitchen OS</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111'/><text x='16' y='23' font-size='20' font-family='-apple-system,sans-serif' font-weight='700' fill='%23e85d04' text-anchor='middle'>S</text></svg>">
@@ -184,24 +188,67 @@ input:checked+.slider:before{transform:translateX(16px)}
 /* ── MOBILE SHELL ────────────────────────────────────────────────────────────*/
 .mob-header{display:none;position:sticky;top:0;z-index:100;background:var(--b-fff,#fff);border-bottom:1px solid var(--d-e2e8f0,#e2e8f0);padding:0 20px;height:52px;align-items:center;justify-content:space-between}
 .mob-header-title{font-size:19px;font-weight:700;letter-spacing:-.3px;color:var(--t-1a1a1a,#1a1a1a)}
-.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--b-fff,#fff);border-top:1px solid var(--d-e2e8f0,#e2e8f0);padding-bottom:env(safe-area-inset-bottom,0)}
-.mob-nav-inner{display:flex;width:100%}
-.mob-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;cursor:pointer;font-size:11px;font-weight:600;color:var(--t-64748b,#64748b);letter-spacing:.3px;border:none;background:none;-webkit-tap-highlight-color:transparent;outline:none}
-.mob-nav-item.active{color:var(--t-c2410c,#c2410c)}
-.mob-nav-item:focus-visible,.btn:focus-visible,.shop-row:focus-visible{outline:2px solid #c2410c;outline-offset:2px}
+/* Schwebende Leiste: Glas-Pille + runder Such-Knopf, Inhalt scrollt darunter durch */
+:root{--glass:rgba(255,255,255,.86);--glass-edge:rgba(0,0,0,.07);--glass-on:rgba(15,23,42,.07);--dock-h:62px}
+@media(prefers-color-scheme:dark){:root{--glass:rgba(36,38,44,.84);--glass-edge:rgba(255,255,255,.09);--glass-on:rgba(255,255,255,.11)}}
+.mob-dock{display:none;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:200;align-items:center;gap:8px;pointer-events:none;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
+.mob-dock.hidden{opacity:0;transform:translateY(12px)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 10px 30px rgba(0,0,0,.14),0 0 0 .5px var(--glass-edge)}
+.mob-nav{pointer-events:auto;flex:1;min-width:0;display:flex;height:var(--dock-h);padding:5px;border-radius:999px}
+.mob-nav-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 2px;border-radius:999px;cursor:pointer;font-size:10.5px;font-weight:600;color:var(--t-475569,#475569);letter-spacing:.1px;border:none;background:none;-webkit-tap-highlight-color:transparent;outline:none;transition:background .2s ease,color .2s ease,transform .12s ease-out}
+.mob-nav-item:active,.mob-search-btn:active{transform:scale(.93)}
+.mob-nav-item.active{color:var(--t-c2410c,#c2410c);background:var(--glass-on)}
+.mob-nav-item:focus-visible,.mob-search-btn:focus-visible,.btn:focus-visible,.shop-row:focus-visible{outline:2px solid #c2410c;outline-offset:2px}
 .mob-nav-icon{display:flex;align-items:center;justify-content:center;line-height:1}
+.mob-search-btn{pointer-events:auto;flex-shrink:0;width:var(--dock-h);height:var(--dock-h);border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;color:var(--t-374151,#374151);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out}
+/* Mehr: Karte poppt aus dem Knopf auf */
+.mob-pop-scrim{position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.14);opacity:0;pointer-events:none;transition:opacity .2s ease}
+.mob-pop-scrim.open{opacity:1;pointer-events:auto}
+.mob-pop{position:fixed;right:12px;bottom:calc(var(--dock-h) + 20px + env(safe-area-inset-bottom,0px));z-index:300;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - var(--dock-h) - 60px - env(safe-area-inset-bottom,0px));overflow-y:auto;border-radius:22px;padding:6px;background:var(--b-fff,#fff);box-shadow:0 18px 50px rgba(0,0,0,.22),0 0 0 .5px var(--glass-edge);transform-origin:calc(100% - 92px) calc(100% + 30px);opacity:0;transform:scale(.6) translateY(16px);pointer-events:none;transition:opacity .16s ease,transform .26s cubic-bezier(.2,.9,.25,1.05)}
+.mob-pop.open{opacity:1;transform:none;pointer-events:auto}
+.mob-pop-item{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:none;background:none;border-radius:14px;text-align:left;cursor:pointer;color:inherit;font:inherit;min-height:52px;-webkit-tap-highlight-color:transparent}
+.mob-pop-item:active,.mob-pop-item.active{background:var(--glass-on)}
+.mob-pop-item{position:relative}
+.mob-pop-item+.mob-pop-item::before{content:'';position:absolute;top:0;left:58px;right:10px;height:1px;background:var(--d-f1f5f9,#f1f5f9)}
+.mob-pop-item.active::before,.mob-pop-item.active+.mob-pop-item::before{opacity:0}
+.mob-tile{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* Suche unten: Ergebnis-Karten über dem Feld, bester Treffer am Daumen */
+.msearch{position:fixed;inset:0;z-index:400;pointer-events:none}
+.msearch-scrim{position:absolute;inset:0;background:rgba(15,15,20,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
+.msearch.open .msearch-scrim,.msearch.open .msearch-results,.msearch.open .msearch-chips,.msearch.open .msearch-field{pointer-events:auto}
+.msearch-panel{pointer-events:none}
+.msearch.open .msearch-scrim{opacity:1}
+.msearch-panel{position:absolute;left:12px;right:12px;display:flex;flex-direction:column;gap:8px;opacity:0;transform:translateY(24px);transition:opacity .16s ease,transform .28s cubic-bezier(.2,.8,.2,1)}
+.msearch.open .msearch-panel{opacity:1;transform:none}
+.msearch-results{display:flex;flex-direction:column-reverse;gap:8px;overflow-y:auto;overscroll-behavior:contain;padding:2px;margin:-2px}
+.msearch-card{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px 10px 10px;border:none;border-radius:16px;background:var(--b-fff,#fff);box-shadow:0 4px 16px rgba(0,0,0,.10);text-align:left;cursor:pointer;color:inherit;font:inherit;min-height:58px;flex-shrink:0;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out}
+.msearch-card:active{transform:scale(.98)}
+.msearch-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.msearch-chips::-webkit-scrollbar{display:none}
+.msearch-chip{flex-shrink:0;border:none;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--t-374151,#374151);min-height:36px;-webkit-tap-highlight-color:transparent}
+.msearch-chip.on{background:var(--t-1a1a1a,#1a1a1a);color:var(--b-fff,#fff);box-shadow:none}
+.msearch-field{display:flex;align-items:center;gap:10px;height:54px;padding:0 6px 0 18px;border-radius:999px;background:var(--b-fff,#fff);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.msearch-field input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:inherit;font:inherit;font-size:17px;padding:0;height:100%}
+.msearch-field input::-webkit-search-cancel-button{display:none}
+.msearch-field input:focus,.msearch-field input:focus-visible{outline:none;box-shadow:none;border:none}
+/* Zurück wischen: Seite folgt dem Finger, vorheriger Bildschirm liegt darunter */
+.swipe-under{position:fixed;inset:0;z-index:150;overflow:hidden;pointer-events:none;background:var(--b-f3f4f6,#f3f4f6)}
+.swipe-under-dim{position:absolute;inset:0;background:#000;pointer-events:none}
+.mob-page.swiping{position:relative;z-index:160;background:var(--b-f3f4f6,#f3f4f6);box-shadow:-10px 0 30px rgba(0,0,0,.16);min-height:100vh;will-change:transform}
+@media(prefers-reduced-transparency:reduce){.glass{background:var(--b-fff,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}.msearch-scrim{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,15,20,.45)}}
+@media(prefers-reduced-motion:reduce){.mob-pop,.msearch-panel,.mob-dock{transform:none!important;transition:opacity .15s ease}.mob-nav-item,.mob-search-btn,.msearch-card{transition:none}.mob-nav-item:active,.mob-search-btn:active,.msearch-card:active{transform:none}}
 /* ── MOBILE ARTICLE CARDS ───────────────────────────────────────────────────*/
 .mob-art-card{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:12px;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mob-stat-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .mob-stat-chip{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:10px;padding:10px 8px 8px;text-align:center}
 .mob-stat-chip-value{font-size:21px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums}
 .mob-stat-chip-label{font-size:11px;font-weight:600;color:var(--t-5e6e7f,#5e6e7f);text-transform:uppercase;letter-spacing:.3px;margin-top:3px}
-/* ── MOBILE MEHR SHEET ──────────────────────────────────────────────────────*/
-.mob-mehr-sheet{position:fixed;bottom:0;left:0;right:0;z-index:300;background:var(--b-fff,#fff);border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.14);padding:16px 20px calc(80px + env(safe-area-inset-bottom,0))}
 @media(max-width:767px){
-  .content{padding:0;padding-bottom:76px}
+  .content{padding:0;padding-bottom:calc(var(--dock-h) + 34px + env(safe-area-inset-bottom,0px))}
   .mob-header{display:flex}
-  .mob-nav{display:flex}
+  .mob-dock{display:flex}
+  .app{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .toast-wrap{bottom:calc(var(--dock-h) + 22px + env(safe-area-inset-bottom,0px))}
 }
 @media(prefers-reduced-motion:reduce){.mob-nav-icon svg{transition:none}}
 /* ── EINKAUFSLISTE ──────────────────────────────────────────────────────────*/
@@ -3085,6 +3132,47 @@ function searchScore(text, q) {
   return sc;
 }
 
+// Gemeinsame Suche für ⌘K-Palette (Desktop) und Handy-Suche unten.
+// kind = null (alles inkl. Aktionen) oder 'Rezept' | 'Artikel' | 'Vorprodukt' | 'Lieferant' | 'Bereich'
+function searchItems({q='', kind=null, recipes=[], articles=[], vps=[], suppliers=[], limit=40}) {
+  const out = [];
+  const add = (score, item, bonus=0) => { if (score>0) out.push({...item, score:score+bonus}); };
+  const want = k => !kind || kind===k;
+  const nav = TABS.map((t,i)=>({t,i}));
+  const empty = !q.trim();
+  const rSub = r => r.archiv ? 'archiviert' : `${WE_LABEL[ampelWE(r.wePct)]} · ${fmtPct(r.wePct)} Wareneinsatz`;
+  const aSub = a => `${a.lief||'ohne Lieferant'} · ${fmt(a.ek)} / ${fmtNum(a.g)} ${unitLabel(a.e)}${a.archiv?' · archiviert':''}`;
+  const sSub = sp => [sp.kdnr&&'KdNr '+sp.kdnr, sp.notizen].filter(Boolean).join(' · ');
+  if (empty) {
+    // Ohne Suchbegriff: Bereiche – oder bei gewähltem Chip alle aktiven Einträge dieser Art
+    const byName = (a,b) => a.label.localeCompare(b.label,'de');
+    if (!kind || kind==='Bereich') return nav.map(({t,i})=>({kind:'Bereich', label:t.name, sub:t.group||'', go:{type:'tab', tab:i}, score:0}));
+    if (kind==='Rezept') out.push(...recipes.filter(r=>!r.archiv).map(r=>({kind, label:r.name, sub:rSub(r), go:{type:'recipe', item:r}})));
+    if (kind==='Artikel') out.push(...articles.filter(a=>!a.archiv).map(a=>({kind, label:a.name, sub:aSub(a), go:{type:'article', item:a}})));
+    if (kind==='Vorprodukt') out.push(...vps.filter(v=>!v.archiv).map(v=>({kind, label:v.name, sub:`${fmt(v.preisKg)} / kg`, go:{type:'vp', item:v}})));
+    if (kind==='Lieferant') out.push(...suppliers.map(sp=>({kind, label:sp.name, sub:sSub(sp), go:{type:'tab', tab:5}})));
+    return out.sort(byName).slice(0, limit);
+  }
+  if (want('Rezept')) recipes.forEach(r=>{
+    const sc = searchScore(r.name, q); if (!sc) return;
+    add(sc+(r.archiv?0:2), {kind:'Rezept', label:r.name, sub:rSub(r), go:{type:'recipe', item:r}});
+    if (!kind && !r.archiv) add(sc, {kind:'Aktion', label:`${r.name}: Kalkulation bearbeiten`, sub:'Rezept öffnen', go:{type:'recipe', item:r}});
+  });
+  if (want('Vorprodukt')) vps.forEach(v=>add(searchScore(v.name, q), {kind:'Vorprodukt', label:v.name, sub:v.archiv?'archiviert':`${fmt(v.preisKg)} / kg`, go:{type:'vp', item:v}}, v.archiv?0:1));
+  if (want('Artikel')) articles.forEach(a=>{
+    const sc = searchScore(a.name+' '+(a.lief||''), q); if (!sc) return;
+    add(sc+(a.archiv?0:2), {kind:'Artikel', label:a.name, sub:aSub(a), go:{type:'article', item:a}});
+    if (!kind && !a.archiv) {
+      add(sc, {kind:'Aktion', label:`${a.name}: Einkaufspreis aktualisieren`, sub:'Artikel bearbeiten', go:{type:'article', item:a}});
+      add(sc, {kind:'Aktion', label:`${a.name}: auf die Einkaufsliste`, sub:a.lief||'', go:{type:'shop', item:a}});
+    }
+  });
+  if (want('Lieferant')) suppliers.forEach(sp=>add(searchScore(sp.name, q), {kind:'Lieferant', label:sp.name, sub:sSub(sp), go:{type:'tab', tab:5}}));
+  if (want('Bereich')) nav.forEach(({t,i})=>add(searchScore(t.name+' '+(t.group||''), q), {kind:'Bereich', label:t.name, sub:t.group||'', go:{type:'tab', tab:i}}, 1));
+  const kindOrder = {Rezept:0, Artikel:1, Vorprodukt:2, Lieferant:3, Bereich:4, Aktion:5};
+  return out.sort((a,b)=>b.score-a.score || kindOrder[a.kind]-kindOrder[b.kind] || a.label.localeCompare(b.label,'de')).slice(0, limit);
+}
+
 function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], suppliers=[], onGo}) {
   const [q, setQ] = React.useState('');
   const [sel, setSel] = React.useState(0);
@@ -3092,35 +3180,7 @@ function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], supplie
   const listRef = React.useRef(null);
   React.useEffect(()=>{ if (open) { setQ(''); setSel(0); setTimeout(()=>inputRef.current&&inputRef.current.focus(), 0); } },[open]);
 
-  const results = React.useMemo(()=>{
-    const out = [];
-    const add = (score, item) => { if (score>0) out.push({...item, score}); };
-    const nav = TABS.map((t,i)=>({t,i}));
-    if (!q.trim()) {
-      nav.forEach(({t,i})=>out.push({kind:'Bereich', label:t.name, sub:t.group||'', go:{type:'tab', tab:i}, score:0}));
-      return out;
-    }
-    recipes.forEach(r=>{
-      const sc = searchScore(r.name, q); if (!sc) return;
-      const st = r.archiv ? 'archiviert' : `${WE_LABEL[ampelWE(r.wePct)]} · ${fmtPct(r.wePct)} Wareneinsatz`;
-      add(sc+(r.archiv?0:2), {kind:'Rezept', label:r.name, sub:st, go:{type:'recipe', item:r}});
-      if (!r.archiv) add(sc, {kind:'Aktion', label:`${r.name}: Kalkulation bearbeiten`, sub:'Rezept öffnen', go:{type:'recipe', item:r}});
-    });
-    vps.forEach(v=>add(searchScore(v.name, q)+(v.archiv?0:1), {kind:'Vorprodukt', label:v.name, sub:v.archiv?'archiviert':`${fmt(v.preisKg)} / kg`, go:{type:'vp', item:v}}));
-    articles.forEach(a=>{
-      const sc = searchScore(a.name+' '+(a.lief||''), q); if (!sc) return;
-      const sub = `${a.lief||'ohne Lieferant'} · ${fmt(a.ek)} / ${fmtNum(a.g)} ${unitLabel(a.e)}${a.archiv?' · archiviert':''}`;
-      add(sc+(a.archiv?0:2), {kind:'Artikel', label:a.name, sub, go:{type:'article', item:a}});
-      if (!a.archiv) {
-        add(sc, {kind:'Aktion', label:`${a.name}: Einkaufspreis aktualisieren`, sub:'Artikel bearbeiten', go:{type:'article', item:a}});
-        add(sc, {kind:'Aktion', label:`${a.name}: auf die Einkaufsliste`, sub:a.lief||'', go:{type:'shop', item:a}});
-      }
-    });
-    suppliers.forEach(sp=>add(searchScore(sp.name, q), {kind:'Lieferant', label:sp.name, sub:[sp.kdnr&&'KdNr '+sp.kdnr, sp.notizen].filter(Boolean).join(' · '), go:{type:'tab', tab:5}}));
-    nav.forEach(({t,i})=>add(searchScore(t.name+' '+(t.group||''), q)+1, {kind:'Bereich', label:t.name, sub:t.group||'', go:{type:'tab', tab:i}}));
-    const kindOrder = {Rezept:0, Artikel:1, Vorprodukt:2, Lieferant:3, Bereich:4, Aktion:5};
-    return out.sort((a,b)=>b.score-a.score || kindOrder[a.kind]-kindOrder[b.kind] || a.label.localeCompare(b.label,'de')).slice(0,40);
-  },[q, recipes, articles, vps, suppliers]);
+  const results = React.useMemo(()=>searchItems({q, recipes, articles, vps, suppliers}),[q, recipes, articles, vps, suppliers]);
 
   React.useEffect(()=>{ setSel(0); },[q]);
   React.useEffect(()=>{ const el = listRef.current&&listRef.current.children[sel]; el&&el.scrollIntoView({block:'nearest'}); },[sel]);
@@ -3969,69 +4029,160 @@ function MobileHeader({title, right}) {
   );
 }
 
-function MobileNav({tab, setTab}) {
+// Farbige Kachel je Bereichsgruppe (Mehr-Karte, Suchergebnisse)
+const GROUP_TINT = {
+  'Küche':   {bg:'rgba(234,88,12,.13)',  fg:'#ea580c'},
+  'Einkauf': {bg:'rgba(37,99,235,.13)',  fg:'#3b82f6'},
+  'Betrieb': {bg:'rgba(22,163,74,.14)',  fg:'#16a34a'},
+  null:      {bg:'rgba(124,58,237,.13)', fg:'#8b5cf6'},
+};
+const KIND_TILE = {
+  Rezept:{icon:'book', group:'Küche'}, Vorprodukt:{icon:'layers', group:'Küche'}, Artikel:{icon:'box', group:'Einkauf'},
+  Lieferant:{icon:'users', group:'Einkauf'}, Aktion:{icon:'trend', group:null},
+};
+const Tile = ({icon, group}) => { const c = GROUP_TINT[group] || GROUP_TINT.null;
+  return <span className="mob-tile" style={{background:c.bg, color:c.fg}}><NavIcon type={icon} size={19}/></span>; };
+
+const MEHR_ITEMS = [
+  {tab:0, sub:'Heute, Aufgaben, Kennzahlen'},
+  {tab:3, sub:'Kalkulation und Wareneinsatz'},
+  {tab:4, sub:'Selbst gemacht, Kosten pro kg'},
+  {tab:5, sub:'Kontakte und Kundennummern'},
+  {tab:2, sub:'Preise per Foto erkennen'},
+  {tab:6, sub:'Alle Preisänderungen'},
+  {tab:7, sub:'Zutaten-Bausteine'},
+  {tab:9, sub:'Catering-Rechner'},
+];
+const DOCK_TABS = [
+  {tab:8, label:'Einkauf', icon:'cart'},
+  {tab:1, label:'Artikel', icon:'box'},
+  {tab:11,label:'Inventur',icon:'package'},
+  {tab:10,label:'HACCP',   icon:'shield'},
+];
+
+// Abstand der Tastatur zum unteren Rand (iOS: visualViewport schrumpft, Layout-Viewport nicht)
+function useKeyboardInset(active) {
+  const [inset, setInset] = useState(0);
+  useEffect(()=>{
+    const vv = window.visualViewport;
+    if (!active || !vv) { setInset(0); return; }
+    const upd = () => setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    upd(); vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+    return () => { vv.removeEventListener('resize', upd); vv.removeEventListener('scroll', upd); };
+  },[active]);
+  return inset;
+}
+
+const SEARCH_CHIPS = [
+  {kind:null, label:'Alle'}, {kind:'Rezept', label:'Rezepte'}, {kind:'Artikel', label:'Artikel'},
+  {kind:'Vorprodukt', label:'Vorprodukte'}, {kind:'Lieferant', label:'Lieferanten'}, {kind:'Bereich', label:'Bereiche'},
+];
+
+// Suche am Daumen: bleibt gemountet, damit der Such-Knopf das Feld noch im Tipp fokussieren kann (sonst keine iOS-Tastatur)
+function MobileSearch({open, onClose, inputRef, recipes=[], articles=[], vps=[], suppliers=[], onGo}) {
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState(null);
+  const kb = useKeyboardInset(open);
+  useEffect(()=>{ if (open) { setQ(''); setKind(null); } },[open]);
+  useEffect(()=>{
+    if (!open) return;
+    const h = e => { if (e.key==='Escape') close(); };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  });
+  const results = useMemo(()=>open && (q.trim() || kind) ? searchItems({q, kind, recipes, articles, vps, suppliers, limit:kind?40:14}) : [],
+    [open, q, kind, recipes, articles, vps, suppliers]);
+  const close = () => { inputRef.current && inputRef.current.blur(); onClose(); };
+  const choose = r => { close(); onGo(r.go); };
+  const bottom = kb > 0 ? kb + 10 : 'calc(14px + env(safe-area-inset-bottom,0px))';
+  const tileOf = r => r.kind==='Bereich' ? {icon:TABS[r.go.tab].icon, group:TABS[r.go.tab].group}
+    : r.kind==='Aktion' ? {icon:{shop:'cart', recipe:'book', article:'box'}[r.go.type]||'trend', group:null} : KIND_TILE[r.kind];
+  return (
+    <div className={`msearch${open?' open':''}`} aria-hidden={!open}>
+      <div className="msearch-scrim" onClick={close}/>
+      <div className="msearch-panel" role="dialog" aria-label="Suche" style={{bottom, top:'max(16px, env(safe-area-inset-top,0px))', justifyContent:'flex-end'}}>
+        <div className="msearch-results" role="listbox">
+          {open && (q.trim() || kind) && results.length===0 && (
+            <div className="msearch-card" style={{cursor:'default',justifyContent:'center',color:'var(--t-5e6e7f,#5e6e7f)',fontSize:14}}>Nichts gefunden.</div>
+          )}
+          {results.map((r,i)=>{ const t = tileOf(r); return (
+            <button key={r.kind+r.label+i} className="msearch-card" role="option" aria-selected={i===0} onClick={()=>choose(r)}>
+              <Tile icon={t.icon} group={t.group}/>
+              <span style={{flex:1,minWidth:0}}>
+                <span style={{display:'block',fontSize:15,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.label}</span>
+                {r.sub&&<span style={{display:'block',fontSize:12.5,color:'var(--t-5e6e7f,#5e6e7f)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.sub}</span>}
+              </span>
+              <span style={{fontSize:11,fontWeight:600,color:'var(--t-94a3b8,#94a3b8)',flexShrink:0}}>{r.kind}</span>
+            </button>
+          );})}
+        </div>
+        <div className="msearch-chips" role="tablist" aria-label="Suche eingrenzen">
+          {SEARCH_CHIPS.map(c=>(
+            <button key={c.label} role="tab" aria-selected={kind===c.kind} className={`msearch-chip${kind===c.kind?' on':' glass'}`}
+              onPointerDown={e=>e.preventDefault()} onClick={()=>setKind(c.kind)}>{c.label}</button>
+          ))}
+        </div>
+        <div className="msearch-field">
+          <span aria-hidden="true" style={{color:'var(--t-94a3b8,#94a3b8)',display:'flex'}}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+          <input ref={inputRef} type="search" enterKeyHint="search" value={q} onChange={e=>setQ(e.target.value)} tabIndex={open?0:-1}
+            onKeyDown={e=>{ if (e.key==='Enter' && results[0]) { e.preventDefault(); choose(results[0]); } }}
+            placeholder="Rezept, Artikel, Lieferant …" aria-label="Suchbegriff" autoComplete="off" autoCorrect="off" spellCheck={false}/>
+          <button className="btn btn-ghost" onPointerDown={e=>e.preventDefault()} onClick={()=>q?setQ(''):close()}
+            style={{minWidth:44,minHeight:44,borderRadius:999,fontSize:14,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',padding:'0 12px'}}>
+            {q?'Leeren':'Fertig'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileNav({tab, setTab, recipes, articles, vps, suppliers, onGo}) {
   const [showMehr, setShowMehr] = useState(false);
-  const isMehrActive = ![8,1,11,10].includes(tab);
-
-  const NavIcon = ({type}) => {
-    const s = {stroke:'currentColor',fill:'none',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round'};
-    if (type==='cart') return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><path d="M3 4h2l2.4 11.2a1 1 0 001 .8h9.2a1 1 0 001-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg>;
-    if (type==='art')  return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none"/></svg>;
-    if (type==='inv')  return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg>;
-    if (type==='temp') return <svg width="22" height="22" viewBox="0 0 24 24" {...s}><path d="M14 14.76V4a2 2 0 10-4 0v10.76a4 4 0 104 0z"/><path d="M12 9v7"/></svg>;
-    return <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>;
-  };
-
-  const MEHR_TABS = [
-    {tabIdx:0,label:'Dashboard',icon:'📊'},
-    {tabIdx:3,label:'Rezepte',icon:'📖'},
-    {tabIdx:4,label:'Vorprodukte',icon:'🧪'},
-    {tabIdx:5,label:'Lieferanten',icon:'🚚'},
-    {tabIdx:2,label:'Rechnungen',icon:'📄'},
-    {tabIdx:6,label:'Preisverlauf',icon:'📈'},
-    {tabIdx:7,label:'Vorlagen',icon:'📌'},
-    {tabIdx:9,label:'Event',icon:'🎉'},
-  ];
+  const [showSearch, setShowSearch] = useState(false);
+  const searchRef = useRef(null);
+  const isMehrTab = !DOCK_TABS.some(d=>d.tab===tab);
+  useEffect(()=>{
+    if (!showMehr) return;
+    const h = e => { if (e.key==='Escape') setShowMehr(false); };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  },[showMehr]);
+  const go = t => { setShowMehr(false); setTab(t); };
+  const openSearch = () => { setShowMehr(false); searchRef.current && searchRef.current.focus(); setShowSearch(true); };
 
   return (
     <>
-      <nav className="mob-nav" aria-label="Hauptnavigation">
-        <div className="mob-nav-inner">
-          {[
-            {id:'cart',tabIdx:8, label:'Einkauf',   iconType:'cart'},
-            {id:'art', tabIdx:1, label:'Artikel',   iconType:'art'},
-            {id:'inv', tabIdx:11,label:'Inventur',  iconType:'inv'},
-            {id:'temp',tabIdx:10,label:'Temperatur',iconType:'temp'},
-            {id:'mehr',tabIdx:-1,label:'Mehr',    iconType:'mehr'},
-          ].map(n=>{
-            const isActive = n.tabIdx===-1?(isMehrActive||showMehr):tab===n.tabIdx;
-            return (
-              <button key={n.id} className={`mob-nav-item${isActive?' active':''}`}
-                onClick={()=>{if(n.tabIdx===-1)setShowMehr(s=>!s);else{setTab(n.tabIdx);setShowMehr(false);}}}
-                aria-label={n.label}>
-                <span className="mob-nav-icon"><NavIcon type={n.iconType}/></span>
-                {n.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-      {showMehr&&(
-        <>
-          <div style={{position:'fixed',inset:0,zIndex:299}} onClick={()=>setShowMehr(false)}/>
-          <div className="mob-mehr-sheet">
-            <div style={{width:36,height:4,background:'var(--b-e2e8f0,#e2e8f0)',borderRadius:2,margin:'0 auto 18px'}}/>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-              {MEHR_TABS.map(m=>(
-                <button key={m.tabIdx} onClick={()=>{setTab(m.tabIdx);setShowMehr(false);}}
-                  style={{display:'flex',alignItems:'center',gap:10,padding:'14px',background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,cursor:'pointer',fontSize:14,fontWeight:600,color:'var(--t-374151,#374151)',textAlign:'left',WebkitTapHighlightColor:'transparent'}}>
-                  <span style={{fontSize:22}}>{m.icon}</span>{m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+      <div className={`mob-dock${showSearch?' hidden':''}`}>
+        <nav className="mob-nav glass" aria-label="Hauptnavigation">
+          {DOCK_TABS.map(d=>(
+            <button key={d.tab} className={`mob-nav-item${tab===d.tab&&!showMehr?' active':''}`} onClick={()=>go(d.tab)}
+              aria-current={tab===d.tab?'page':undefined}>
+              <span className="mob-nav-icon"><NavIcon type={d.icon} size={22}/></span>{d.label}
+            </button>
+          ))}
+          <button className={`mob-nav-item${isMehrTab||showMehr?' active':''}`} onClick={()=>setShowMehr(s=>!s)}
+            aria-haspopup="menu" aria-expanded={showMehr}>
+            <span className="mob-nav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></span>
+            Mehr
+          </button>
+        </nav>
+        <button className="mob-search-btn glass" onClick={openSearch} aria-label="Suchen">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+      </div>
+      <div className={`mob-pop-scrim${showMehr?' open':''}`} onClick={()=>setShowMehr(false)}/>
+      <div className={`mob-pop${showMehr?' open':''}`} role="menu" aria-label="Weitere Bereiche" aria-hidden={!showMehr}>
+        {MEHR_ITEMS.map(m=>{ const t = TABS[m.tab]; return (
+          <button key={m.tab} role="menuitem" tabIndex={showMehr?0:-1} className={`mob-pop-item${tab===m.tab?' active':''}`} onClick={()=>go(m.tab)}>
+            <Tile icon={t.icon} group={t.group}/>
+            <span style={{flex:1,minWidth:0}}>
+              <span style={{display:'block',fontSize:15,fontWeight:600}}>{t.name}</span>
+              <span style={{display:'block',fontSize:12.5,color:'var(--t-5e6e7f,#5e6e7f)'}}>{m.sub}</span>
+            </span>
+          </button>
+        );})}
+      </div>
+      <MobileSearch open={showSearch} onClose={()=>setShowSearch(false)} inputRef={searchRef}
+        recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} onGo={onGo}/>
     </>
   );
 }
@@ -6703,13 +6854,139 @@ async function loadHaccpMerged(client) {
 }
 const HACCP_LOG_SETTER = {current:null};
 
+// ── ZURÜCK WISCHEN (Handy) ──────────────────────────────────────────────────
+// Vom linken Rand wischen: die Seite folgt dem Finger, darunter liegt eine Momentaufnahme des vorherigen
+// Bildschirms. Loslassen entscheidet per Schwung (Apple-Projektion), dann history.back().
+// Safari im Browser hat dafür eine eigene Geste → nur als Home-Bildschirm-App aktiv.
+const SWIPE_BACK_ON = (()=>{ try { return window.navigator.standalone===true || window.matchMedia('(display-mode: standalone)').matches; } catch(e) { return false; } })();
+const NAV_SNAPS = [];     // Bildschirme hinter dem aktuellen, passend zum Verlauf (oberster = Ziel von „Zurück“)
+let PENDING_SNAP = null;  // vor einem Bereichswechsel festgehalten (der Verlaufseintrag entsteht erst nach dem Rendern)
+function snapScreen() {
+  const page = document.querySelector('.mob-page'); if (!page) return null;
+  const node = page.cloneNode(true);
+  // Eingabewerte sind Eigenschaften, keine Attribute → mitkopieren
+  const src = page.querySelectorAll('input,select,textarea'), dst = node.querySelectorAll('input,select,textarea');
+  src.forEach((el,i)=>{ const d = dst[i]; if (!d) return; if (el.type==='checkbox'||el.type==='radio') d.checked = el.checked; else d.value = el.value; });
+  node.classList.remove('swiping'); node.style.transform = ''; node.style.transition = '';
+  node.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+  return {node, y:window.scrollY, hash:window.location.hash, t:Date.now()};
+}
+function captureScreen() { if (SWIPE_BACK_ON && window.innerWidth<768) PENDING_SNAP = snapScreen(); }
+if (SWIPE_BACK_ON) {
+  const push = history.pushState.bind(history);
+  history.pushState = function(state, title, url) {
+    try {
+      const snap = PENDING_SNAP && Date.now()-PENDING_SNAP.t < 1500 ? PENDING_SNAP : (window.innerWidth<768 ? snapScreen() : null);
+      PENDING_SNAP = null;
+      if (snap) { snap.hash = window.location.hash; NAV_SNAPS.push(snap); if (NAV_SNAPS.length>12) NAV_SNAPS.shift(); }
+    } catch(e) {}
+    return push(state, title, url);
+  };
+  window.addEventListener('popstate', ()=>{
+    const top = NAV_SNAPS[NAV_SNAPS.length-1];
+    if (top && top.hash===window.location.hash) NAV_SNAPS.pop(); else NAV_SNAPS.length = 0;
+  });
+}
+
+function useSwipeBack(enabled) {
+  useEffect(()=>{
+    if (!enabled) return;
+    const EDGE = 28, SLOP = 10;
+    let st = null;
+    const paint = (s, x) => {
+      s.x = x; const p = Math.min(1, x/s.w);
+      s.page.style.transform = `translate3d(${x}px,0,0)`;
+      s.under.style.transform = `translate3d(${-0.3*s.w*(1-p)}px,0,0)`;   // Parallaxe wie iOS
+      s.dim.style.opacity = String(0.14*(1-p));
+    };
+    const cleanup = s => {
+      s.page.style.transition = ''; s.page.style.transform = ''; s.page.classList.remove('swiping');
+      s.under.remove(); s.snap.node.style.transform = '';
+    };
+    const begin = s => {
+      s.snap = NAV_SNAPS[NAV_SNAPS.length-1];
+      const under = document.createElement('div'); under.className = 'swipe-under'; under.setAttribute('aria-hidden','true');
+      s.snap.node.style.transform = `translateY(${-s.snap.y}px)`;
+      under.appendChild(s.snap.node);
+      const hdr = s.snap.node.querySelector('.mob-header');       // Kopfzeile bleibt oben stehen wie im Original
+      if (hdr) { const h = hdr.cloneNode(true); h.style.position='absolute'; h.style.top='0'; h.style.left='0'; h.style.right='0'; under.appendChild(h); }
+      const dim = document.createElement('div'); dim.className = 'swipe-under-dim'; under.appendChild(dim);
+      document.body.appendChild(under);
+      s.under = under; s.dim = dim;
+      s.page.classList.add('swiping'); s.page.style.transition = 'none';
+    };
+    const onStart = e => {
+      if (st || e.touches.length!==1 || !NAV_SNAPS.length || window.innerWidth>=768) return;
+      const t = e.touches[0]; if (t.clientX > EDGE) return;
+      const page = document.querySelector('.mob-page'); if (!page || !page.contains(e.target)) return;
+      // nicht in Dialogen/Overlays (fest positioniert) und nicht während die Suche offen ist
+      for (let el = e.target; el && el !== page; el = el.parentElement) if (getComputedStyle(el).position==='fixed') return;
+      if (document.querySelector('.msearch.open, .mob-pop.open')) return;
+      st = {x0:t.clientX, y0:t.clientY, page, active:false, w:window.innerWidth, samples:[]};
+    };
+    const onMove = e => {
+      if (!st || st.done) return;
+      const t = e.touches[0], dx = t.clientX-st.x0, dy = t.clientY-st.y0;
+      if (!st.active) {
+        if (Math.abs(dy) > SLOP && Math.abs(dy) > Math.abs(dx)) { st = null; return; }
+        if (dx < SLOP || dx < Math.abs(dy)*1.2) return;
+        st.x0 += SLOP;                // ab hier 1:1 ohne Sprung
+        st.active = true; begin(st);
+      }
+      e.preventDefault();
+      st.samples.push({x:t.clientX, t:e.timeStamp}); if (st.samples.length>5) st.samples.shift();
+      paint(st, Math.max(0, t.clientX-st.x0));
+    };
+    const onEnd = e => {
+      if (!st || st.done) return;
+      const s = st; if (!s.active) { st = null; return; }
+      s.done = true;
+      const a = s.samples[0], b = s.samples[s.samples.length-1];
+      const v = a && b && b.t>a.t ? (b.x-a.x)/(b.t-a.t)*1000 : 0;          // px/s
+      const projected = s.x + (v/1000)*0.99/(1-0.99);                       // wohin der Schwung trägt
+      const commit = e.type!=='touchcancel' && projected > s.w*0.5 && v > -300;
+      const target = commit ? s.w : 0;
+      const dur = Math.min(0.36, Math.max(0.16, Math.abs(target-s.x)/Math.max(Math.abs(v), 900)));
+      const tr = `${dur}s cubic-bezier(.25,.9,.3,1)`;
+      s.page.style.transition = `transform ${tr}`; s.under.style.transition = `transform ${tr}`; s.dim.style.transition = `opacity ${tr}`;
+      paint(s, target);
+      setTimeout(()=>{
+        if (!commit) { cleanup(s); st = null; return; }
+        const y = s.snap.y;
+        let finished = false;
+        const finish = () => {
+          if (finished) return; finished = true;
+          window.removeEventListener('popstate', onPop);
+          // zwei Frames warten, bis React den vorherigen Bildschirm gerendert hat
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.scrollTo(0, y); cleanup(s); st = null; }));
+        };
+        const onPop = () => setTimeout(finish, 30);
+        window.addEventListener('popstate', onPop);
+        setTimeout(finish, 700);
+        history.back();
+      }, dur*1000);
+    };
+    document.addEventListener('touchstart', onStart, {passive:true});
+    document.addEventListener('touchmove', onMove, {passive:false});
+    document.addEventListener('touchend', onEnd);
+    document.addEventListener('touchcancel', onEnd);
+    return () => {
+      document.removeEventListener('touchstart', onStart); document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onEnd); document.removeEventListener('touchcancel', onEnd);
+    };
+  },[enabled]);
+}
+
 function App() {
-  const [tab, setTab] = useState(()=>tabFromHash() ?? 0);
+  const [tab, setTabRaw] = useState(()=>tabFromHash() ?? 0);
+  const tabRef = useRef(tab); tabRef.current = tab;
+  // Vor dem Bereichswechsel den alten Bildschirm festhalten (für „Zurück wischen“)
+  const setTab = useCallback(t => { if (t!==tabRef.current) captureScreen(); setTabRaw(t); },[]);
   const [quickTemp, setQuickTemp] = useState(()=>window.location.hash==='#temp');
   useEffect(()=>{
     const h = () => {
       setQuickTemp(window.location.hash==='#temp');
-      const t = tabFromHash(); if (t!=null) setTab(t);   // Zurück/Vor im Browser
+      const t = tabFromHash(); if (t!=null) setTabRaw(t);   // Zurück/Vor im Browser
     };
     window.addEventListener('hashchange', h);
     return () => window.removeEventListener('hashchange', h);
@@ -7050,6 +7327,20 @@ function App() {
   const haccpOpenCount = haccpReminderDue(haccpSchedule)
     ? haccpDevices.filter(d=>!haccpLog.some(e=>e.datum===haccpToday&&e.geraet===d.id)).length : 0;
 
+  // Suchtreffer öffnen (⌘K-Palette und Handy-Suche)
+  const goSearch = g => {
+    if (g.type==='tab') setTab(g.tab);
+    else if (g.type==='recipe') { setPendingRecipeModal(g.item); setTab(3); }
+    else if (g.type==='vp') { setPendingVPModal(g.item); setTab(4); }
+    else if (g.type==='article') { setPendingModal(g.item); setTab(1); }
+    else if (g.type==='shop') {
+      const a = g.item;
+      if (shopping.some(x=>x.artId===a.id&&!x.checked)) addToast('success', `${a.name} steht schon auf der Einkaufsliste`);
+      else { setShoppingSync(prev=>[...prev,{id:'S'+uid(),raw:a.name,artId:a.id,menge:null,einheit:a.e||null,checked:false,manualSupplier:null}]); addToast('success', `${a.name} auf die Einkaufsliste gesetzt`); }
+    }
+  };
+  useSwipeBack(isMobile && SWIPE_BACK_ON);
+
   if (loading && client) return (
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,background:'var(--b-f3f4f6,#f3f4f6)'}}>
       <div style={{fontSize:40}}>☁️</div>
@@ -7074,7 +7365,7 @@ function App() {
           3:{n:warnCount, title:`${warnCount} Rezepte mit Wareneinsatz über ${weLimits().crit} %`},
           10:{n:haccpOpenCount, warn:true, title:`Heute noch ${haccpOpenCount} Geräte ohne Messung`},
         }}/>}
-      <div className="main">
+      <div className={`main${isMobile?' mob-page':''}`}>
       {!isMobile&&(
         <div className="topbar">
           <div className="crumb">{TABS[tab].group&&<>{TABS[tab].group}&nbsp;&nbsp;/&nbsp;&nbsp;</>}<b>{TABS[tab].name}</b></div>
@@ -7091,7 +7382,6 @@ function App() {
       {isMobile&&<MobileHeader
         title={TABS[tab].name}
         right={<span style={{display:'flex',gap:2}}>
-          <button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:18,padding:'4px 8px',lineHeight:1,minWidth:44,minHeight:44}} onClick={()=>setShowSearch(true)} aria-label="Suchen" title="Suchen">⌕</button>
           <button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:19,padding:'4px 6px',lineHeight:1,minWidth:44,minHeight:44}} onClick={()=>setShowSettings(true)} aria-label="Einstellungen" title="Einstellungen">⚙</button>
         </span>}
       />}
@@ -7165,7 +7455,7 @@ function App() {
           schedule={haccpSchedule} pendingSpotcheck={pendingSpotcheck} onPendingSpotcheckClear={()=>setPendingSpotcheck(null)} onChanged={refreshBestand}/>}
       </div>
       </div>
-      {isMobile&&<MobileNav tab={tab} setTab={setTab}/>}
+      {isMobile&&<MobileNav tab={tab} setTab={setTab} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} onGo={goSearch}/>}
       {appImpactModal&&<ImpactModal {...appImpactModal} onClose={()=>setAppImpactModal(null)}/>}
       {showSettings&&<SettingsModal
         sbUrl={sbUrl} setSbUrl={setSbUrl}
@@ -7210,17 +7500,7 @@ function App() {
         }}
       />}
       <CommandPalette open={showSearch} onClose={()=>setShowSearch(false)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers}
-        onGo={g=>{
-          if (g.type==='tab') setTab(g.tab);
-          else if (g.type==='recipe') { setPendingRecipeModal(g.item); setTab(3); }
-          else if (g.type==='vp') { setPendingVPModal(g.item); setTab(4); }
-          else if (g.type==='article') { setPendingModal(g.item); setTab(1); }
-          else if (g.type==='shop') {
-            const a = g.item;
-            if (shopping.some(x=>x.artId===a.id&&!x.checked)) addToast('success', `${a.name} steht schon auf der Einkaufsliste`);
-            else { setShoppingSync(prev=>[...prev,{id:'S'+uid(),raw:a.name,artId:a.id,menge:null,einheit:a.e||null,checked:false,manualSupplier:null}]); addToast('success', `${a.name} auf die Einkaufsliste gesetzt`); }
-          }
-        }}/>
+        onGo={goSearch}/>
       <Toasts toasts={toasts} onDismiss={dismissToast}/>
     </div>
   );
