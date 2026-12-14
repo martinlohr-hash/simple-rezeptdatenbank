@@ -1,0 +1,56 @@
+# Roadmap Kitchen OS (aus externem Review, 14.12.2026)
+
+Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ offen
+
+## Etappe 1 – Datenqualität & korrekte Zahlen
+
+| # | Punkt | Status |
+|---|---|---|
+| 1.1 | Eine Wareneinsatz-Ampel für alle Ansichten (Ziel aus ⚙, Kritisch = Ziel + 10 Pkt.), Begriffe „Marge“ → „Wareneinsatz“, deutsche Prozentformate | 🔨 |
+| 1.2 | Dashboard: archivierte Rezepte raus aus „Bester DB“, ignorierte Preisänderungen nicht als Änderung zeigen, Erstpreis (0 → x) als „Erstpreis“ kennzeichnen | 🔨 |
+| 1.3 | Lieferanten werden nicht in Supabase gespeichert (Tabelle leer, Löschen nur lokal) → Sync reparieren. **Erst nachdem das S&T-Passwort aus den Notizen entfernt ist** | ⏸ |
+| 1.4 | Datenprüfung: aktive Rezepte mit archivierten/fehlenden Zutaten, doppelte Lieferanten-Varianten, Preise ohne Datum („Unbekannt“), negativer Bestand | ○ |
+| 1.5 | Korrektur Rezepte: Pastrami + Big J nutzen archivierten Coleslaw (A015), Flat White archivierten Becher (A006), Big J nutzt Meerrettichsauce A044 statt VP10 | ⏸ |
+| 1.6 | Lieferkanal-Rechnung: DB Uber = VK Uber netto − Provision − Wareneinsatz. Doppelte „(Uber)“-Rezepte (R015U) auflösen | ⏸ |
+| 1.7 | Event-Rechner: Wareneinsatz, tatsächlicher Einkaufsbetrag (ganze Gebinde) und Restwert getrennt ausweisen; Gebinde je Lieferant | ○ |
+| 1.8 | Anzeige: Rezeptmengen in g/ml statt 0,11 kg, Einheiten-Schreibweisen vereinheitlichen (KG/kg, St/St./Stk/Kst), deutsche Datums-/Zahlenformate überall | ○ |
+| 1.9 | HACCP: gerätespezifische Platzhalter, Erinnerung erst ab Öffnungszeit | ○ |
+| 1.10 | Bestand: negativer Bestand = „Abweichung – nachzählen“, Hinweis auf mögliche Doppelbuchung | ○ |
+
+## Etappe 2 – Bedienung
+
+| # | Punkt | Status |
+|---|---|---|
+| 2.1 | Eigene URL pro Bereich (Hash-Routing), Zurück-Taste, Rezepte direkt verlinkbar | ○ |
+| 2.2 | Dashboard „Heute“: Aufgabenliste (Bestand, HACCP, Wareneinsatz, Preise, Datenprüfung) oben, Kennzahlen darunter, Sparhinweis kleiner, ein „+ Neu“-Button | ○ |
+| 2.3 | Globale Suche ⌘K über Rezepte, Artikel, Lieferanten, VPs + Aktionen | ○ |
+| 2.4 | Jeder Hinweis/Chip führt in die gefilterte Liste (z. B. „4 kritisch“ → nur diese Rezepte) | ○ |
+| 2.5 | Rezepte + Vorprodukte: Suche, Sortierung, Statusfilter, fixierte Tabellenköpfe (Logik aus Artikel-Tab übernehmen) | ○ |
+| 2.6 | Rezept-Editor als Vollansicht: links Zutaten, rechts mitlaufende Kalkulation; Warnung erklärt Kostentreiber | ○ |
+| 2.7 | Artikel: „verwendet in“ (Rezepte/VPs); Bestand: auf Einkaufsliste setzen, Lieferant zeigen | ○ |
+| 2.8 | Allergene: pro Artikel (14 EU-Allergene) pflegen, Rezepte/VPs leiten automatisch ab, Prüfhinweis bei Artikeln ohne Angabe | ○ |
+
+## Etappe 3 – Automatisierung (braucht Verkaufsdaten)
+
+Voraussetzung: Tabelle `verkauf` hat erst 17 Zeilen (nur Meatball-Pilot seit 03.12.). Zuerst Lightspeed-Import für alle Produkte.
+
+- 3.1 Lightspeed-Verkäufe für alle Rezepte importieren
+- 3.2 Wirtschaftlichkeit pro Kanal mit echten Stückzahlen
+- 3.3 Lieferanten strukturiert: Liefertage, Vorlauf, Bestellschluss, Mindestbestellwert → Bestellvorschläge + vorbereiteter Bestelltext
+- 3.4 Produktionsplanung aus Absatz + Catering + Bestand (Mengenauflösung aus Event-Rechner wiederverwenden)
+- 3.5 Ist- vs. Soll-Verbrauch je Artikel
+- 3.6 Rezeptversionen mit Änderungshistorie
+
+## Etappe 4 – Später / gemeinsam
+
+- Supabase Auth + Rollen (siehe Multi-Kunden-Plan), Anthropic-Key aus dem Browser
+- Design-Überarbeitung (Akzentfarbe mit Simple-Brandkit abgleichen, einheitliches Iconset statt Emojis, Logo)
+- Küchenmodus iPad (erst klären, wie das bestehende Küchenbuch angebunden wird)
+- Mehrere Standorte
+
+## Bewusst nicht übernommen
+
+- Neue Menügruppen ohne Inhalt (Bestellungen, Abschriften, Auswertung …) – Menüpunkte erst, wenn die Funktion existiert
+- Mehrfachauswahl/Spaltenkonfiguration für Rezepte – bei ~16 aktiven Rezepten kein Nutzen
+- Aus „G – weitere Ergänzungen“ nur Allergene (Martin, 14.12.)
+- Drei-Einheiten-Modell vorerst nur als Anzeige (g/ml) – volles Modell erst mit Etappe 3

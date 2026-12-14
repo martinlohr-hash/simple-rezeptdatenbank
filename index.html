@@ -226,14 +226,22 @@ const {
 // ── UTILS ─────────────────────────────────────────────────────────────────────
 
 const fmt = (n) => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n||0);
-const fmtPct = (n) => (n||0).toFixed(1)+'%';
+const fmtPct = (n) => (n||0).toFixed(1).replace('.',',')+' %';
 const fmtKg = (n) => (n||0).toFixed(3).replace('.',',')+'  kg';
 
-function ampelWE(pct) {
-  if (pct <= 28) return 'green';
-  if (pct <= 38) return 'yellow';
+// Eine Wareneinsatz-Ampel für alle Ansichten. Ziel kommt aus ⚙ (App setzt WE_CTX.target bei jedem Render).
+const WE_CTX = { target: 28 };
+const WE_CRIT_GAP = 10; // Prozentpunkte über Ziel → kritisch
+const weLimits = (target=WE_CTX.target) => ({ok: target, crit: target + WE_CRIT_GAP});
+function ampelWE(pct, target=WE_CTX.target) {
+  const {ok, crit} = weLimits(target);
+  if (pct <= ok) return 'green';
+  if (pct <= crit) return 'yellow';
   return 'red';
 }
+const WE_COLOR = {green:'var(--t-16a34a,#16a34a)', yellow:'var(--t-d97706,#d97706)', red:'var(--t-dc2626,#dc2626)'};
+const WE_LABEL = {green:'Im Ziel', yellow:'Über Ziel', red:'Kritisch'};
+const weColorFor = (pct, target) => WE_COLOR[ampelWE(pct, target)];
 
 function pricePerUnit(art, variantLief) {
   const v = variantLief && (art.varianten||[]).find(va=>va.lief===variantLief);
@@ -1345,9 +1353,9 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
     <div className="tab-content">
       <div className="stats-row">
         {[{label:'Rezepte aktiv',v:recipes.filter(r=>!r.archiv).length,c:''},
-          {label:'Marge OK (≤28%)',v:recipes.filter(r=>!r.archiv&&r.wePct<=28).length,c:'var(--t-16a34a,#16a34a)'},
-          {label:'Marge Warn. (28–38%)',v:recipes.filter(r=>!r.archiv&&r.wePct>28&&r.wePct<=38).length,c:'var(--t-d97706,#d97706)'},
-          {label:'Marge Alarm (>38%)',v:recipes.filter(r=>!r.archiv&&r.wePct>38).length,c:'var(--t-dc2626,#dc2626)'},
+          {label:`Wareneinsatz im Ziel (≤ ${weLimits().ok} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='green').length,c:WE_COLOR.green},
+          {label:`Über Ziel (${weLimits().ok}–${weLimits().crit} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='yellow').length,c:WE_COLOR.yellow},
+          {label:`Kritisch (> ${weLimits().crit} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length,c:WE_COLOR.red},
         ].map(s=>(
           <div className="stat-card" key={s.label}>
             <div className="stat-label">{s.label}</div>
@@ -1371,8 +1379,8 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
             <div className="card">
               <table>
                 <thead><tr>
-                  <th>Rezept</th>{cat.kat==='Catering'&&<th>Personen</th>}<th>VK Instore</th><th>VK Uber</th>
-                  <th>WE €</th><th>WE %</th><th>DB Netto</th><th>MwSt</th><th>Marge</th><th></th>
+                  <th>Rezept</th>{cat.kat==='Catering'&&<th>Personen</th>}<th>VK Laden</th><th>VK Uber</th>
+                  <th title="Wareneinsatz in Euro pro Stück">WE €</th><th title="Wareneinsatz in % vom Netto-Verkaufspreis">WE %</th><th title="Deckungsbeitrag pro Stück: VK netto − Wareneinsatz">DB / Stück</th><th>MwSt</th><th>Wareneinsatz</th><th></th>
                 </tr></thead>
                 <tbody>
                 {recs.map(r=>{
@@ -1389,7 +1397,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
                       <td><span className="badge badge-gray">{r.mwst}%</span></td>
                       <td>
                         <span className={`ampel ${a}`}><span className="dot"/>
-                          {a==='green'?'OK':a==='yellow'?'Warn.':'Alarm'}
+                          {WE_LABEL[a]}
                         </span>
                       </td>
                       <td style={{whiteSpace:'nowrap',display:'flex',gap:2}}>
@@ -1432,12 +1440,11 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
               <div className={`ampel ${ampelWE(detail.wePct)}`} style={{fontSize:14,padding:'10px 14px',background:'var(--b-f8fafc,#f8fafc)',borderRadius:6,display:'flex'}}>
                 <span className="dot" style={{width:12,height:12}}/>
                 Wareneinsatz {fmtPct(detail.wePct)} —
-                {ampelWE(detail.wePct)==='green'?' Marge in Ordnung':
-                 ampelWE(detail.wePct)==='yellow'?' Marge grenzwertig':
-                 ' Marge kritisch — prüfen!'}
+                {ampelWE(detail.wePct)==='green'?' im Ziel':
+                 ` ${ampelWE(detail.wePct)==='red'?'kritisch, ':''}${(detail.wePct-weLimits().ok).toFixed(1).replace('.',',')} Prozentpunkte über Ziel (${weLimits().ok} %)`}
               </div>
               <div style={{marginTop:16,padding:'10px 14px',background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:6,fontSize:13,color:'var(--t-166534,#166534)'}}>
-                <strong>VK-Empfehlung bei Ziel-WE 28%:</strong> {fmt(detail.weEuro/0.28 * (detail.mwst===19?1.19:1.07))}
+                <strong>VK-Empfehlung bei Ziel-Wareneinsatz {weLimits().ok} %:</strong> {fmt(detail.weEuro/(weLimits().ok/100) * (1+(detail.mwst||7)/100))}
                 {' '}| bei 32%: {fmt(detail.weEuro/0.32 * (detail.mwst===19?1.19:1.07))}
               </div>
               {(detail.zutaten||[]).length > 0 && (
@@ -2090,13 +2097,15 @@ function PriceLogTab({priceLog, setPriceLog}) {
           {filtered.length===0&&<tr><td colSpan={7}><div className="empty">Keine Einträge</div></td></tr>}
           {filtered.map(l=>{
             const diff = l.altPreis ? ((l.neuPreis-l.altPreis)/l.altPreis*100) : null;
+            const ign = l.status==='ignoriert';
+            const d10 = l.datum?.slice(0,10);
             return (
-              <tr key={l.id}>
-                <td style={{fontSize:12,color:'var(--t-566373,#566373)'}}>{l.datum?.slice(0,10)||'—'}</td>
+              <tr key={l.id} style={ign?{opacity:.5,textDecoration:'line-through'}:{}} title={ign?'Ignoriert – nicht übernommen':undefined}>
+                <td style={{fontSize:12,color:'var(--t-566373,#566373)'}}>{d10&&/^\d{4}-\d{2}-\d{2}$/.test(d10)?d10.split('-').reverse().join('.'):(d10||'—')}</td>
                 <td><strong>{l.produkt}</strong></td>
-                <td style={{fontFamily:'monospace'}}>{l.altPreis!=null?fmt(l.altPreis):'—'}</td>
+                <td style={{fontFamily:'monospace'}}>{l.altPreis>0?fmt(l.altPreis):<span style={{fontFamily:'inherit',fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Erstpreis</span>}</td>
                 <td style={{fontFamily:'monospace',fontWeight:600}}>{fmt(l.neuPreis)}</td>
-                <td>{diff!=null?<span className={diff>0?'price-up':'price-down'}>{diff>0?'▲':'▼'}{Math.abs(diff).toFixed(1)}%</span>:'—'}</td>
+                <td>{diff!=null?<span className={diff>0?'price-up':'price-down'}>{diff>0?'▲':'▼'}{fmtPct(Math.abs(diff))}</span>:'—'}</td>
                 <td><span className="badge badge-gray">{l.quelle||'—'}</span></td>
                 <td><span className={`badge badge-${l.status==='bestätigt'?'green':'gray'}`}>{l.status||'—'}</span></td>
               </tr>
@@ -2179,7 +2188,7 @@ function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onS
           {/* Zielwerte */}
           <div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',textTransform:'uppercase',letterSpacing:'.4px',marginBottom:10}}>Zielwerte</div>
           <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
-            <span style={{fontSize:13,color:'var(--t-374151,#374151)',flex:1}}>Wareneinsatz-Ziel (Marge)</span>
+            <span style={{fontSize:13,color:'var(--t-374151,#374151)',flex:1}}>Wareneinsatz-Ziel (ab +10 Punkten kritisch)</span>
             <input type="number" value={targetWePct} min={0} max={100} step={1}
               onChange={e=>setTargetWePct(parseFloat(e.target.value)||0)}
               style={{width:64,padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:14,fontWeight:600,textAlign:'right'}}/>
@@ -2606,9 +2615,9 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
   const sortedMargen = [...mainRecs].sort((a,b) => b.wePct - a.wePct);
   const avgWe = activeSWRecs.length ? activeSWRecs.reduce((s,r)=>s+r.wePct,0)/activeSWRecs.length : 0;
   const ueberSollCount = activeSWRecs.filter(r=>r.wePct>SOLL).length;
-  const bestDBRec = [...recipes].sort((a,b)=>b.dbNetto-a.dbNetto)[0];
+  const bestDBRec = [...activeSWRecs].sort((a,b)=>b.dbNetto-a.dbNetto)[0];
   const MAX_WE = 50;
-  const weColor = pct => pct<=SOLL ? 'var(--t-16a34a,#16a34a)' : pct<=30 ? 'var(--t-d97706,#d97706)' : 'var(--t-dc2626,#dc2626)';
+  const weColor = pct => weColorFor(pct, SOLL);
 
   const sortedDB = [...recipes].filter(r=>!r.archiv&&r.mwst!==19).sort((a,b)=>b.dbNetto-a.dbNetto);
   const maxDB = sortedDB[0]?.dbNetto || 1;
@@ -2625,7 +2634,8 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
     .sort((a,b)=>b.days-a.days);
 
   // Letzte Aktivität
-  const lastChanges = priceLog.slice(0, 3);
+  // Ignorierte Vorschläge sind keine echten Preisänderungen
+  const lastChanges = priceLog.filter(c=>c.status!=='ignoriert').slice(0, 3);
 
   // Sparhinweis: billigster Lieferanten-Wechsel (Rezepte + VPs)
   const savingsOpps = [];
@@ -2726,16 +2736,18 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           {lastChanges.length===0 ? (
             <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',padding:'8px 0'}}>Noch keine Änderungen aufgezeichnet</div>
           ) : lastChanges.map((c,i)=>{
+            const isFirst = !(c.altPreis>0);
             const isUp = c.neuPreis > c.altPreis;
-            const pctChg = c.altPreis>0 ? (c.neuPreis-c.altPreis)/c.altPreis*100 : 0;
+            const pctChg = isFirst ? 0 : (c.neuPreis-c.altPreis)/c.altPreis*100;
+            const chgColor = isFirst ? 'var(--t-5e6e7f,#5e6e7f)' : isUp ? 'var(--t-dc2626,#dc2626)' : 'var(--t-16a34a,#16a34a)';
             return (
               <div key={i} style={{display:'flex',alignItems:'center',gap:8,paddingBottom:i<lastChanges.length-1?8:0,marginBottom:i<lastChanges.length-1?8:0,borderBottom:i<lastChanges.length-1?'1px solid var(--d-f1f5f9,#f1f5f9)':'none'}}>
-                <span style={{fontSize:15,color:isUp?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)',flexShrink:0,lineHeight:1}}>{isUp?'↑':'↓'}</span>
+                <span style={{fontSize:15,color:chgColor,flexShrink:0,lineHeight:1}}>{isFirst?'＋':isUp?'↑':'↓'}</span>
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{fontSize:13,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.produkt}</div>
                   <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>
-                    {fmt(c.altPreis)} → {fmt(c.neuPreis)}
-                    <span style={{color:isUp?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)',fontWeight:700,marginLeft:4}}>{isUp?'+':''}{pctChg.toFixed(1)}%</span>
+                    {isFirst ? <>Erstpreis {fmt(c.neuPreis)}</> : <>{fmt(c.altPreis)} → {fmt(c.neuPreis)}
+                    <span style={{color:chgColor,fontWeight:700,marginLeft:4}}>{isUp?'+':''}{fmtPct(pctChg)}</span></>}
                   </div>
                 </div>
                 <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',flexShrink:0}}>{relDate(c.datum)}</div>
@@ -2857,7 +2869,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
                 onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--d-e2e8f0,#e2e8f0)';}}>
                 <div style={{fontSize:24,marginBottom:8}}>🍽</div>
                 <div style={{fontSize:14,fontWeight:700,marginBottom:4}}>Rezept</div>
-                <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>VK, Wareneinsatz, DB, Marge</div>
+                <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>VK, Wareneinsatz, Deckungsbeitrag</div>
               </button>
               <button onClick={()=>{setShowRecipeChoice(false);onNewVP();}} style={{
                 background:'var(--b-f8fafc,#f8fafc)',border:'2px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,padding:'20px 16px',
@@ -2876,7 +2888,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
 
       <div style={{display:'flex',gap:6,marginBottom:20}}>
         <SubBtn k="db" label="Deckungsbeitrag"/>
-        <SubBtn k="margen" label="Margen"/>
+        <SubBtn k="margen" label="Wareneinsatz %"/>
         <SubBtn k="we" label="Wareneinsatz €"/>
         <SubBtn k="preisalarm" label="Preisalarm"/>
         <SubBtn k="szenarien" label="Was wäre wenn …"/>
@@ -2885,12 +2897,12 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
       {view==='margen'&&(<>
         <div className="stats-row" style={{marginBottom:20}}>
           <div className="stat-card">
-            <div className="stat-label">Aktive Rezepte</div>
+            <div className="stat-label">{showArchivMargen?'Rezepte inkl. Archiv':'Aktive Rezepte'} · 7 % MwSt</div>
             <div className="stat-value">{mainRecs.length}</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">Ø Wareneinsatz</div>
-            <div className="stat-value" style={{color:avgWe>SOLL?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{avgWe.toFixed(1)} %</div>
+            <div className="stat-value" style={{color:weColorFor(avgWe,SOLL)}}>{fmtPct(avgWe)}</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">Über {SOLL} % Soll</div>
@@ -2953,7 +2965,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           </div>
         </div>
         <div style={{marginTop:12,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',lineHeight:1.6}}>
-          Ampel: grün ≤ {SOLL}%, orange ≤ 30%, rot {'>'} 30% WE (to-go, 7% USt). Rezepte mit 19% MwSt fließen nicht in Ø-Werte ein.
+          Ampel: grün ≤ {SOLL} %, orange bis {SOLL+WE_CRIT_GAP} %, rot darüber. Berücksichtigt: alle aktiven Rezepte mit 7 % MwSt, Rezepte mit 19 % MwSt sind ausgeblendet.
         </div>
       </>)}
 
@@ -3011,7 +3023,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           })}
         </div>
         <div style={{marginTop:12,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>
-          DB Netto = VK Brutto ÷ (1+MwSt) − Wareneinsatz. Ziel-Marke (gestrichelt) bei {fmt(targetDB)}: grün ≥ Ziel, orange ≥ {fmt(targetDB*0.6)}, rot darunter. Nur Sandwiches (To-go, 7% MwSt) – Getränke ausgeblendet.
+          Deckungsbeitrag pro Stück = VK brutto ÷ (1 + MwSt) − Wareneinsatz, ohne Lieferprovision. Ziel-Marke (gestrichelt) bei {fmt(targetDB)}: grün ≥ Ziel, orange ≥ {fmt(targetDB*0.6)}, rot darunter. Berücksichtigt: alle aktiven Rezepte mit 7 % MwSt, Rezepte mit 19 % MwSt sind ausgeblendet.
         </div>
       </>)}
 
@@ -3065,7 +3077,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           })}
         </div>
         <div style={{marginTop:12,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>
-          Wareneinsatz in € pro Sandwich, absteigend sortiert. Farbe folgt dem WE%-Ziel ({SOLL}% grün, ≤30% orange, darüber rot). Nur Sandwiches (To-go, 7% MwSt) – Getränke ausgeblendet.
+          Wareneinsatz in € pro Stück, absteigend sortiert. Farbe folgt dem Wareneinsatz-Ziel (grün ≤ {SOLL} %, orange bis {SOLL+WE_CRIT_GAP} %, rot darüber). Berücksichtigt: alle aktiven Rezepte mit 7 % MwSt, Rezepte mit 19 % MwSt sind ausgeblendet.
         </div>
       </>)}
 
@@ -3329,7 +3341,7 @@ function MobileNav({tab, setTab}) {
     {tabIdx:4,label:'Vorprodukte',icon:'🧪'},
     {tabIdx:5,label:'Lieferanten',icon:'🚚'},
     {tabIdx:2,label:'Rechnungen',icon:'📄'},
-    {tabIdx:6,label:'Preislog',icon:'📈'},
+    {tabIdx:6,label:'Preisverlauf',icon:'📈'},
     {tabIdx:7,label:'Vorlagen',icon:'📌'},
     {tabIdx:9,label:'Event',icon:'🎉'},
   ];
@@ -3396,7 +3408,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
   const mostStale = staleArts[0]||null;
 
   const critRecs = [...activeSWRecs].sort((a,b)=>b.wePct-a.wePct).slice(0,6);
-  const weColor = pct=>pct<=SOLL?'var(--t-16a34a,#16a34a)':pct<=30?'var(--t-d97706,#d97706)':'var(--t-dc2626,#dc2626)';
+  const weColor = pct=>weColorFor(pct, SOLL);
 
   const savingsOpps = [];
   articles.filter(a=>!a.archiv&&(a.varianten||[]).length>0).forEach(art=>{
@@ -3477,7 +3489,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
           <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Aktive Rezepte</div>
         </div>
         <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
-          <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1,color:avgWe>SOLL?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{avgWe.toFixed(1)} %</div>
+          <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1,color:weColorFor(avgWe,SOLL)}}>{fmtPct(avgWe)}</div>
           <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Ø Wareneinsatz</div>
         </div>
         <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
@@ -3557,7 +3569,7 @@ const TABS = [
   {name:'Rezepte',     group:'Küche',   icon:'book',     sub:'Kalkulation, Wareneinsatz und Verkaufspreise pro Rezept.'},
   {name:'Vorprodukte', group:'Küche',   icon:'layers',   sub:'Selbst hergestellte Komponenten mit Kosten pro Kilo.'},
   {name:'Lieferanten', group:'Einkauf', icon:'users',    sub:'Kontakte, Kundennummern und Bestell-Links.'},
-  {name:'Preislog',    group:'Einkauf', icon:'trend',    sub:'Alle Preisänderungen chronologisch.'},
+  {name:'Preisverlauf',group:'Einkauf', icon:'trend',    sub:'Alle Preisänderungen chronologisch. Ignorierte Vorschläge sind durchgestrichen.'},
   {name:'Vorlagen',    group:'Küche',   icon:'copy',     sub:'Zutaten-Bausteine für neue Rezepte.'},
   {name:'Einkaufsliste',group:'Einkauf',icon:'cart',     sub:'Tafel abfotografieren, abhaken – sortiert nach Lieferant.'},
   {name:'Event',       group:'Betrieb', icon:'calendar', sub:null},
@@ -5216,7 +5228,8 @@ function App() {
     ? {c:'var(--t-dc2626,#dc2626)', label:'Fehler'}
     : {c:'var(--t-16a34a,#16a34a)', label:'Synchronisiert'};
 
-  const warnCount  = recipes.filter(r=>!r.archiv&&r.wePct>38).length;
+  WE_CTX.target = targetWePct;
+  const warnCount  = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
   const staleCount = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
   const haccpToday = haccpDateStr();
   const haccpOpenCount = haccpDevices.filter(d=>!haccpLog.some(e=>e.datum===haccpToday&&e.geraet===d.id)).length;
@@ -5242,7 +5255,7 @@ function App() {
       {!isMobile&&<DesktopSidebar tab={tab} setTab={setTab} collapsed={sideCollapsed} setCollapsed={setSideCollapsed}
         onSettings={()=>setShowSettings(true)} sync={si}
         badges={{
-          3:{n:warnCount, title:`${warnCount} Rezepte mit Marge über 38%`},
+          3:{n:warnCount, title:`${warnCount} Rezepte mit Wareneinsatz über ${weLimits().crit} %`},
           10:{n:haccpOpenCount, warn:true, title:`Heute noch ${haccpOpenCount} Geräte ohne Messung`},
         }}/>}
       <div className="main">
@@ -5251,7 +5264,7 @@ function App() {
           <div className="crumb">{TABS[tab].group&&<>{TABS[tab].group}&nbsp;&nbsp;/&nbsp;&nbsp;</>}<b>{TABS[tab].name}</b></div>
           <div style={{marginLeft:'auto',display:'flex',gap:8,alignItems:'center'}}>
             {haccpOpenCount>0&&<button className="chip chip-orange" onClick={()=>setTab(10)} title="Tägliche Temperaturkontrolle noch unvollständig">🌡 HACCP {haccpDevices.length-haccpOpenCount}/{haccpDevices.length}</button>}
-            {warnCount>0&&<button className="chip chip-red" onClick={()=>setTab(3)} title="Rezepte mit Marge über 38%">⚠ {warnCount} Margenalarm{warnCount===1?'':'e'}</button>}
+            {warnCount>0&&<button className="chip chip-red" onClick={()=>setTab(3)} title={`Rezepte mit Wareneinsatz über ${weLimits().crit} %`}>⚠ Wareneinsatz zu hoch: {warnCount}</button>}
             {staleCount>0&&<button className="chip chip-orange" onClick={()=>{setPendingStatusFilter('red');setTab(1);}} title="Artikel mit veraltetem Preis anzeigen">📅 {staleCount} Preise veraltet</button>}
           </div>
         </div>
