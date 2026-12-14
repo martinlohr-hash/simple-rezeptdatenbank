@@ -1,0 +1,58 @@
+# Modul Bestandskontrolle – Plan (Stand 14.12.2026)
+
+Quelle: externes Konzept „Bestandskontrolle“ (Inventur, Spotchecks, dynamische Spotchecks, Handy-Zählmodus, Lagerorte, Soll/Ist).
+Lightspeed-Vollanbindung ist **geparkt** (Martin, 14.12.). Der Plan ist so geschnitten, dass alles ohne sie funktioniert
+und Lightspeed später nur die Verkaufszahlen automatisch liefert.
+
+## Ausgangslage (geprüft 14.12.)
+
+- Tabellen: `bestand_artikel` (3 aktive Pilotartikel: Bauernbaguette, 2× Frikadellen), `bestand_bewegung`
+  (typ inventur/eingang/ausschuss/verkauf), View `bestand_aktuell` (Soll = letzte Inventur + Eingang − Verbrauch − Bruch),
+  `verkauf` (16 Zeilen Lightspeed + 1 Catering, nur Meatball, 03.–12.12.), `rezept_verbrauch` (R015/R015U → 3 Artikel).
+- **Problem Datenquelle:** `rezept_verbrauch` dupliziert `recipes.zutaten`. Soll-Verbrauch muss künftig aus den
+  Rezept-Zutaten abgeleitet werden (inkl. Vorprodukt-Auflösung) – eine Quelle, keine zweite Pflege.
+- **Grenze ohne Lightspeed:** Soll-Verbrauch = verkaufte Stück × Rezeptmenge. Ohne Verkaufszahlen gibt es nur den
+  Ist-Verbrauch (Zählung + Eingang − Bruch), aber keinen Vergleich mit dem Rezept.
+
+## Was ich übernehme – und was nicht
+
+Übernehmen: drei Zählarten (Inventur, Spotcheck, Empfehlung), Blindzählung, Lagerorte mit Laufweg-Reihenfolge,
+Gebinde + angebrochene Menge, „0“ ≠ „nicht gezählt“, Nachzählen bei Abweichung über Toleranz, Zwischenspeichern,
+Sortierung der Auswertung nach € statt %, Differenz bleibt historisch erhalten, neue Zählung = neuer Ausgangspunkt,
+Pilot mit ~10 Artikeln, Ziel ≤ 2 Minuten pro Schicht, Empfehlung ≠ automatische Aktivierung.
+
+Später / nicht jetzt:
+- 9 Unterseiten unter Bestand → Start mit 4 Ansichten: **Übersicht · Zählen · Spotchecks · Auswertung** (+ Einstellungen im Modul)
+- „Verantwortlich“, Rollen → braucht Supabase Auth (Etappe 4)
+- Offline-Erfassung mit Sync, Fotos, QR-Codes, mehrere Personen parallel → nach dem Pilot
+- Personalessen/Gratis/Reklamation als eigene Abgangsarten → Start mit Bruch/Verderb + Freitext-Grund
+
+## Etappen
+
+| # | Inhalt | Ergebnis |
+|---|---|---|
+| B1 | **Fundament.** `bestand_artikel` erweitern: Lagerorte (mehrere), Zähleinheit + Gebindegröße, angebrochen erlaubt, Toleranz % und €, Mindestbestand, Zählintervall, für Spotchecks freigegeben. Tabelle `lagerorte` (Name, Reihenfolge). Soll-Verbrauch aus `recipes.zutaten` statt `rezept_verbrauch`. Zählungen als Sitzung (`zaehlung`: Art, Start/Ende, Status) + Positionen. | saubere Rechenbasis |
+| B2 | **Handy-Zählmodus** (eigene Vollbild-Ansicht wie `#temp`): nach Lagerort sortiert, große Felder, Packungen ± und Anbruch, automatische Umrechnung, blind, Plausibilitätsprüfung → „bitte noch einmal zählen“ (Sollwert bleibt verborgen), Zwischenspeichern + Fortsetzen, „nicht vorhanden“ ≠ „übersprungen“. | Zählen in < 2 Min |
+| B3 | **Inventurpläne** (mehrere, je Warengruppe/Artikelauswahl: Intervall, Wochentag, vor Öffnung/nach Ladenschluss) → Aufgabe im Dashboard „Heute“ wie HACCP. | regelmäßige Zählung |
+| B4 | **Spotchecks** (Artikel, Start, Dauer, Frequenz Öffnungstage, Toleranz) → tägliche Aufgabe, endet automatisch, Abschlussbericht. Auswertung Ist-Verbrauch/Tag; Soll/Ist + € sobald Verkaufszahlen da sind. | gezielte Prüfung |
+| B5 | **Empfehlungen** (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
+| B6 | **Auswertung** „Ungeklärter Warenverbrauch“ (Soll/Ist/Differenz/€, nach € sortiert), Rezept „laut Kalkulation vs. tatsächlich“. Formulierungen ohne Schuldzuweisung („prüfe Portionierung, Schnittverlust, Bruch, Rezeptur“). | Kostenkontrolle |
+
+## Entscheidungen, die Martin vor B1 treffen muss
+
+1. **Verkaufszahlen ohne Lightspeed:** (a) bei Spotchecks abends die verkaufte Stückzahl der betroffenen Sandwiches
+   mit eintippen (1 Zahl pro Produkt), oder (b) bis Lightspeed nur Ist-Verbrauch zeigen.
+2. **Lagerorte:** Vorschlag aus dem Konzept (Küchen-Kühlschrank, Saladette, Tiefkühlung, Service-Kühlschrank,
+   Trockenlager, Verpackungslager) oder an die HACCP-Geräte angelehnt (TK, Küche, Service, Saladette)?
+3. **Vorprodukte:** Zählt ihr fertige Vorprodukte (z. B. Coleslaw-VP) als eigenen Bestand? Vorschlag Pilot: ja, als
+   eigener Artikel; „Produktion buchen“ (Rohware → VP) kommt erst, wenn Weißkohl & Co. selbst in die Inventur sollen.
+4. **Pilotartikel bestätigen:** Pastrami, Mortadella, Sandwichbrot, Bauernbaguette, Frikadellen, Burrata, Mozzarella,
+   Cheddar, Butter, Fritz Kola/Limo.
+5. **Wer zählt:** bis zu Logins ein gemeinsamer Zugang; Zählungen werden mit Kürzel gespeichert (wie HACCP).
+
+## Technische Leitplanken (aus dieser Sitzung gelernt)
+
+- Eine Datenquelle pro Angabe; nichts lokal ersetzen, immer zusammenführen.
+- Hooks nie hinter frühen `return`s; neue Spalten immer auch in Migrations-SQL (⚙ → Erweitert) + `simple-kalkulation-schema.sql`.
+- Vor Datenänderungen per SQL: Backup (Datei in `backups/` oder Backup-Tabelle mit RLS ohne anon-Zugriff).
+- Nach jeder Änderung: Babel-Parse-Check, committen + pushen (Martin will das ohne Rückfrage).

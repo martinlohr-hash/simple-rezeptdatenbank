@@ -54,3 +54,7 @@ Voraussetzung: Tabelle `verkauf` hat erst 17 Zeilen (nur Meatball-Pilot seit 03.
 - Mehrfachauswahl/Spaltenkonfiguration für Rezepte – bei ~16 aktiven Rezepten kein Nutzen
 - Aus „G – weitere Ergänzungen“ nur Allergene (Martin, 14.12.)
 - Drei-Einheiten-Modell vorerst nur als Anzeige (g/ml) – volles Modell erst mit Etappe 3
+
+## Etappe 3a – Bestandskontrolle (vorgezogen, 14.12.)
+
+Plan und offene Entscheidungen: siehe `BESTANDSKONTROLLE.md`. Lightspeed-Vollanbindung (3.1) geparkt.
