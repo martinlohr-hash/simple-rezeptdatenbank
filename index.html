@@ -486,6 +486,19 @@ function defaultIngUnit(artE){
 // Einmalige Grenzwert-Migration: Geräte mit älterer v bekommen die aktuellen Defaults
 const migrateHaccpDevices = devs => devs.map(d => d.v>=3 ? d : {...d, v:3, ...(d.id==='tk' ? {} : {min:4, max:8})});
 const haccpDateStr = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+// Öffnungstage (0=So … 6=Sa) + Uhrzeit, ab der eine fehlende Messung erinnert wird. Synct über settings 'global'.
+const HACCP_SCHEDULE_DEFAULT = {days:[2,3,4,5,6], remindAt:'11:30'};
+const WEEKDAYS_SHORT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const haccpIsOpenDay = (ds, sch=HACCP_SCHEDULE_DEFAULT) => (sch.days||[]).includes(new Date(ds+'T12:00').getDay());
+const haccpReminderDue = (sch=HACCP_SCHEDULE_DEFAULT, now=new Date()) => {
+  const hm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  return haccpIsOpenDay(haccpDateStr(now), sch) && hm >= (sch.remindAt||'00:00');
+};
+// Eingabehilfe passend zum Gerät: TK unter dem Höchstwert, Kühlung in der Mitte des Soll-Bereichs
+const haccpPlaceholder = dev => {
+  const v = dev.max < 0 ? dev.max - 2 : (dev.min + dev.max) / 2;
+  return 'z. B. ' + v.toFixed(1).replace('.', ',');
+};
 const haccpEntryId = (datum, geraet) => `H-${datum}-${geraet}`;
 const haccpInRange = (dev, t) => t>=dev.min && t<=dev.max;
 const haccpFmtTemp = t => `${(t<0?'−':'')+Math.abs(t).toLocaleString('de-DE',{maximumFractionDigits:1})} °C`;
@@ -4663,7 +4676,7 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
 
 // ── HACCP TAB ─────────────────────────────────────────────────────────────────
 
-function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
+function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSchedule, log, setLog, upsert, isMobile=false}) {
   const today = haccpDateStr();
   const [inputs, setInputs]   = useState({});   // devId -> Eingabe-String (heute)
   const [notes, setNotes]     = useState({});   // devId -> Maßnahme-Text (heute)
@@ -4787,7 +4800,7 @@ function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
         {showInput&&(
           <div>
             <div style={{display:'flex',gap:8}}>
-              <input type="text" inputMode="decimal" placeholder="z. B. -19,5" value={raw}
+              <input type="text" inputMode="decimal" placeholder={haccpPlaceholder(dev)} value={raw}
                 onChange={ev=>setInputs(p=>({...p,[dev.id]:ev.target.value}))}
                 onKeyDown={ev=>ev.key==='Enter'&&doSave()}
                 style={{flex:1,minWidth:0,padding:'9px 10px',border:`1px solid ${out?'var(--d-fca5a5,#fca5a5)':'var(--d-e2e8f0,#e2e8f0)'}`,borderRadius:8,fontSize:16,fontWeight:600}}/>
@@ -4812,6 +4825,7 @@ function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
   const renderHistCell = (ds, dev) => {
     const e = entryFor(ds, dev.id);
     if (!e) {
+      if (!haccpIsOpenDay(ds, schedule)) return <td key={dev.id} style={{padding:'8px 10px',fontSize:12,color:'var(--t-94a3b8,#94a3b8)'}}>–</td>;
       if (ds===today) return <td key={dev.id} style={{padding:'8px 10px',fontSize:12,color:'var(--t-d97706,#d97706)',fontWeight:600}}>offen</td>;
       return (
         <td key={dev.id} style={{padding:'8px 10px'}}>
@@ -4895,8 +4909,9 @@ function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
           <tbody>
             {monthDays.map((ds,i)=>(
               <tr key={ds} style={{borderBottom:i<monthDays.length-1?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',background:ds===today?'#fffbeb40':'transparent'}}>
-                <td style={{padding:'8px 12px',fontSize:12,fontWeight:ds===today?700:500,color:'var(--t-374151,#374151)',whiteSpace:'nowrap'}}>
+                <td style={{padding:'8px 12px',fontSize:12,fontWeight:ds===today?700:500,color:haccpIsOpenDay(ds,schedule)?'var(--t-374151,#374151)':'var(--t-94a3b8,#94a3b8)',whiteSpace:'nowrap'}}>
                   {new Date(ds+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}
+                  {!haccpIsOpenDay(ds,schedule)&&<span style={{marginLeft:6,fontWeight:400}}>Ruhetag</span>}
                 </td>
                 {devices.map(dev=>renderHistCell(ds,dev))}
               </tr>
@@ -4927,6 +4942,21 @@ function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
             </div>
           ))}
           <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:10}}>Grenzwerte gelten für die Ampel und die Maßnahmen-Pflicht. Werden geräteübergreifend synchronisiert.</div>
+          {setSchedule&&(
+            <div style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',marginTop:14,paddingTop:12,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+              <span style={{fontSize:13,fontWeight:600,marginRight:4}}>Öffnungstage</span>
+              {[2,3,4,5,6,0,1].map(d=>{
+                const on=(schedule.days||[]).includes(d);
+                return <button key={d} type="button" aria-pressed={on}
+                  onClick={()=>setSchedule({...schedule,days:on?schedule.days.filter(x=>x!==d):[...(schedule.days||[]),d].sort()})}
+                  style={{minWidth:40,minHeight:36,borderRadius:7,border:'1px solid '+(on?'#e85d04':'var(--d-e2e8f0,#e2e8f0)'),background:on?'#e85d04':'transparent',color:on?'#fff':'var(--t-566373,#566373)',fontWeight:600,fontSize:12,cursor:'pointer'}}>{WEEKDAYS_SHORT[d]}</button>;
+              })}
+              <span style={{fontSize:13,fontWeight:600,margin:'0 4px 0 12px'}}>Erinnerung ab</span>
+              <input type="time" value={schedule.remindAt||'11:30'} onChange={e=>e.target.value&&setSchedule({...schedule,remindAt:e.target.value})}
+                style={{padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13}}/>
+              <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',width:'100%'}}>An Ruhetagen gibt es keine Erinnerung und keine Lücke in der Historie. Messen ist trotzdem jederzeit möglich.</div>
+            </div>
+          )}
         </div>
       </details>
 
@@ -4943,7 +4973,7 @@ function HaccpTab({devices, setDevices, log, setLog, upsert, isMobile=false}) {
                 <strong>{bfDev.name}</strong> am <strong>{new Date(backfill.datum+'T12:00').toLocaleDateString('de-DE')}</strong>
                 <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}> · Soll {bfDev.min} bis {bfDev.max} °C</span>
               </div>
-              <input type="text" inputMode="decimal" autoFocus placeholder="Temperatur, z. B. -19,5" value={backfill.val}
+              <input type="text" inputMode="decimal" autoFocus placeholder={'Temperatur, '+haccpPlaceholder(bfDev)} value={backfill.val}
                 onChange={e=>setBackfill(p=>({...p,val:e.target.value}))}
                 onKeyDown={e=>e.key==='Enter'&&bfSave()}
                 style={{width:'100%',padding:'10px 12px',border:`1px solid ${bfOut?'var(--d-fca5a5,#fca5a5)':'var(--d-e2e8f0,#e2e8f0)'}`,borderRadius:8,fontSize:16,fontWeight:600,marginBottom:10}}/>
@@ -5142,6 +5172,10 @@ function App() {
   const [evName,       setEvName]       = useLS('simple_event_name', '');
   const [eventChecked, setEventChecked] = useLS('simple_event_checked', []);
   const [haccpDevices, setHaccpDevices] = useLS('simple_haccp_devices', HACCP_SEED);
+  const [haccpSchedule, setHaccpSchedule] = useLS('simple_haccp_schedule', HACCP_SCHEDULE_DEFAULT);
+  // Minuten-Takt, damit die HACCP-Erinnerung um die eingestellte Uhrzeit ohne Neuladen erscheint
+  const [, setClockTick] = useState(0);
+  useEffect(()=>{ const t=setInterval(()=>setClockTick(x=>x+1), 60000); return ()=>clearInterval(t); },[]);
   const [haccpLog,     setHaccpLog]     = useLS('simple_haccp_log', []);
   HACCP_LOG_SETTER.current = setHaccpLog;
   // Grenzwert-Migration für bereits gespeicherte Geräte-Configs (localStorage)
@@ -5229,6 +5263,7 @@ function App() {
             if (d.targetWePct!=null)  setTargetWePct(d.targetWePct);
             if (d.targetDB!=null)     setTargetDB(d.targetDB);
             if (Array.isArray(d.haccpDevices)&&d.haccpDevices.length) setHaccpDevices(migrateHaccpDevices(d.haccpDevices));
+            if (d.haccpSchedule&&Array.isArray(d.haccpSchedule.days)) setHaccpSchedule(d.haccpSchedule);
           }
           // HACCP-Geräte nur lokal vorhanden → einmalig in die DB übernehmen, damit andere Geräte sie kennen
           if (!(Array.isArray(d?.haccpDevices)&&d.haccpDevices.length) && haccpDevices.length) {
@@ -5263,13 +5298,13 @@ function App() {
   // ── Globale Einstellungen geräteübergreifend speichern ──
   const syncSettings = useCallback(async (patch) => {
     if (!client) return;
-    const data = {deliveryRate, warnDays, alertDays, targetWePct, targetDB, haccpDevices, ...patch};
+    const data = {deliveryRate, warnDays, alertDays, targetWePct, targetDB, haccpDevices, haccpSchedule, ...patch};
     try {
       const {error} = await client.from('settings').upsert([{id:'global', data}]);
       if (error) throw error;
       setSyncStatus('ok');
     } catch(e) { setSyncStatus('error'); setSyncError(e.message); addToast('error', `Einstellung nicht synchronisiert: ${e.message}`); }
-  }, [client, deliveryRate, warnDays, alertDays, targetWePct, targetDB, haccpDevices, addToast]);
+  }, [client, deliveryRate, warnDays, alertDays, targetWePct, targetDB, haccpDevices, haccpSchedule, addToast]);
 
   // Setter, die lokal + (falls verbunden) nach Supabase schreiben
   const mkSyncSetter = (setter, key) => (val) => { setter(val); syncSettings({[key]: val}); };
@@ -5279,6 +5314,7 @@ function App() {
   const setTargetWePctSync  = mkSyncSetter(setTargetWePct,  'targetWePct');
   const setTargetDBSync     = mkSyncSetter(setTargetDB,     'targetDB');
   const setHaccpDevicesSync = mkSyncSetter(setHaccpDevices, 'haccpDevices');
+  const setHaccpScheduleSync = mkSyncSetter(setHaccpSchedule, 'haccpSchedule');
 
   // ── HACCP: beim Öffnen des Tabs (und Rückkehr aufs Handy) frisch laden ──
   const refreshHaccp = useCallback(async () => {
@@ -5371,7 +5407,8 @@ function App() {
   const warnCount  = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
   const staleCount = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
   const haccpToday = haccpDateStr();
-  const haccpOpenCount = haccpDevices.filter(d=>!haccpLog.some(e=>e.datum===haccpToday&&e.geraet===d.id)).length;
+  const haccpOpenCount = haccpReminderDue(haccpSchedule)
+    ? haccpDevices.filter(d=>!haccpLog.some(e=>e.datum===haccpToday&&e.geraet===d.id)).length : 0;
 
   if (loading && client) return (
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,background:'var(--b-f3f4f6,#f3f4f6)'}}>
@@ -5462,7 +5499,7 @@ function App() {
         {tab===7&&<VorlagenTab templates={templates} setTemplates={setTemplates} articles={articles}/>}
         {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} isMobile={isMobile} list={shopping} setList={setShoppingSync}/>}
         {tab===9&&<EventTab recipes={recipes} articles={articles} vps={vps} items={eventItems} setItems={setEventItemsSync} evName={evName} setEvName={setEvNameSync} checkedIds={eventChecked} setCheckedIds={setEventCheckedSync} setShopping={setShoppingSync}/>}
-        {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
+        {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} schedule={haccpSchedule} setSchedule={setHaccpScheduleSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
         {tab===11&&<BestandTab client={client} recipes={recipes} isMobile={isMobile} addToast={addToast}/>}
       </div>
       </div>
