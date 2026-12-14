@@ -2997,8 +2997,14 @@ function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], supplie
 
 // ── HEUTE: Aufgaben aus allen Modulen ───────────────────────────────────────
 // Liefert [{sev:'red'|'orange'|'gray', title, action, go}] – go wird in der App auf Navigation abgebildet.
-function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180}) {
+function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180, spotDue=[]}) {
   const t = [];
+  // Spotchecks werden nach Ladenschluss gezählt → ab 16 Uhr als wichtig markieren
+  const late = new Date().getHours() >= 16;
+  spotDue.forEach(sc=>{
+    const name = (bestandRows.find(r=>r.article_id===sc.article_id)||articles.find(a=>a.id===sc.article_id)||{}).name || sc.article_id;
+    t.push({sev:late?'orange':'gray', title:`Spotcheck ${name}: heute nach Ladenschluss zählen`, action:'Zählen', go:'spotcheck:'+sc.id});
+  });
   bestandRows.forEach(r=>{
     const soll = Number(r.soll_bestand);
     if (soll < -0.0001) t.push({sev:'red', title:`${r.name}: Bestand rechnerisch negativ (${fmtNum(soll,2)} ${r.zaehl_einheit||''})`, action:'Nachzählen', go:'bestand'});
@@ -4826,13 +4832,299 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
 }
 
 // ── BESTAND TAB (Pilot: Soll-Bestand aus Inventur + Eingang − Verkauf × Rezept) ──
+// ── SPOTCHECKS ────────────────────────────────────────────────────────────────
+// Gezielte tägliche Zählung einzelner Artikel über einen Zeitraum (Tabelle spotcheck).
+// Gezählt wird nach Ladenschluss; die Zählung ist eine normale Inventur-Buchung mit Datum = Folgetag
+// (wie „Nach Ladenschluss“ im Bestand) und spotcheck_id. Soll-Verbrauch kommt aus rezept_artikel_verbrauch.
+const addDays = (ds, n) => haccpDateStr(new Date(new Date(ds+'T12:00').getTime() + n*864e5));
+const scEnd = sc => addDays(sc.start, (sc.tage||1) - 1);
+const scState = (sc, today=haccpDateStr()) =>
+  sc.status==='abgebrochen' ? 'abgebrochen' : today < sc.start ? 'geplant' : today > scEnd(sc) ? 'beendet' : 'laeuft';
+const SC_STATE_LABEL = {geplant:'Geplant', laeuft:'Läuft', beendet:'Abgeschlossen', abgebrochen:'Abgebrochen'};
+// Heute fällige Spotchecks: läuft, Öffnungstag, heute Abend noch nicht gezählt
+const spotchecksDue = (spotchecks=[], counts=[], schedule=HACCP_SCHEDULE_DEFAULT, today=haccpDateStr()) =>
+  spotchecks.filter(sc => scState(sc, today)==='laeuft' && haccpIsOpenDay(today, schedule)
+    && !counts.some(m => m.spotcheck_id===sc.id && m.datum===addDays(today, 1)));
+// Handeintrag zählt nur ohne Lightspeed-Zahl für Tag + Rezept (gleiche Regel wie View verkauf_effektiv)
+const effectiveSales = rows => rows.filter(v => v.quelle!=='manuell'
+  || !rows.some(l => l.quelle==='lightspeed' && l.datum===v.datum && l.recipe_id===v.recipe_id));
+
+function SpotcheckForm({client, articles=[], recipes=[], onClose, onSaved, addToast}) {
+  const [artId, setArtId] = useState('');
+  const [start, setStart] = useState(haccpDateStr());
+  const [tage, setTage]   = useState('14');
+  const [tol, setTol]     = useState('10');
+  const [saving, setSaving] = useState(false);
+  const opts = articles.filter(a=>!a.archiv && getKat(a)!=='Nonfood').sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  const art = articles.find(a=>a.id===artId);
+  const usedIn = art ? recipes.filter(r=>!r.archiv).map(r=>{
+    const q = (r.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+(+z.menge||0)*toBaseMultiplier(z.einheit)/yieldFactor(z),0);
+    return q>0 ? {r, q} : null; }).filter(Boolean) : [];
+  const save = async () => {
+    const n = parseInt(tage,10), t = parseFloat(String(tol).replace(',','.'));
+    if (!art || !(n>=1 && n<=60) || !(t>=0)) return;
+    setSaving(true);
+    try {
+      const ex = await client.from('bestand_artikel').select('article_id,aktiv').eq('article_id', art.id).maybeSingle();
+      if (ex.error) throw ex.error;
+      if (!ex.data) {
+        const r = await client.from('bestand_artikel').insert({article_id:art.id, zaehl_einheit:unitLabel(art.e), mindestbestand:0, aktiv:true, notiz:'über Spotcheck angelegt'});
+        if (r.error) throw r.error;
+      } else if (!ex.data.aktiv) {
+        const r = await client.from('bestand_artikel').update({aktiv:true}).eq('article_id', art.id);
+        if (r.error) throw r.error;
+      }
+      const r = await client.from('spotcheck').insert({id:'SC'+uid(), article_id:art.id, start, tage:n, toleranz_pct:t});
+      if (r.error) throw r.error;
+      addToast && addToast('success', `Spotcheck ${art.name} angelegt`);
+      onSaved && onSaved();
+    } catch(e) { addToast ? addToast('error','Speichern fehlgeschlagen: '+(e.message||e)) : alert(e.message||e); }
+    setSaving(false);
+  };
+  const inp = {padding:'9px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:16,width:'100%',boxSizing:'border-box',background:'var(--b-fff,#fff)',color:'inherit'};
+  return (
+    <div className="card" style={{padding:16,marginBottom:16}}>
+      <div style={{fontWeight:700,fontSize:16}}>Spotcheck starten</div>
+      <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:12}}>Ein Artikel wird für einen Zeitraum an jedem Öffnungstag nach Ladenschluss gezählt. Die erste Zählung ist der Ausgangspunkt.</div>
+      <label style={{fontSize:13,fontWeight:600}}>Artikel</label>
+      <select value={artId} onChange={e=>setArtId(e.target.value)} style={{...inp,marginBottom:6}}>
+        <option value="">– auswählen –</option>
+        {opts.map(a=><option key={a.id} value={a.id}>{a.name}{a.lief?` · ${a.lief}`:''}</option>)}
+      </select>
+      {art && <div style={{fontSize:12,color:usedIn.length?'var(--t-5e6e7f,#5e6e7f)':'var(--t-b45309,#b45309)',marginBottom:10,lineHeight:1.5}}>
+        Gezählt in <b>{unitLabel(art.e)}</b>.{' '}
+        {usedIn.length ? <>Soll-Verbrauch laut Rezept: {usedIn.map(x=>`${x.r.name} ${fmtMenge(x.q, art.e)}`).join(' · ')}</>
+          : 'Steckt in keinem aktiven Rezept direkt – der Bericht zeigt dann nur den Ist-Verbrauch.'}
+      </div>}
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:14}}>
+        <div><label style={{fontSize:13,fontWeight:600}}>Start</label><input type="date" value={start} onChange={e=>setStart(e.target.value||haccpDateStr())} style={inp}/></div>
+        <div><label style={{fontSize:13,fontWeight:600}}>Dauer (Tage)</label><input inputMode="numeric" value={tage} onChange={e=>setTage(e.target.value)} style={inp}/></div>
+        <div><label style={{fontSize:13,fontWeight:600}}>Toleranz %</label><input inputMode="decimal" value={tol} onChange={e=>setTol(e.target.value)} style={inp}/></div>
+      </div>
+      <div style={{display:'flex',gap:8}}>
+        <button className="btn btn-primary" disabled={saving||!art} onClick={save}>{saving?'Speichere…':'Spotcheck starten'}</button>
+        <button className="btn btn-secondary" onClick={onClose}>Abbrechen</button>
+      </div>
+    </div>
+  );
+}
+
+// Blinde Zählung: Soll bleibt verborgen; weicht die Zählung über die Toleranz ab → einmal nachzählen lassen
+function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], isMobile=false, onClose, onSaved, addToast}) {
+  const today = haccpDateStr();
+  const [day, setDay]     = useState(today);
+  const [sales, setSales] = useState({});   // recipe_id -> Eingabe (manuell)
+  const [ls, setLs]       = useState({});   // recipe_id -> Lightspeed-Zahl (nur Anzeige)
+  const [qty, setQty]     = useState('');
+  const [first, setFirst] = useState(null); // 1. Zählung, falls nachgezählt werden soll
+  const [existing, setExisting] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const recIds = [...new Set(usage.filter(u=>+u.menge>0).map(u=>u.recipe_id))]
+    .filter(id=>{ const r=recipes.find(x=>x.id===id); return r && !r.archiv; });
+  const recName = id => (recipes.find(r=>r.id===id)||{}).name || id;
+  const num = s => { const n = parseFloat(String(s).replace(',','.')); return isFinite(n) ? n : null; };
+
+  useEffect(()=>{
+    let off = false;
+    (async()=>{
+      const [v, m] = await Promise.all([
+        recIds.length ? client.from('verkauf').select('*').eq('datum', day).in('recipe_id', recIds) : Promise.resolve({data:[]}),
+        client.from('bestand_bewegung').select('id,menge').eq('spotcheck_id', sc.id).eq('datum', addDays(day,1)).eq('typ','inventur'),
+      ]);
+      if (off) return;
+      const l = {}, s = {};
+      (v.data||[]).forEach(x=>{ if (x.quelle==='lightspeed') l[x.recipe_id]=x.anzahl; else if (x.quelle==='manuell') s[x.recipe_id]=String(x.anzahl); });
+      setLs(l); setSales(s); setExisting((m.data||[])[0]||null); setFirst(null);
+    })();
+    return ()=>{ off = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[day, sc.id]);
+
+  const save = async () => {
+    const n = num(qty); if (n==null || n<0) return;
+    setSaving(true);
+    try {
+      const manual = recIds.filter(id=>ls[id]==null && num(sales[id])!=null)
+        .map(id=>({datum:day, recipe_id:id, anzahl:Math.max(0,Math.round(num(sales[id]))), quelle:'manuell'}));
+      if (manual.length) { const r = await client.from('verkauf').upsert(manual); if (r.error) throw r.error; }
+      // Plausibilität nur für heute, beim ersten Versuch und wenn es schon einen Ausgangspunkt gibt
+      if (day===today && first===null && !existing) {
+        const {data:row} = await client.from('bestand_aktuell').select('inventur_datum,soll_bestand,verbrauch').eq('article_id', sc.article_id).maybeSingle();
+        if (row && row.inventur_datum) {
+          const exp = Number(row.soll_bestand), base = Number(row.verbrauch)>0 ? Number(row.verbrauch) : Math.abs(exp);
+          const thr = Math.max(base*(+sc.toleranz_pct||0)/100, 0.0005);
+          if (Math.abs(n-exp) > thr) { setFirst(n); setQty(''); setSaving(false); return; }
+        }
+      }
+      if (existing) { const d = await client.from('bestand_bewegung').delete().eq('id', existing.id); if (d.error) throw d.error; }
+      const notiz = first!=null ? `nachgezählt (1. Zählung ${fmtNum(first)})` : existing ? `korrigiert (vorher ${fmtNum(existing.menge)})` : null;
+      const r = await client.from('bestand_bewegung').insert({datum:addDays(day,1), article_id:sc.article_id, typ:'inventur', menge:n, quelle:'spotcheck', spotcheck_id:sc.id, notiz});
+      if (r.error) throw r.error;
+      addToast && addToast('success', 'Zählung gespeichert');
+      onSaved && onSaved();
+    } catch(e) { addToast ? addToast('error','Speichern fehlgeschlagen: '+(e.message||e)) : alert(e.message||e); }
+    setSaving(false);
+  };
+
+  const inp = {padding:'10px 12px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:16,textAlign:'right',background:'var(--b-fff,#fff)',color:'inherit'};
+  return (
+    <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.5)',zIndex:1000,display:'flex',alignItems:isMobile?'flex-end':'center',justifyContent:'center'}}>
+      <div className="card" onClick={e=>e.stopPropagation()} style={{width:isMobile?'100%':460,maxWidth:'100%',maxHeight:'92vh',overflowY:'auto',padding:20,borderRadius:isMobile?'16px 16px 0 0':12,paddingBottom:isMobile?'calc(20px + env(safe-area-inset-bottom))':20}}>
+        <div style={{fontWeight:700,fontSize:17}}>Spotcheck · {name}</div>
+        <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:14}}>Nach Ladenschluss zählen. Der Sollwert bleibt bis zur Auswertung verborgen.</div>
+        <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
+          <label style={{fontSize:13}}>Zähltag</label>
+          <input type="date" value={day} max={today} min={sc.start} onChange={e=>setDay(e.target.value||today)} style={{...inp,textAlign:'left',padding:'7px 10px'}}/>
+          {day!==today && <span style={{fontSize:12,color:'var(--t-b45309,#b45309)'}}>wird als nachgetragen gespeichert</span>}
+        </div>
+        {recIds.length>0 && <>
+          <div style={{fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',marginBottom:4}}>Verkauft am Zähltag</div>
+          {recIds.map(id=>(
+            <div key={id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'6px 0',borderBottom:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
+              <span style={{fontSize:14}}>{recName(id)}</span>
+              {ls[id]!=null
+                ? <span style={{fontSize:14}}><b>{ls[id]}</b> <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>aus Lightspeed</span></span>
+                : <span><input inputMode="numeric" value={sales[id]||''} placeholder="Stk" onChange={e=>setSales(s=>({...s,[id]:e.target.value}))} style={{...inp,width:80}}/></span>}
+            </div>
+          ))}
+          <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',margin:'4px 0 14px'}}>Kommt später eine Zahl aus Lightspeed, ersetzt sie den Handeintrag.</div>
+        </>}
+        <div style={{fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',marginBottom:6}}>{first!=null?'Bitte noch einmal zählen':'Gezählter Bestand'}</div>
+        {first!=null && <div style={{fontSize:13,background:'var(--b-fff7ed,#fff7ed)',border:'1px solid var(--d-fed7aa,#fed7aa)',borderRadius:8,padding:'8px 10px',marginBottom:10,lineHeight:1.5}}>
+          Die Zählung ({fmtNum(first)} {unit}) weicht mehr als {fmtNum(sc.toleranz_pct)} % vom erwarteten Verbrauch ab. Bitte noch einmal in Ruhe nachzählen – auch angebrochene Packungen und andere Lagerorte. Die zweite Zählung wird gespeichert.
+        </div>}
+        {existing && <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:8}}>Für diesen Tag ist schon {fmtNum(existing.menge)} {unit} gespeichert – Speichern ersetzt den Wert.</div>}
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
+          <input autoFocus inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save();}}
+            placeholder="Menge" style={{...inp,flex:1,fontSize:24,padding:'12px 14px'}}/>
+          <span style={{fontSize:14,color:'var(--t-5e6e7f,#5e6e7f)'}}>{unit}</span>
+        </div>
+        <button className="btn btn-secondary btn-sm" style={{marginBottom:14}} onClick={()=>setQty('0')}>Nichts mehr da (0)</button>
+        <div style={{display:'flex',gap:8}}>
+          <button className="btn btn-primary" style={{flex:1,padding:12}} disabled={saving||num(qty)==null||num(qty)<0} onClick={save}>{saving?'Speichere…':first!=null?'Zweite Zählung speichern':'Speichern'}</button>
+          <button className="btn btn-secondary" style={{padding:'12px 16px'}} onClick={onClose}>Abbrechen</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Abschlussbericht: Ist- gegen Soll-Verbrauch zwischen je zwei Zählungen, Abweichung in Menge und €
+function SpotcheckReport({client, sc, name, unit, art, usage=[], recipes=[], schedule, onClose}) {
+  const [data, setData] = useState(null);
+  const [err, setErr]   = useState('');
+  const end = scEnd(sc), last = addDays(end, 1);
+  const recIds = [...new Set(usage.map(u=>u.recipe_id))];
+  useEffect(()=>{
+    (async()=>{
+      try {
+        const [m, v] = await Promise.all([
+          client.from('bestand_bewegung').select('*').eq('article_id', sc.article_id).gte('datum', sc.start).lte('datum', last).order('datum').order('created_at'),
+          recIds.length ? client.from('verkauf').select('*').in('recipe_id', recIds).gte('datum', sc.start).lte('datum', last) : Promise.resolve({data:[]}),
+        ]);
+        if (m.error || v.error) throw (m.error||v.error);
+        setData({moves:m.data||[], sales:effectiveSales(v.data||[])});
+      } catch(e) { setErr(e.message||String(e)); }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[sc.id]);
+
+  const perRec = {}; usage.forEach(u=>{ perRec[u.recipe_id] = (perRec[u.recipe_id]||0) + (+u.menge||0); });
+  const ppu = art && unitLabel(art.e)===unit ? pricePerUnit(art) : null;   // € je Zähleinheit, nur wenn Einheit passt
+  const fmtQ = q => fmtNum(q, 3)+' '+unit;
+  const fmtE = e => e==null ? '' : (e<0?'−':'')+Math.abs(e).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+  const fmtD = d => d.split('-').reverse().slice(0,2).join('.')+'.';
+
+  let body = <div style={{padding:12}}>Lade Bericht…</div>;
+  if (err) body = <div style={{padding:12,color:'var(--t-dc2626,#dc2626)'}}>Fehler: {err}</div>;
+  else if (data) {
+    // je Stichtag die zuletzt erfasste Zählung
+    const byDay = {}; data.moves.filter(x=>x.typ==='inventur').forEach(x=>{ byDay[x.datum]=x; });
+    const counts = Object.values(byDay).sort((a,b)=>a.datum<b.datum?-1:1);
+    const rows = [];
+    for (let i=1; i<counts.length; i++) {
+      const a = counts[i-1], b = counts[i];
+      const inR = d => d>=a.datum && d<b.datum;
+      const eingang = data.moves.filter(x=>x.typ==='eingang'&&inR(x.datum)).reduce((s,x)=>s+(+x.menge||0),0);
+      const bruch   = data.moves.filter(x=>x.typ==='ausschuss'&&inR(x.datum)).reduce((s,x)=>s+(+x.menge||0),0);
+      const sold    = data.sales.filter(v=>inR(v.datum)&&perRec[v.recipe_id]!=null);
+      const stk     = sold.reduce((s,v)=>s+(+v.anzahl||0),0);
+      const soll    = sold.reduce((s,v)=>s+(+v.anzahl||0)*perRec[v.recipe_id],0);
+      const ist     = (+a.menge||0) + eingang - bruch - (+b.menge||0);
+      const diff    = ist - soll;
+      const pct     = soll>0 ? diff/soll*100 : null;
+      const days=[]; for(let d=a.datum; d<b.datum; d=addDays(d,1)) days.push(d);
+      rows.push({from:a.datum, to:addDays(b.datum,-1), open:days.filter(d=>haccpIsOpenDay(d, schedule)).length, stk, soll, ist, bruch, eingang, diff, pct,
+        out: pct!=null && Math.abs(pct) > (+sc.toleranz_pct||0), nach:(b.notiz||'').startsWith('nachgezählt')});
+    }
+    const tot = rows.reduce((s,r)=>({stk:s.stk+r.stk, soll:s.soll+r.soll, ist:s.ist+r.ist, bruch:s.bruch+r.bruch, diff:s.diff+r.diff, open:s.open+r.open}),{stk:0,soll:0,ist:0,bruch:0,diff:0,open:0});
+    const totPct = tot.soll>0 ? tot.diff/tot.soll*100 : null;
+    const openDays = []; for (let d=sc.start; d<=end && d<=haccpDateStr(); d=addDays(d,1)) if (haccpIsOpenDay(d, schedule)) openDays.push(d);
+    const counted = new Set(counts.map(c=>addDays(c.datum,-1)));
+    const missing = openDays.filter(d=>!counted.has(d) && d<haccpDateStr());
+    const tolOk = totPct!=null && Math.abs(totPct) <= (+sc.toleranz_pct||0);
+    const verdict = rows.length===0 ? {c:'gray', t:'Noch keine Auswertung – dafür braucht es mindestens zwei Zählungen.'}
+      : totPct==null ? {c:'gray', t:`Ist-Verbrauch ${fmtQ(tot.ist)} in ${rows.length} Zeiträumen. Ohne Verkaufszahlen kein Vergleich mit dem Rezept.`}
+      : tolOk ? {c:'green', t:`Verbrauch passt zur Kalkulation (${totPct>=0?'+':''}${fmtNum(totPct,1)} %, Toleranz ${fmtNum(sc.toleranz_pct)} %).`}
+      : tot.diff>0 ? {c:'red', t:`Mehrverbrauch ${fmtQ(tot.diff)} (+${fmtNum(totPct,1)} %${ppu!=null?`, ${fmtE(tot.diff*ppu)}`:''}) gegenüber der Kalkulation. Mögliche Ursachen: Portionierung, Schnittverlust, nicht gebuchter Bruch, Rezeptur nicht aktuell.`}
+      : {c:'orange', t:`Minderverbrauch ${fmtQ(-tot.diff)} (${fmtNum(totPct,1)} %). Mögliche Ursachen: Verkäufe nicht vollständig erfasst, Wareneingang nicht gebucht, Portionen kleiner als im Rezept.`};
+    const vc = {green:'var(--t-166534,#166534)', red:'var(--t-991b1b,#991b1b)', orange:'var(--t-9a3412,#9a3412)', gray:'var(--t-374151,#374151)'}[verdict.c];
+    const vb = {green:'var(--b-f0fdf4,#f0fdf4)', red:'var(--b-fef2f2,#fef2f2)', orange:'var(--b-fff7ed,#fff7ed)', gray:'var(--b-f8fafc,#f8fafc)'}[verdict.c];
+    const th = {textAlign:'right',padding:'6px 8px',fontSize:11,textTransform:'uppercase',letterSpacing:'.3px',color:'var(--t-566373,#566373)',whiteSpace:'nowrap'};
+    const td = {textAlign:'right',padding:'6px 8px',fontSize:13,whiteSpace:'nowrap'};
+    body = <>
+      <div style={{background:vb,color:vc,borderRadius:8,padding:'10px 12px',fontSize:14,lineHeight:1.5,marginBottom:12}}>{verdict.t}</div>
+      {rows.length>0 && <div style={{overflowX:'auto',marginBottom:10}}>
+        <table style={{width:'100%',borderCollapse:'collapse'}}>
+          <thead><tr><th style={{...th,textAlign:'left'}}>Zeitraum</th><th style={th}>Verkauft</th><th style={th}>Soll</th><th style={th}>Ist</th><th style={th}>Differenz</th>{ppu!=null&&<th style={th}>€</th>}</tr></thead>
+          <tbody>
+            {rows.map((r,i)=>(
+              <tr key={i} style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
+                <td style={{...td,textAlign:'left'}}>{r.from===r.to?fmtD(r.to):`${fmtD(r.from)}–${fmtD(r.to)}`}{r.nach&&<span className="badge badge-orange" style={{marginLeft:6}} title="Zweite Zählung nach Abweichung">nachgezählt</span>}</td>
+                <td style={td}>{r.stk} Stk</td>
+                <td style={td}>{r.soll>0?fmtQ(r.soll):'–'}</td>
+                <td style={td}>{fmtQ(r.ist)}{r.bruch>0&&<div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>+ Bruch {fmtNum(r.bruch,3)}</div>}</td>
+                <td style={{...td,fontWeight:600,color:r.pct==null?'inherit':r.out?(r.diff>0?'var(--t-dc2626,#dc2626)':'var(--t-d97706,#d97706)'):'var(--t-16a34a,#16a34a)'}}>
+                  {r.pct==null?'–':`${r.diff>=0?'+':''}${fmtNum(r.diff,3)} (${r.pct>=0?'+':''}${fmtNum(r.pct,0)} %)`}</td>
+                {ppu!=null&&<td style={td}>{r.pct==null?'':fmtE(r.diff*ppu)}</td>}
+              </tr>
+            ))}
+            <tr style={{borderTop:'2px solid var(--d-e2e8f0,#e2e8f0)',fontWeight:700}}>
+              <td style={{...td,textAlign:'left'}}>Gesamt</td><td style={td}>{tot.stk} Stk</td><td style={td}>{tot.soll>0?fmtQ(tot.soll):'–'}</td><td style={td}>{fmtQ(tot.ist)}</td>
+              <td style={td}>{totPct==null?'–':`${tot.diff>=0?'+':''}${fmtNum(tot.diff,3)} (${totPct>=0?'+':''}${fmtNum(totPct,1)} %)`}</td>
+              {ppu!=null&&<td style={td}>{totPct==null?'':fmtE(tot.diff*ppu)}</td>}
+            </tr>
+          </tbody>
+        </table>
+      </div>}
+      <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',lineHeight:1.6}}>
+        {counts.length} Zählungen · Ø Ist-Verbrauch {tot.open?fmtQ(tot.ist/tot.open):'–'} pro Öffnungstag
+        {missing.length>0 && <div style={{color:'var(--t-b45309,#b45309)'}}>Nicht gezählt: {missing.map(fmtD).join(', ')} – der Zeitraum bis zur nächsten Zählung wird zusammengefasst.</div>}
+        <div>Ist = Zählung vorher + Wareneingang − Bruch − Zählung nachher. Soll = Verkäufe × Rezeptmenge. Eine Abweichung ist ein Hinweis, kein Beleg.</div>
+      </div>
+    </>;
+  }
+  return (
+    <div className="card" style={{padding:16,marginBottom:16}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,marginBottom:4}}>
+        <div style={{fontWeight:700,fontSize:16}}>Spotcheck · {name}</div>
+        <button className="btn btn-secondary btn-sm" onClick={onClose}>Schließen</button>
+      </div>
+      <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:12}}>
+        {fmtD(sc.start)}–{fmtD(end)} · {SC_STATE_LABEL[scState(sc)]} · Toleranz {fmtNum(sc.toleranz_pct)} %
+      </div>
+      {body}
+    </div>
+  );
+}
+
 const BESTAND_MODES = {
   inventur:  {label:'Inventur', hint:'Gezählten Bestand eintragen (morgens vor Lieferung und Service).'},
   eingang:   {label:'Wareneingang', hint:'Gelieferte Menge eintragen.'},
   ausschuss: {label:'Bruch', hint:'Bruch, Verderb, Fehlproduktion, Personalessen.'},
   verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Uber).'},
 };
-function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, shopping=[], setShopping}) {
+function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, shopping=[], setShopping, schedule=HACCP_SCHEDULE_DEFAULT, pendingSpotcheck=null, onPendingSpotcheckClear, onChanged}) {
   const [rows, setRows]   = useState([]);
   const [recIds, setRecIds] = useState([]);
   const [verk, setVerk]   = useState([]);
@@ -4847,24 +5139,43 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
   const [selKind, setSelKind] = useState('inventur');
   const [selQty, setSelQty] = useState('');
   const [selTiming, setSelTiming] = useState('vor');
+  const [usage, setUsage]   = useState([]);     // rezept_artikel_verbrauch: Soll-Menge je Rezept + Artikel
+  const [spots, setSpots]   = useState([]);     // Spotchecks
+  const [scMoves, setScMoves] = useState([]);   // Spotcheck-Zählungen (datum, spotcheck_id)
+  const [scForm, setScForm] = useState(false);
+  const [scCount, setScCount] = useState(null);
+  const [scReport, setScReport] = useState(null);
+  const [showOldSc, setShowOldSc] = useState(false);
 
   const load = useCallback(async()=>{
     if(!client){ setLoading(false); return; }
     setLoading(true); setErr('');
     try {
-      const [b,r,v,m] = await Promise.all([
+      const [b,r,v,m,sp,sm] = await Promise.all([
         client.from('bestand_aktuell').select('*').order('name'),
-        client.from('rezept_verbrauch').select('recipe_id'),
+        client.from('rezept_artikel_verbrauch').select('*'),
         client.from('verkauf').select('*').order('datum',{ascending:false}).limit(14),
         client.from('bestand_bewegung').select('*').order('created_at',{ascending:false}).limit(20),
+        client.from('spotcheck').select('*').order('start',{ascending:false}),
+        client.from('bestand_bewegung').select('datum,spotcheck_id').not('spotcheck_id','is',null),
       ]);
-      const e = b.error||r.error||v.error||m.error; if(e) throw e;
-      setRows(b.data||[]); setRecIds([...new Set((r.data||[]).map(x=>x.recipe_id))]);
-      setVerk(v.data||[]); setMoves(m.data||[]);
+      const e = b.error||r.error||v.error||m.error||sp.error||sm.error; if(e) throw e;
+      setRows(b.data||[]); setUsage(r.data||[]);
+      setRecIds([...new Set((r.data||[]).filter(x=>{const rec=recipes.find(y=>y.id===x.recipe_id); return !rec||!rec.archiv;}).map(x=>x.recipe_id))]);
+      setVerk(v.data||[]); setMoves(m.data||[]); setSpots(sp.data||[]); setScMoves(sm.data||[]);
     } catch(e){ setErr(e.message||String(e)); }
     setLoading(false);
   },[client]);
   useEffect(()=>{ load(); },[load]);
+  // Sprung aus „Heute“: Zählmaske des Spotchecks direkt öffnen
+  useEffect(()=>{
+    if (!pendingSpotcheck || loading) return;
+    const sc = spots.find(x=>x.id===pendingSpotcheck);
+    if (sc) setScCount(sc);
+    onPendingSpotcheckClear && onPendingSpotcheckClear();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[pendingSpotcheck, loading, spots]);
+  const reload = () => { load(); onChanged && onChanged(); };
 
   if(!client) return <div className="tab-content"><div className="card" style={{padding:20}}>Der Bestand braucht die Supabase-Verbindung (Einstellungen → Erweitert).</div></div>;
 
@@ -4877,6 +5188,20 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
   const warn = rows.filter(r=>r.status==='LEER'||r.status==='NACHBESTELLEN');
   // Negativer Soll-Bestand ist physikalisch unmöglich → Zählung oder Buchung stimmt nicht
   const isNeg = r => Number(r.soll_bestand) < -0.0001;
+  const today = haccpDateStr();
+  const blindIds = new Set(spots.filter(sc=>scState(sc,today)==='laeuft').map(sc=>sc.article_id));
+  const scName = sc => (rows.find(r=>r.article_id===sc.article_id)||{}).name || (articles.find(a=>a.id===sc.article_id)||{}).name || sc.article_id;
+  const scUnit = sc => (rows.find(r=>r.article_id===sc.article_id)||{}).zaehl_einheit || unitLabel((articles.find(a=>a.id===sc.article_id)||{}).e);
+  const scUsage = sc => usage.filter(u=>u.article_id===sc.article_id);
+  const scDue = new Set(spotchecksDue(spots, scMoves, schedule, today).map(sc=>sc.id));
+  const scCountsOf = sc => new Set(scMoves.filter(m=>m.spotcheck_id===sc.id).map(m=>m.datum)).size;
+  const cancelSc = async sc => {
+    if (!window.confirm(`Spotcheck ${scName(sc)} abbrechen? Die bisherigen Zählungen bleiben erhalten.`)) return;
+    const {error} = await client.from('spotcheck').update({status:'abgebrochen'}).eq('id', sc.id);
+    if (error) addToast && addToast('error', error.message); else reload();
+  };
+  const activeSc = spots.filter(sc=>['laeuft','geplant'].includes(scState(sc,today)));
+  const oldSc = spots.filter(sc=>!['laeuft','geplant'].includes(scState(sc,today)));
   const artOf = id => articles.find(a=>a.id===id);
   const onList = id => shopping.some(x=>x.artId===id&&!x.checked);
   const addToShopping = r => {
@@ -4935,11 +5260,55 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
           {warn.map(w=><div key={w.article_id} style={{fontSize:14}}>{isNeg(w)?'Nachzählen':w.status==='LEER'?'Leer':'Bald leer'}: <b>{w.name}</b> ({isNeg(w)?`rechnerisch ${fmt(w.soll_bestand)} – Bestand kann nicht negativ sein`:`Soll ${fmt(w.soll_bestand)}`} {w.zaehl_einheit})</div>)}
         </div>
       )}
+      {!loading && (
+        <div className="card" style={{padding:16,marginBottom:12}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:activeSc.length||oldSc.length?10:0}}>
+            <div><div style={{fontWeight:700}}>🔎 Spotchecks</div>
+              {!activeSc.length && <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Einen Artikel ein paar Tage lang täglich zählen und mit dem Rezept vergleichen.</div>}</div>
+            {!scForm && <button className="btn btn-secondary btn-sm" onClick={()=>{setScForm(true);setScReport(null);}}>+ Spotcheck</button>}
+          </div>
+          {activeSc.map(sc=>{
+            const st = scState(sc,today), n = scCountsOf(sc);
+            return (
+              <div key={sc.id} style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding:'8px 0',borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
+                <div style={{flex:1,minWidth:180}}>
+                  <div style={{fontSize:14,fontWeight:600}}>{scName(sc)}</div>
+                  <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>
+                    {st==='geplant' ? `startet am ${sc.start.split('-').reverse().join('.')}` : `Tag ${Math.floor((new Date(today)-new Date(sc.start))/864e5)+1} von ${sc.tage}`}
+                    {' · '}{n} {n===1?'Zählung':'Zählungen'} · Toleranz {fmtNum(sc.toleranz_pct)} %
+                    {st==='laeuft' && (scDue.has(sc.id) ? <b style={{color:'var(--t-b45309,#b45309)'}}> · heute noch zählen</b> : haccpIsOpenDay(today, schedule) ? <span style={{color:'var(--t-166534,#166534)'}}> · heute gezählt ✓</span> : ' · heute Ruhetag')}
+                  </div>
+                </div>
+                {st==='laeuft' && <button className={scDue.has(sc.id)?'btn btn-primary btn-sm':'btn btn-secondary btn-sm'} onClick={()=>setScCount(sc)}>Zählen</button>}
+                {n>1 && <button className="btn btn-secondary btn-sm" onClick={()=>{setScReport(sc);setScForm(false);}}>Zwischenstand</button>}
+                <button className="btn btn-ghost btn-sm" onClick={()=>cancelSc(sc)} aria-label={`Spotcheck ${scName(sc)} abbrechen`} title="Abbrechen">✕</button>
+              </div>
+            );
+          })}
+          {oldSc.length>0 && <div style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',paddingTop:8}}>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setShowOldSc(v=>!v)}>{showOldSc?'▾':'▸'} Abgeschlossen ({oldSc.length})</button>
+            {showOldSc && oldSc.map(sc=>(
+              <div key={sc.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,padding:'6px 0',fontSize:13}}>
+                <span>{scName(sc)} · {sc.start.split('-').reverse().join('.')} · {sc.tage} Tage{sc.status==='abgebrochen'?' · abgebrochen':''}</span>
+                <button className="btn btn-secondary btn-sm" onClick={()=>{setScReport(sc);setScForm(false);}}>Bericht</button>
+              </div>
+            ))}
+          </div>}
+        </div>
+      )}
+      {scForm && <SpotcheckForm client={client} articles={articles} recipes={recipes} addToast={addToast} onClose={()=>setScForm(false)} onSaved={()=>{setScForm(false);reload();}}/>}
+      {scReport && <SpotcheckReport key={scReport.id} client={client} sc={scReport} name={scName(scReport)} unit={scUnit(scReport)} art={articles.find(a=>a.id===scReport.article_id)}
+        usage={scUsage(scReport)} recipes={recipes} schedule={schedule} onClose={()=>setScReport(null)}/>}
+      {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes}
+        isMobile={isMobile} addToast={addToast} onClose={()=>setScCount(null)} onSaved={()=>{setScCount(null);reload();}}/>}
       {loading ? <div className="card" style={{padding:20}}>Lade Bestand…</div> : (
         <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
           {rows.map(r=>(
             <div key={r.article_id} className="card" role="button" tabIndex={0} onClick={()=>openSel(r)} onKeyDown={e=>{if(e.key==='Enter')openSel(r);}} style={{padding:16,borderTop:`4px solid ${col(r.status)}`,cursor:'pointer'}}>
               <div style={{fontSize:14,fontWeight:600,marginBottom:6}}>{r.name}{artOf(r.article_id)?.lief&&<span style={{fontWeight:400,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}> · {artOf(r.article_id).lief}</span>}</div>
+              {blindIds.has(r.article_id) ? (
+                <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',margin:'6px 0'}}>🔎 Spotcheck läuft – Sollbestand bis zum Ende verborgen.</div>
+              ) : (<>
               <div style={{display:'flex',alignItems:'baseline',gap:8}}>
                 <span style={{fontSize:30,fontWeight:700,color:col(r.status)}}>{fmt(r.soll_bestand)}</span>
                 <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>{r.zaehl_einheit}</span>
@@ -4952,6 +5321,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
                 + Eingang {fmt(r.eingaenge)} − Verkauf {fmt(r.verbrauch)} − Bruch {fmt(r.ausschuss)}<br/>
                 Mindestbestand {fmt(r.mindestbestand)}
               </div>
+              </>)}
               <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:8}}>
                 <span style={{fontSize:12,fontWeight:600,color:'var(--t-166534,#166534)'}}>{isNeg(r)?'Antippen für Inventur →':'Antippen zum Korrigieren →'}</span>
                 {setShopping&&(r.status==='LEER'||r.status==='NACHBESTELLEN')&&!isNeg(r)&&(
@@ -4991,14 +5361,14 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
       )}
       {sel && (()=>{
         const n = num(selQty);
-        const diff = selKind==='inventur' && n!=null ? n - Number(sel.soll_bestand||0) : null;
+        const diff = selKind==='inventur' && n!=null && !blindIds.has(sel.article_id) ? n - Number(sel.soll_bestand||0) : null;
         const seg = (k,l,cur,set)=>(
           <button key={k} className={cur===k?'btn btn-primary':'btn btn-secondary'} style={{flex:1,padding:'10px 6px'}} onClick={()=>set(k)}>{l}</button>);
         return (
           <div onClick={()=>setSel(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.5)',zIndex:1000,display:'flex',alignItems:isMobile?'flex-end':'center',justifyContent:'center'}}>
             <div className="card" onClick={e=>e.stopPropagation()} style={{width:isMobile?'100%':440,maxWidth:'100%',padding:20,borderRadius:isMobile?'16px 16px 0 0':12,paddingBottom:isMobile?'calc(20px + env(safe-area-inset-bottom,0px))':20}}>
               <div style={{fontWeight:700,fontSize:17}}>{sel.name}</div>
-              <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:14}}>Laut System: <b>{fmt(sel.soll_bestand)}</b> {sel.zaehl_einheit}</div>
+              <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:14}}>{blindIds.has(sel.article_id)?'Spotcheck läuft – bitte über „Zählen“ im Spotcheck erfassen.':<>Laut System: <b>{fmt(sel.soll_bestand)}</b> {sel.zaehl_einheit}</>}</div>
               <div style={{display:'flex',gap:6,marginBottom:14}}>
                 {seg('eingang','+ Wareneingang',selKind,setSelKind)}{seg('ausschuss','− Bruch',selKind,setSelKind)}{seg('inventur','Inventur',selKind,setSelKind)}
               </div>
@@ -5716,10 +6086,19 @@ function App() {
 
   // ── Bestand fürs Dashboard „Heute“ (beim Öffnen + Rückkehr in die App) ──
   const [bestandRows, setBestandRows] = useState([]);
+  const [spotchecks, setSpotchecks] = useState([]);
+  const [spotCounts, setSpotCounts] = useState([]);
+  const [pendingSpotcheck, setPendingSpotcheck] = useState(null);
   const refreshBestand = useCallback(async () => {
     if (!client) return;
-    const {data, error} = await client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status');
-    if (!error) setBestandRows(data||[]);
+    const [b, sp, sm] = await Promise.all([
+      client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status'),
+      client.from('spotcheck').select('*').eq('status','aktiv'),
+      client.from('bestand_bewegung').select('datum,spotcheck_id').not('spotcheck_id','is',null).gte('datum', haccpDateStr()),
+    ]);
+    if (!b.error) setBestandRows(b.data||[]);
+    if (!sp.error) setSpotchecks(sp.data||[]);   // Tabelle darf fehlen → einfach keine Spotchecks
+    if (!sm.error) setSpotCounts(sm.data||[]);
   }, [client]);
   useEffect(()=>{
     if (tab!==0) return;
@@ -5875,7 +6254,7 @@ function App() {
         )}
         {tab===0&&<DashboardTab recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
-          todayTasks={buildTodayTasks({bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays})}
+          todayTasks={buildTodayTasks({bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule)})}
           onTask={go=>{
             if (go==='bestand') setTab(11);
             else if (go==='haccp') setTab(10);
@@ -5885,6 +6264,7 @@ function App() {
             else if (go==='db-low') { setPendingRecipeFilter('lowdb'); setTab(3); }
             else if (go==='artikel-alt') { setPendingStatusFilter('stale'); setTab(1); }
             else if (go==='rezepte') setTab(3);
+            else if (go.startsWith('spotcheck:')) { setPendingSpotcheck(go.slice(10)); setTab(11); }
             else if (go==='daten') document.getElementById('datenpruefung')?.scrollIntoView({behavior:'smooth',block:'start'});
           }}
           onNewArticle={()=>{setPendingModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false});setTab(1);}}
@@ -5932,7 +6312,8 @@ function App() {
         {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} isMobile={isMobile} list={shopping} setList={setShoppingSync}/>}
         {tab===9&&<EventTab recipes={recipes} articles={articles} vps={vps} items={eventItems} setItems={setEventItemsSync} evName={evName} setEvName={setEvNameSync} checkedIds={eventChecked} setCheckedIds={setEventCheckedSync} setShopping={setShoppingSync}/>}
         {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} schedule={haccpSchedule} setSchedule={setHaccpScheduleSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
-        {tab===11&&<BestandTab client={client} recipes={recipes} articles={articles} isMobile={isMobile} addToast={addToast} shopping={shopping} setShopping={setShoppingSync}/>}
+        {tab===11&&<BestandTab client={client} recipes={recipes} articles={articles} isMobile={isMobile} addToast={addToast} shopping={shopping} setShopping={setShoppingSync}
+          schedule={haccpSchedule} pendingSpotcheck={pendingSpotcheck} onPendingSpotcheckClear={()=>setPendingSpotcheck(null)} onChanged={refreshBestand}/>}
       </div>
       </div>
       {isMobile&&<MobileNav tab={tab} setTab={setTab}/>}

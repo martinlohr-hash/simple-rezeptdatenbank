@@ -130,3 +130,48 @@ CREATE TABLE IF NOT EXISTS haccp_log (
 ALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);
 GRANT ALL ON haccp_log TO anon;
+
+-- ── Bestandskontrolle: Spotchecks (14.12.2026) ──────────────────────────────
+-- Setzt die Pilot-Tabellen bestand_artikel, bestand_bewegung, verkauf, rezept_verbrauch und die Funktion kos_mult voraus.
+CREATE TABLE IF NOT EXISTS spotcheck (
+  id           TEXT PRIMARY KEY,
+  article_id   TEXT NOT NULL REFERENCES articles(id),
+  start        DATE NOT NULL,
+  tage         INTEGER NOT NULL CHECK (tage BETWEEN 1 AND 60),
+  toleranz_pct NUMERIC NOT NULL DEFAULT 10 CHECK (toleranz_pct >= 0),
+  status       TEXT NOT NULL DEFAULT 'aktiv' CHECK (status IN ('aktiv','abgebrochen')),
+  notiz        TEXT,
+  created_at   TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE spotcheck ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "allow_all" ON spotcheck;
+CREATE POLICY "allow_all" ON spotcheck FOR ALL USING (true) WITH CHECK (true);
+GRANT ALL ON spotcheck TO anon;
+
+-- Zählungen bleiben normale Inventur-Buchungen, nur mit Verweis auf den Spotcheck
+ALTER TABLE bestand_bewegung ADD COLUMN IF NOT EXISTS spotcheck_id TEXT REFERENCES spotcheck(id) ON DELETE SET NULL;
+
+-- Soll-Verbrauch je Rezept und Bestandsartikel (in Zähleinheit):
+-- Altbestand aus rezept_verbrauch (Pilot mit Sondereinheiten wie Dose/Packung), sonst direkt aus recipes.zutaten
+CREATE OR REPLACE VIEW rezept_artikel_verbrauch AS
+  SELECT recipe_id, article_id, menge FROM rezept_verbrauch
+  UNION ALL
+  SELECT r.id, b.article_id,
+         sum((z->>'menge')::numeric * kos_mult(z->>'einheit')
+             / (1 - LEAST(GREATEST(COALESCE(NULLIF(z->>'schwund','')::numeric,0),0),95)/100))
+  FROM bestand_artikel b
+  JOIN recipes r ON true
+  CROSS JOIN LATERAL jsonb_array_elements(COALESCE(r.zutaten,'[]'::jsonb)) z
+  WHERE z->>'art' = b.article_id
+    AND NULLIF(z->>'menge','') IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM rezept_verbrauch rv WHERE rv.article_id = b.article_id)
+  GROUP BY r.id, b.article_id;
+GRANT SELECT ON rezept_artikel_verbrauch TO anon;
+
+-- Handeintrag (manuell) zählt nur, solange für Tag + Rezept keine Lightspeed-Zahl da ist
+CREATE OR REPLACE VIEW verkauf_effektiv AS
+  SELECT v.datum, v.recipe_id, v.anzahl, v.quelle FROM verkauf v
+  WHERE v.quelle <> 'manuell'
+     OR NOT EXISTS (SELECT 1 FROM verkauf l WHERE l.quelle='lightspeed' AND l.datum=v.datum AND l.recipe_id=v.recipe_id);
+GRANT SELECT ON verkauf_effektiv TO anon;
+-- bestand_aktuell rechnet mit verkauf_effektiv × rezept_artikel_verbrauch (Definition siehe Supabase-Migration „verkauf_effektiv“)

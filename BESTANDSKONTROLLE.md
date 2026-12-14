@@ -34,7 +34,7 @@ Später / nicht jetzt:
 | B1 | **Fundament.** `bestand_artikel` erweitern: Lagerorte (mehrere), Zähleinheit + Gebindegröße, angebrochen erlaubt, Toleranz % und €, Mindestbestand, Zählintervall, für Spotchecks freigegeben. Tabelle `lagerorte` (Name, Reihenfolge). Soll-Verbrauch aus `recipes.zutaten` statt `rezept_verbrauch`. Zählungen als Sitzung (`zaehlung`: Art, Start/Ende, Status) + Positionen. | saubere Rechenbasis |
 | B2 | **Handy-Zählmodus** (eigene Vollbild-Ansicht wie `#temp`): nach Lagerort sortiert, große Felder, Packungen ± und Anbruch, automatische Umrechnung, blind, Plausibilitätsprüfung → „bitte noch einmal zählen“ (Sollwert bleibt verborgen), Zwischenspeichern + Fortsetzen, „nicht vorhanden“ ≠ „übersprungen“. | Zählen in < 2 Min |
 | B3 | **Inventurpläne** (mehrere, je Warengruppe/Artikelauswahl: Intervall, Wochentag, vor Öffnung/nach Ladenschluss) → Aufgabe im Dashboard „Heute“ wie HACCP. | regelmäßige Zählung |
-| B4 | **Spotchecks** (Artikel, Start, Dauer, Frequenz Öffnungstage, Toleranz) → tägliche Aufgabe, endet automatisch, Abschlussbericht. Auswertung Ist-Verbrauch/Tag; Soll/Ist + € sobald Verkaufszahlen da sind. | gezielte Prüfung |
+| B4 ✅ | **Spotchecks** (umgesetzt 14.12., s. u.) (Artikel, Start, Dauer, Frequenz Öffnungstage, Toleranz) → tägliche Aufgabe, endet automatisch, Abschlussbericht. Auswertung Ist-Verbrauch/Tag; Soll/Ist + € sobald Verkaufszahlen da sind. | gezielte Prüfung |
 | B5 | **Empfehlungen** (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
 | B6 | **Auswertung** „Ungeklärter Warenverbrauch“ (Soll/Ist/Differenz/€, nach € sortiert), Rezept „laut Kalkulation vs. tatsächlich“. Formulierungen ohne Schuldzuweisung („prüfe Portionierung, Schnittverlust, Bruch, Rezeptur“). | Kostenkontrolle |
 
@@ -56,3 +56,17 @@ Später / nicht jetzt:
 - Hooks nie hinter frühen `return`s; neue Spalten immer auch in Migrations-SQL (⚙ → Erweitert) + `simple-kalkulation-schema.sql`.
 - Vor Datenänderungen per SQL: Backup (Datei in `backups/` oder Backup-Tabelle mit RLS ohne anon-Zugriff).
 - Nach jeder Änderung: Babel-Parse-Check, committen + pushen (Martin will das ohne Rückfrage).
+
+## Umgesetzt: B4 Spotchecks (14.12.2026)
+
+Entscheidungen Martin: Verkaufszahlen werden beim Zählen abends mit eingetippt (Lightspeed-Zahl hat Vorrang); erst nur Spotcheck, Empfehlungen (B5) später.
+
+- Tabelle `spotcheck` (Artikel, Start, Tage, Toleranz %, Status aktiv/abgebrochen; Ende und „läuft/abgeschlossen“ werden aus Start + Tage abgeleitet).
+- Zählung = normale Inventur-Buchung in `bestand_bewegung` mit `spotcheck_id`, Datum = Folgetag (nach Ladenschluss). Keine zweite Zähltabelle.
+- View `rezept_artikel_verbrauch`: Soll-Menge je Rezept aus `recipes.zutaten` (direkte Verwendung, inkl. Schwund, kos_mult); Altbestand der 3 Pilotartikel weiter aus `rezept_verbrauch` (Sondereinheiten Dose/Packung) – Ablösung mit B1.
+- View `verkauf_effektiv`: Handeintrag zählt nur ohne Lightspeed-Zeile für Tag + Rezept. `bestand_aktuell` rechnet damit.
+- Neue Spotcheck-Artikel werden in `bestand_artikel` mit Zähleinheit = Artikeleinheit (kg/l/Stk) angelegt.
+- Blind: Während ein Spotcheck läuft, zeigt die Bestand-Karte keinen Sollwert. Weicht die Zählung über die Toleranz ab, kommt „bitte noch einmal zählen“ ohne Sollwert; die zweite Zählung wird gespeichert (Notiz „nachgezählt“).
+- Aufgabe im Dashboard „Heute“ an Öffnungstagen (HACCP-Zeitplan), ab 16 Uhr orange; Klick öffnet die Zählmaske.
+- Bericht/Zwischenstand: je Zeitraum zwischen zwei Zählungen Verkauft, Soll, Ist (= vorher + Eingang − Bruch − nachher), Differenz in Menge, % und €; Fazit ohne Schuldzuweisung; nicht gezählte Öffnungstage werden genannt.
+- Grenzen: Vorprodukte werden nicht in Rohware aufgelöst (wer Weißkohl zählt, sieht keinen Soll aus Pastrami); € nur, wenn Zähleinheit = Artikeleinheit.
