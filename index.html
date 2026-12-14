@@ -3687,19 +3687,25 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
 // Index = Tab-Nummer (setTab). Gruppen bestimmen die Desktop-Seitenleiste; sub = Untertitel im Seitenkopf
 // (null: Tab bringt eigene Überschrift mit).
 const TABS = [
-  {name:'Dashboard',   group:null,      icon:'home',     sub:null},
-  {name:'Artikel',     group:'Einkauf', icon:'box',      sub:'Alle Zutaten, Preise und Lieferanten im Blick.'},
-  {name:'Rechnungen',  group:'Einkauf', icon:'file',     sub:'Rechnung hochladen – Preise werden automatisch erkannt.'},
-  {name:'Rezepte',     group:'Küche',   icon:'book',     sub:'Kalkulation, Wareneinsatz und Verkaufspreise pro Rezept.'},
-  {name:'Vorprodukte', group:'Küche',   icon:'layers',   sub:'Selbst hergestellte Komponenten mit Kosten pro Kilo.'},
-  {name:'Lieferanten', group:'Einkauf', icon:'users',    sub:'Kontakte, Kundennummern und Bestell-Links.'},
-  {name:'Preisverlauf',group:'Einkauf', icon:'trend',    sub:'Alle Preisänderungen chronologisch. Ignorierte Vorschläge sind durchgestrichen.'},
-  {name:'Vorlagen',    group:'Küche',   icon:'copy',     sub:'Zutaten-Bausteine für neue Rezepte.'},
-  {name:'Einkaufsliste',group:'Einkauf',icon:'cart',     sub:'Tafel abfotografieren, abhaken – sortiert nach Lieferant.'},
-  {name:'Event',       group:'Betrieb', icon:'calendar', sub:null},
-  {name:'HACCP',       group:'Betrieb', icon:'shield',   sub:null},
-  {name:'Bestand',     group:'Betrieb', icon:'package',  sub:null},
+  {name:'Dashboard', slug:'dashboard',   group:null,      icon:'home',     sub:null},
+  {name:'Artikel', slug:'artikel',     group:'Einkauf', icon:'box',      sub:'Alle Zutaten, Preise und Lieferanten im Blick.'},
+  {name:'Rechnungen', slug:'rechnungen',  group:'Einkauf', icon:'file',     sub:'Rechnung hochladen – Preise werden automatisch erkannt.'},
+  {name:'Rezepte', slug:'rezepte',     group:'Küche',   icon:'book',     sub:'Kalkulation, Wareneinsatz und Verkaufspreise pro Rezept.'},
+  {name:'Vorprodukte', slug:'vorprodukte', group:'Küche',   icon:'layers',   sub:'Selbst hergestellte Komponenten mit Kosten pro Kilo.'},
+  {name:'Lieferanten', slug:'lieferanten', group:'Einkauf', icon:'users',    sub:'Kontakte, Kundennummern und Bestell-Links.'},
+  {name:'Preisverlauf', slug:'preisverlauf',group:'Einkauf', icon:'trend',    sub:'Alle Preisänderungen chronologisch. Ignorierte Vorschläge sind durchgestrichen.'},
+  {name:'Vorlagen', slug:'vorlagen',    group:'Küche',   icon:'copy',     sub:'Zutaten-Bausteine für neue Rezepte.'},
+  {name:'Einkaufsliste', slug:'einkauf',group:'Einkauf',icon:'cart',     sub:'Tafel abfotografieren, abhaken – sortiert nach Lieferant.'},
+  {name:'Event', slug:'event',       group:'Betrieb', icon:'calendar', sub:null},
+  {name:'HACCP', slug:'haccp',       group:'Betrieb', icon:'shield',   sub:null},
+  {name:'Bestand', slug:'bestand',     group:'Betrieb', icon:'package',  sub:null},
 ];
+// Adresse pro Bereich: #/rezepte usw. → Zurück-Taste, Lesezeichen, Neuladen bleibt im Bereich
+const tabFromHash = (h=window.location.hash) => {
+  const m = /^#\/([a-z]+)/.exec(h||'');
+  const i = m ? TABS.findIndex(t=>t.slug===m[1]) : -1;
+  return i >= 0 ? i : null;
+};
 const NAV_GROUPS = [
   {label:null,      tabs:[0]},
   {label:'Küche',   tabs:[3,4,7]},
@@ -5138,13 +5144,25 @@ async function loadHaccpMerged(client) {
 const HACCP_LOG_SETTER = {current:null};
 
 function App() {
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(()=>tabFromHash() ?? 0);
   const [quickTemp, setQuickTemp] = useState(()=>window.location.hash==='#temp');
   useEffect(()=>{
-    const h = () => setQuickTemp(window.location.hash==='#temp');
+    const h = () => {
+      setQuickTemp(window.location.hash==='#temp');
+      const t = tabFromHash(); if (t!=null) setTab(t);   // Zurück/Vor im Browser
+    };
     window.addEventListener('hashchange', h);
     return () => window.removeEventListener('hashchange', h);
   },[]);
+  // Bereich → Adresse. Erster Eintrag ersetzt (kein leerer Zurück-Schritt), danach neuer Verlaufseintrag.
+  useEffect(()=>{
+    if (quickTemp) return;
+    document.title = TABS[tab].name + ' · Simple Kitchen OS';
+    const target = '#/'+TABS[tab].slug;
+    if (window.location.hash === target) return;
+    const url = window.location.pathname + window.location.search + target;
+    if (tabFromHash()==null) history.replaceState(null,'',url); else history.pushState(null,'',url);
+  },[tab, quickTemp]);
   const [sbUrl, setSbUrl] = useLS('sb_url','');
   const [sbKey, setSbKey] = useLS('sb_key','');
   const [showSettings, setShowSettings] = useState(false);
