@@ -78,6 +78,9 @@ td{padding:8px 12px;vertical-align:middle;font-variant-numeric:tabular-nums}
 .app:not(.desk) .rp-head{top:52px}
 .rp-grid{display:grid;grid-template-columns:minmax(0,65fr) minmax(280px,35fr);gap:20px;align-items:start}
 .rp-aside{position:sticky;top:130px}
+.sup-actions>*{flex:1 1 auto}
+@media(min-width:768px){.sup-actions>*{flex:0 0 auto}}
+@media(max-width:900px){.sup-grid .rp-aside{order:-1}}
 @media(max-width:900px){.rp-grid{grid-template-columns:1fr}.rp-aside{position:static}}
 .rp-kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--d-f1f5f9,#f1f5f9);font-size:13px}
 .rp-kv b{font-variant-numeric:tabular-nums;font-size:14px}
@@ -3056,7 +3059,219 @@ function SupplierModal({sup, onSave, onClose}) {
   );
 }
 
-function SupplierTab({suppliers, setSuppliers, upsert, del}) {
+// ── LIEFERANTEN-KARTEIKARTE ──────────────────────────────────────────────────
+// Eigene Seite #/lieferanten/<id>: Kontakt, Bestellrhythmus, offene Bestellung, Artikel mit Preisvergleich,
+// abhängige Rezepte, Preisänderungen und Wareneingänge.
+const supLink = (sup, text='') => {
+  if (!sup) return null;
+  const k = (sup.kontakt||'').trim();
+  if (sup.bestellweg==='email' && k) return {href:`mailto:${k}${text?`?body=${encodeURIComponent(text)}`:''}`, label:'E-Mail'};
+  if (sup.bestellweg==='whatsapp' && k) return {href:`https://wa.me/${k.replace(/[^\d]/g,'').replace(/^0/,'49')}${text?`?text=${encodeURIComponent(text)}`:''}`, label:'WhatsApp', blank:true};
+  if (sup.bestellweg==='telefon' && k) return {href:`tel:${k.replace(/\s/g,'')}`, label:'Anrufen'};
+  return null;
+};
+const BESTELLWEG_LABEL = {online:'Online-Shop', email:'E-Mail', whatsapp:'WhatsApp', telefon:'Telefon', laden:'Selbst abholen'};
+
+function SupplierCard({sup, onBack, onEdit, articles=[], recipes=[], priceLog=[], shopping=[], bestandRows=[], client=null,
+  warnDays=90, alertDays=180, onOpenArticle, onOpenRecipe, addToast, isMobile=false}) {
+  const name = (sup.name||'').trim(), lc = name.toLowerCase();
+  const isHim = l => (l||'').trim().toLowerCase()===lc;
+  const now = new Date();
+  const next = nextDeliveries(sup, now, 3);
+  const [moves, setMoves] = useState(null);
+  useEffect(()=>{ let on = true;
+    if (!client || !name) { setMoves([]); return; }
+    client.from('bestand_bewegung').select('datum,article_id,menge,quelle,notiz').eq('typ','eingang').ilike('quelle', `%${name}%`)
+      .order('datum',{ascending:false}).limit(12).then(({data, error})=>{ if (on) setMoves(error ? [] : (data||[])); });
+    return ()=>{ on = false; };
+  },[client, name]);
+
+  // Artikel, die es bei ihm gibt (Standard oder Variante), mit seinem Preis und dem besten Preis insgesamt
+  const arts = articles.filter(a=>!a.archiv && allSuppliers(a).some(x=>isHim(x.lief))).map(a=>{
+    const row = allSuppliers(a).find(x=>isHim(x.lief));
+    const ppu = pricePerUnit(a, row.isDefault ? null : row.lief);
+    const best = bestSupplier(a);
+    const cheapest = !best || !best.lief || isHim(best.lief) || !(best.ppu>0) || ppu<=best.ppu+1e-9;
+    const age = priceAge(row.datum, warnDays, alertDays, a.checkTage);
+    const stock = bestandRows.find(r=>r.article_id===a.id);
+    return {a, row, ppu, best, cheapest, age, stock, isDefault:row.isDefault};
+  }).sort((x,y)=>(x.cheapest===y.cheapest?0:x.cheapest?-1:1) || x.a.name.localeCompare(y.a.name,'de'));
+  const stale = arts.filter(x=>x.age==='red').length;
+  const cheaperElsewhere = arts.filter(x=>!x.cheapest);
+
+  // Rezepte, deren Zutaten bei ihm gekauft werden (gewählter Lieferant der Zutat)
+  const recDeps = recipes.filter(r=>!r.archiv).map(r=>{
+    let cost = 0; const items = [];
+    (r.zutaten||[]).forEach(z=>{ const a = z.art && articles.find(x=>x.id===z.art); if (!a) return;
+      const lief = z.variantLief || a.lief; if (!isHim(lief)) return;
+      const c = pricePerUnit(a, z.variantLief) * (+z.menge||0) * toBaseMultiplier(z.einheit) / yieldFactor(z);
+      cost += c; items.push(a.name); });
+    return items.length ? {r, cost, share: +r.weEuro>0 ? cost/(+r.weEuro) : null, items} : null;
+  }).filter(Boolean).sort((a,b)=>(b.share||0)-(a.share||0));
+
+  // Geschätztes Einkaufsvolumen pro Woche aus hinterlegten Stückzahlen (nur wo er Standardlieferant ist)
+  const weekly = weeklyArticleValue(recipes, articles);
+  const weekVol = arts.filter(x=>x.isDefault).reduce((s,x)=>s+(weekly[x.a.id]||0),0);
+
+  // Offene Einkaufsliste bei ihm
+  const open = shopping.filter(it=>!it.checked).map(it=>{ const art = it.artId ? articles.find(a=>a.id===it.artId) : null;
+    const best = art ? bestSupplier(art) : null; return {...it, art, best, supplier: it.manualSupplier || (best&&best.lief) || ''}; })
+    .filter(it=>isHim(it.supplier));
+  const openVal = open.reduce((s,e)=>s+(shopItemValue(e, e.art, e.best&&e.best.ppu, bestandRows.find(r=>r.article_id===e.artId))||0),0);
+  const lowStock = arts.filter(x=>x.isDefault && x.stock && (x.stock.status==='NACHBESTELLEN'||x.stock.status==='LEER'));
+
+  const artNames = new Set(arts.map(x=>x.a.name.toLowerCase()));
+  const logs = priceLog.filter(l=>l.status!=='ignoriert' && (artNames.has((l.produkt||'').toLowerCase()) || (l.quelle||'').toLowerCase().includes(lc)))
+    .sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')).slice(0,8);
+
+  const text = open.length ? orderText(sup, open, next[0]) : '';
+  const link = supLink(sup, text);
+  const copy = async () => { try { await navigator.clipboard.writeText(text); addToast&&addToast('success','Bestelltext kopiert'); } catch(e) { window.prompt('Bestelltext kopieren:', text); } };
+  const isUrl = /^https?:\/\//.test(sup.url||'');
+  const H = ({children}) => <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>{children}</div>;
+  const muted = {fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'};
+  const ageCol = {green:'var(--t-16a34a,#16a34a)', yellow:'var(--t-d97706,#d97706)', red:'var(--t-dc2626,#dc2626)'};
+  const fmtDate = d => d ? new Date(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}) : '–';
+  const days = (sup.liefertage||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));
+
+  return (
+    <div className="tab-content">
+      <div className="rp-head" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',...(isMobile?{position:'static',padding:'8px 12px'}:{})}}>
+        <button className="btn btn-ghost" onClick={onBack} aria-label="Zurück zu den Lieferanten" style={{minWidth:44}}><NavIcon type="chevron"/></button>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:isMobile?20:24,fontWeight:700,letterSpacing:'-.4px'}}>{name}</div>
+          <div style={muted}>{[sup.kdnr&&`Kundennr. ${sup.kdnr}`, sup.bestellweg&&BESTELLWEG_LABEL[sup.bestellweg], `${arts.length} Artikel`].filter(Boolean).join(' · ')}</div>
+        </div>
+        <span style={{display:'flex',gap:6,flexWrap:'wrap',...(isMobile?{width:'100%'}:{})}} className="sup-actions">
+          {link && <a className="btn btn-secondary" style={{textDecoration:'none'}} href={supLink(sup).href} target={link.blank?'_blank':undefined} rel="noreferrer">{link.label}</a>}
+          {isUrl && <a className="btn btn-secondary" style={{textDecoration:'none'}} href={sup.url} target="_blank" rel="noreferrer">Shop ↗</a>}
+          <button className="btn btn-primary" onClick={onEdit}>Bearbeiten</button>
+        </span>
+      </div>
+
+      <div className="rp-grid sup-grid" style={{marginTop:14,...(isMobile?{padding:'0 12px'}:{})}}>
+        <div>
+          {/* Kennzahlen */}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:14}}>
+            <div className="stat-card"><div className="stat-label">Einkauf / Woche</div><div className="stat-value">{weekVol>0?fmt(weekVol):'–'}</div><div className="stat-sub">geschätzt aus Rezepten</div></div>
+            <div className="stat-card"><div className="stat-label">Günstigster</div><div className="stat-value">{arts.length-cheaperElsewhere.length}/{arts.length}</div><div className="stat-sub">Artikel mit bestem Preis</div></div>
+            <div className="stat-card"><div className="stat-label">Preise veraltet</div><div className="stat-value" style={{color:stale?ageCol.red:undefined}}>{stale}</div><div className="stat-sub">älter als {alertDays} Tage</div></div>
+            <div className="stat-card"><div className="stat-label">Rezepte</div><div className="stat-value">{recDeps.length}</div><div className="stat-sub">hängen an {name}</div></div>
+          </div>
+
+          <div className="card" style={{padding:16,marginBottom:14}}>
+            <H>Artikel bei {name}</H>
+            {arts.length===0 && <div style={muted}>Kein Artikel hat {name} als Lieferant hinterlegt.</div>}
+            {arts.map(x=>(
+              <button key={x.a.id} onClick={()=>onOpenArticle&&onOpenArticle(x.a)} style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',padding:'9px 0',cursor:'pointer',color:'inherit',font:'inherit',minHeight:44}}>
+                <span style={{flex:1,minWidth:0}}>
+                  <span style={{display:'block',fontSize:14,fontWeight:600}}>{x.a.name}{!x.isDefault&&<span className="badge" style={{marginLeft:6,fontSize:10}}>Alternative</span>}</span>
+                  <span style={{display:'block',...muted}}>
+                    <span style={{color:ageCol[x.age]||undefined}}>{x.row.datum?`Preis vom ${fmtDate(x.row.datum)}`:'kein Preisdatum'}</span>
+                    {x.stock && <> · Bestand {x.stock.status==='OK'?'ok':x.stock.status.toLowerCase()}</>}
+                    {!x.cheapest && <> · <span style={{color:'var(--t-d97706,#d97706)'}}>bei {x.best.lief} {fmtNum((1-x.best.ppu/x.ppu)*100,0)} % günstiger</span></>}
+                  </span>
+                </span>
+                <span style={{textAlign:'right',flexShrink:0}}>
+                  <span style={{display:'block',fontSize:14,fontWeight:700,fontVariantNumeric:'tabular-nums'}}>{fmt(x.ppu)}<span style={{...muted,fontWeight:500}}>/{unitLabel(x.a.e)}</span></span>
+                  {x.cheapest && x.best && x.best.count>1 && <span style={{fontSize:11,color:'var(--t-16a34a,#16a34a)',fontWeight:600}}>bester Preis</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="card" style={{padding:16,marginBottom:14}}>
+            <H>Rezepte mit Zutaten von {name}</H>
+            {recDeps.length===0 ? <div style={muted}>Kein aktives Rezept nutzt Zutaten von {name}.</div> : recDeps.map(d=>(
+              <button key={d.r.id} onClick={()=>onOpenRecipe&&onOpenRecipe(d.r)} style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',padding:'9px 0',cursor:'pointer',color:'inherit',font:'inherit',minHeight:44}}>
+                <span style={{flex:1,minWidth:0}}>
+                  <span style={{display:'block',fontSize:14,fontWeight:600}}>{d.r.name}</span>
+                  <span style={{display:'block',...muted,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{d.items.join(', ')}</span>
+                </span>
+                <span style={{textAlign:'right',flexShrink:0,fontSize:13}}>
+                  <b style={{fontVariantNumeric:'tabular-nums'}}>{fmt(d.cost)}</b>
+                  {d.share!=null && <span style={{display:'block',...muted}}>{fmtNum(d.share*100,0)} % vom Wareneinsatz</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <aside className="rp-aside">
+          <div className="card" style={{padding:16,marginBottom:12}}>
+            <H>Bestellung</H>
+            {days.length ? (<>
+              <div style={{fontSize:14,marginBottom:8}}>Liefert {days.map(d=>WEEKDAYS[d]).join(', ')} · bestellen {sup.vorlauf_tage===0?'am Liefertag':`${sup.vorlauf_tage??1} ${(sup.vorlauf_tage??1)===1?'Tag':'Tage'} vorher`}{sup.bestellschluss?` bis ${sup.bestellschluss}`:''}</div>
+              {next.map((n,i)=>(
+                <div key={i} className="rp-kv"><span>Lieferung {fmtDay(n.delivery, now)}</span><b style={{color:i===0&&(n.deadline-now)<3*3600000?'var(--t-dc2626,#dc2626)':undefined}}>bis {fmtDeadline(n.deadline, now)}</b></div>
+              ))}
+            </>) : <div style={{...muted,marginBottom:8}}>Noch keine Liefertage hinterlegt. <button className="btn btn-ghost btn-xs" onClick={onEdit}>Jetzt eintragen</button></div>}
+            {sup.mindestwert>0 && <div className="rp-kv"><span>Mindestbestellwert</span><b>{fmt(sup.mindestwert)}</b></div>}
+            <div style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',marginTop:10,paddingTop:10}}>
+              <div style={{fontSize:13,fontWeight:600,marginBottom:4}}>Auf der Einkaufsliste: {open.length} {open.length===1?'Position':'Positionen'}{openVal>0?` · ≈ ${fmt(openVal)}`:''}</div>
+              {open.map(e=><div key={e.id} style={{fontSize:13}}>– {parseQty(e.menge)>0?`${fmtNum(parseQty(e.menge))} ${e.einheit?unitLabel(e.einheit):''} `:''}{e.art?e.art.name:e.raw}</div>)}
+              {sup.mindestwert>0 && open.length>0 && openVal<sup.mindestwert && <div style={{...muted,marginTop:4}}>Noch {fmt(sup.mindestwert-openVal)} bis zum Mindestwert.</div>}
+              {lowStock.filter(x=>!open.some(e=>e.artId===x.a.id)).length>0 && (
+                <div style={{fontSize:12,color:'var(--t-d97706,#d97706)',marginTop:6}}>Bald leer, noch nicht auf der Liste: {lowStock.filter(x=>!open.some(e=>e.artId===x.a.id)).map(x=>x.a.name).join(', ')}</div>)}
+              {open.length>0 && <div style={{display:'flex',gap:6,marginTop:10,flexWrap:'wrap'}}>
+                <button className="btn btn-secondary btn-sm" onClick={copy}>Bestelltext kopieren</button>
+                {link && <a className="btn btn-secondary btn-sm" style={{textDecoration:'none'}} href={link.href} target={link.blank?'_blank':undefined} rel="noreferrer">{link.label==='Anrufen'?'Anrufen':`Per ${link.label}`}</a>}
+              </div>}
+            </div>
+          </div>
+
+          <div className="card" style={{padding:16,marginBottom:12}}>
+            <H>Kontakt</H>
+            <div className="rp-kv"><span>Kundennummer</span><b>{sup.kdnr||'–'}</b></div>
+            <div className="rp-kv"><span>Bestellweg</span><b>{BESTELLWEG_LABEL[sup.bestellweg]||'–'}</b></div>
+            {sup.kontakt && <div className="rp-kv"><span>{sup.bestellweg==='email'?'E-Mail':'Telefon'}</span><b style={{overflowWrap:'anywhere'}}>{sup.kontakt}</b></div>}
+            {sup.url && <div className="rp-kv"><span>{isUrl?'Shop':'Adresse'}</span><b style={{overflowWrap:'anywhere',fontWeight:500}}>{isUrl?<a href={sup.url} target="_blank" rel="noreferrer" style={{color:'#e85d04'}}>{sup.url.replace(/^https?:\/\//,'')}</a>:sup.url}</b></div>}
+            {sup.notizen && <div style={{fontSize:13,whiteSpace:'pre-wrap',marginTop:8,lineHeight:1.5}}>{sup.notizen}</div>}
+          </div>
+
+          <div className="card" style={{padding:16,marginBottom:12}}>
+            <H>Letzte Preisänderungen</H>
+            {logs.length===0 ? <div style={muted}>Keine erfasst.</div> : logs.map(l=>(
+              <div key={l.id} className="rp-kv" style={{alignItems:'baseline'}}>
+                <span style={{minWidth:0}}>{l.produkt}<span style={{display:'block',...muted}}>{relDate(l.datum)}</span></span>
+                <b style={{whiteSpace:'nowrap',color:+l.neuPreis>+l.altPreis?'var(--t-dc2626,#dc2626)':+l.neuPreis<+l.altPreis?'var(--t-16a34a,#16a34a)':undefined}}>
+                  {+l.altPreis>0 ? `${+l.neuPreis>=+l.altPreis?'+':''}${fmtNum((+l.neuPreis/+l.altPreis-1)*100,0)} %` : 'Erstpreis'}</b>
+              </div>
+            ))}
+          </div>
+
+          {client && <div className="card" style={{padding:16,marginBottom:12}}>
+            <H>Letzte Wareneingänge</H>
+            {moves===null ? <div style={muted}>Lade…</div> : moves.length===0 ? <div style={muted}>Keine im Bestand gebucht.</div> : moves.map((m,i)=>(
+              <div key={i} className="rp-kv"><span>{(bestandRows.find(r=>r.article_id===m.article_id)||articles.find(a=>a.id===m.article_id)||{}).name||m.article_id}
+                <span style={{display:'block',...muted}}>{fmtDate(m.datum)}{m.notiz?` · ${m.notiz}`:''}</span></span><b>{fmtNum(m.menge)}</b></div>
+            ))}
+          </div>}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function SupplierTab({suppliers, setSuppliers, upsert, del, isMobile=false, pendingSupplier=null, onPendingClear, ...cardProps}) {
+  // Karteikarte mit eigener Adresse: #/lieferanten/<id>
+  const supIdFromHash = () => { const m = /^#\/lieferanten\/([^/?#]+)/.exec(window.location.hash); return m ? decodeURIComponent(m[1]) : null; };
+  const [detailId, setDetailId] = useState(supIdFromHash);
+  const openCard = sp => {
+    setDetailId(sp.id);
+    const target = '#/lieferanten/' + encodeURIComponent(sp.id);
+    if (window.location.hash !== target) history.pushState({supplierPage:true}, '', window.location.pathname+window.location.search+target);
+  };
+  const closeCard = () => {
+    setDetailId(null);
+    if (!supIdFromHash()) return;
+    if (history.state && history.state.supplierPage) history.back();
+    else history.replaceState(null, '', window.location.pathname+window.location.search+'#/lieferanten');
+  };
+  useEffect(()=>{ const sync = () => setDetailId(supIdFromHash()); window.addEventListener('hashchange', sync); return ()=>window.removeEventListener('hashchange', sync); },[]);
+  useEffect(()=>{ if (pendingSupplier) { const sp = suppliers.find(x=>x.id===pendingSupplier); if (sp) openCard(sp); onPendingClear&&onPendingClear(); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[pendingSupplier]);
   const [q, setQ] = useState('');
   const [modal, setModal] = useState(null);
   const [delConfirm, setDelConfirm] = useState(null);
@@ -3081,12 +3296,34 @@ function SupplierTab({suppliers, setSuppliers, upsert, del}) {
 
   const isUrl = url => url&&(url.startsWith('http://')||url.startsWith('https://'));
 
+  const detail = detailId ? suppliers.find(x=>x.id===detailId) : null;
+  if (detail) return (<>
+    <SupplierCard key={detail.id} sup={detail} onBack={closeCard} onEdit={()=>setModal(detail)} isMobile={isMobile} {...cardProps}/>
+    {modal!==null&&<SupplierModal sup={modal} onSave={saveSup} onClose={()=>setModal(null)}/>}
+  </>);
+
   return (
     <div className="tab-content">
       <div className="toolbar">
         <input className="search" placeholder="Suche Lieferant…" value={q} onChange={e=>setQ(e.target.value)}/>
         <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>setModal({})}>+ Lieferant</button>
       </div>
+      {isMobile ? (
+        <div style={{display:'flex',flexDirection:'column',gap:8,padding:'0 12px'}}>
+          {filtered.map(s=>{ const n = nextDeliveries(s)[0]; return (
+            <button key={s.id} className="mob-art-card" onClick={()=>openCard(s)} style={{display:'flex',alignItems:'center',gap:12,textAlign:'left',font:'inherit',color:'inherit',width:'100%'}}>
+              <Tile icon="users" group="Einkauf"/>
+              <span style={{flex:1,minWidth:0}}>
+                <span style={{display:'block',fontSize:16,fontWeight:600}}>{s.name}</span>
+                <span style={{display:'block',fontSize:12.5,color:n&&(n.deadline-new Date())<86400000?'#d97706':'var(--t-5e6e7f,#5e6e7f)'}}>
+                  {n ? `Bestellen bis ${fmtDeadline(n.deadline)} · Lieferung ${fmtDay(n.delivery)}` : [s.kdnr&&`Kundennr. ${s.kdnr}`, s.bestellweg&&BESTELLWEG_LABEL[s.bestellweg]].filter(Boolean).join(' · ') || 'Keine Liefertage hinterlegt'}
+                </span>
+              </span>
+              <span aria-hidden="true" style={{color:'var(--t-94a3b8,#94a3b8)',fontSize:18}}>›</span>
+            </button>);})}
+          {!filtered.length&&<div className="empty">Keine Lieferanten gefunden</div>}
+        </div>
+      ) : (
       <div className="card">
         <table>
           <thead><tr>
@@ -3094,7 +3331,7 @@ function SupplierTab({suppliers, setSuppliers, upsert, del}) {
           </tr></thead>
           <tbody>
             {filtered.map(s=>(
-              <tr key={s.id}>
+              <tr key={s.id} onClick={()=>openCard(s)} style={{cursor:'pointer'}} title="Karteikarte öffnen">
                 <td><strong>{s.name}</strong></td>
                 <td>{s.kdnr||<span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                 <td style={{fontSize:13,whiteSpace:'nowrap'}}>{(()=>{ const n = nextDeliveries(s)[0];
@@ -3104,14 +3341,14 @@ function SupplierTab({suppliers, setSuppliers, upsert, del}) {
                 <td>
                   {s.url
                     ? isUrl(s.url)
-                      ? <a href={s.url} target="_blank" rel="noreferrer" style={{color:'#e85d04',textDecoration:'none',fontSize:13}}>{s.url.replace(/^https?:\/\//,'').substring(0,40)}{s.url.length>47?'…':''}</a>
+                      ? <a href={s.url} onClick={e=>e.stopPropagation()} target="_blank" rel="noreferrer" style={{color:'#e85d04',textDecoration:'none',fontSize:13}}>{s.url.replace(/^https?:\/\//,'').substring(0,40)}{s.url.length>47?'…':''}</a>
                       : <span style={{fontSize:13}}>{s.url}</span>
                     : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}
                 </td>
                 <td style={{fontSize:12,color:'var(--t-566373,#566373)',maxWidth:200}}>{s.notizen||<span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                 <td style={{whiteSpace:'nowrap'}}>
-                  <button aria-label="Bearbeiten" className="btn btn-ghost btn-xs" onClick={()=>setModal(s)}>✎</button>
-                  <button aria-label="Löschen" className="btn btn-ghost btn-xs" style={{color:'var(--t-dc2626,#dc2626)'}} onClick={()=>setDelConfirm(s.id)}>✕</button>
+                  <button aria-label="Bearbeiten" className="btn btn-ghost btn-xs" onClick={e=>{e.stopPropagation();setModal(s);}}>✎</button>
+                  <button aria-label="Löschen" className="btn btn-ghost btn-xs" style={{color:'var(--t-dc2626,#dc2626)'}} onClick={e=>{e.stopPropagation();setDelConfirm(s.id);}}>✕</button>
                 </td>
               </tr>
             ))}
@@ -3119,6 +3356,7 @@ function SupplierTab({suppliers, setSuppliers, upsert, del}) {
           </tbody>
         </table>
       </div>
+      )}
       {modal!==null&&<SupplierModal sup={modal} onSave={saveSup} onClose={()=>setModal(null)}/>}
       {delConfirm&&(
         <div className="modal-overlay" onClick={()=>setDelConfirm(null)}>
@@ -3310,7 +3548,7 @@ function searchItems({q='', kind=null, recipes=[], articles=[], vps=[], supplier
     if (kind==='Rezept') out.push(...recipes.filter(r=>!r.archiv).map(r=>({kind, label:r.name, sub:rSub(r), go:{type:'recipe', item:r}})));
     if (kind==='Artikel') out.push(...articles.filter(a=>!a.archiv).map(a=>({kind, label:a.name, sub:aSub(a), go:{type:'article', item:a}})));
     if (kind==='Vorprodukt') out.push(...vps.filter(v=>!v.archiv).map(v=>({kind, label:v.name, sub:`${fmt(v.preisKg)} / kg`, go:{type:'vp', item:v}})));
-    if (kind==='Lieferant') out.push(...suppliers.map(sp=>({kind, label:sp.name, sub:sSub(sp), go:{type:'tab', tab:5}})));
+    if (kind==='Lieferant') out.push(...suppliers.map(sp=>({kind, label:sp.name, sub:sSub(sp), go:{type:'supplier', item:sp}})));
     return out.sort(byName).slice(0, limit);
   }
   if (want('Rezept')) recipes.forEach(r=>{
@@ -3327,7 +3565,7 @@ function searchItems({q='', kind=null, recipes=[], articles=[], vps=[], supplier
       add(sc, {kind:'Aktion', label:`${a.name}: auf die Einkaufsliste`, sub:a.lief||'', go:{type:'shop', item:a}});
     }
   });
-  if (want('Lieferant')) suppliers.forEach(sp=>add(searchScore(sp.name, q), {kind:'Lieferant', label:sp.name, sub:sSub(sp), go:{type:'tab', tab:5}}));
+  if (want('Lieferant')) suppliers.forEach(sp=>add(searchScore(sp.name, q), {kind:'Lieferant', label:sp.name, sub:sSub(sp), go:{type:'supplier', item:sp}}));
   if (want('Bereich')) nav.forEach(({t,i})=>add(searchScore(t.name+' '+(t.group||''), q), {kind:'Bereich', label:t.name, sub:t.group||'', go:{type:'tab', tab:i}}, 1));
   const kindOrder = {Rezept:0, Artikel:1, Vorprodukt:2, Lieferant:3, Bereich:4, Aktion:5};
   return out.sort((a,b)=>b.score-a.score || kindOrder[a.kind]-kindOrder[b.kind] || a.label.localeCompare(b.label,'de')).slice(0, limit);
@@ -4784,7 +5022,7 @@ function orderText(sup, items, next) {
   return `Hallo${sup?.name?' '+sup.name:''},\n\n${head}${sup?.kdnr?` (Kundennr. ${sup.kdnr})`:''}:\n\n${lines.join('\n')}\n\nVielen Dank!`;
 }
 
-function ShoppingTab({articles, suppliers=[], bestandRows=[], isMobile=false, list, setList, addToast}) {
+function ShoppingTab({articles, suppliers=[], bestandRows=[], isMobile=false, list, setList, addToast, onOpenSupplier}) {
   const [apiKey] = useLS('sk_simple_apikey','');
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
@@ -4925,7 +5163,9 @@ Setze artId/menge/einheit auf null wenn nicht erkennbar.`;
     return (
       <div style={{margin:'18px 0 8px'}}>
         <div className="shop-group-title" style={{margin:0}}>
-          <span>🏪 {gn}</span>
+          {sup && onOpenSupplier
+            ? <button onClick={()=>onOpenSupplier(sup)} style={{background:'none',border:'none',padding:0,font:'inherit',color:'inherit',cursor:'pointer',textTransform:'inherit',letterSpacing:'inherit'}} title="Karteikarte öffnen">🏪 {gn} ›</button>
+            : <span>🏪 {gn}</span>}
           <span style={{marginLeft:'auto',color:'var(--t-94a3b8,#94a3b8)',fontWeight:600}}>{items.length||''}</span>
         </div>
         {sup && (next || sup.mindestwert>0) && (
@@ -7449,6 +7689,7 @@ function App() {
   const [pendingModal,        setPendingModal]        = useState(null);
   const [pendingRecipeModal,  setPendingRecipeModal]  = useState(null);
   const [pendingVPModal,      setPendingVPModal]      = useState(null);
+  const [pendingSupplier,     setPendingSupplier]     = useState(null);
   const [pendingStatusFilter, setPendingStatusFilter] = useState(null);
   const [pendingRecipeFilter, setPendingRecipeFilter] = useState(null);
   const [showSearch, setShowSearch] = useState(false);
@@ -7611,7 +7852,7 @@ function App() {
     setSpotHist({moves:hm.data||[], sales:effectiveSales(hv.data||[]), usage:u.data||[], ignored:ig.error?[]:(ig.data||[]), all:sp.data||[], plans:ip.error?[]:(ip.data||[])});
   }, [client]);
   useEffect(()=>{
-    if (tab!==0 && tab!==8) return;
+    if (tab!==0 && tab!==8 && tab!==5) return;
     refreshBestand();
     const h = () => { if (document.visibilityState==='visible') refreshBestand(); };
     document.addEventListener('visibilitychange', h);
@@ -7718,6 +7959,7 @@ function App() {
     if (g.type==='tab') setTab(g.tab);
     else if (g.type==='recipe') { setPendingRecipeModal(g.item); setTab(3); }
     else if (g.type==='vp') { setPendingVPModal(g.item); setTab(4); }
+    else if (g.type==='supplier') { setPendingSupplier(g.item.id); setTab(5); }
     else if (g.type==='article') { setPendingModal(g.item); setTab(1); }
     else if (g.type==='shop') {
       const a = g.item;
@@ -7832,10 +8074,15 @@ function App() {
         {tab===4&&<VPTab vps={vps} setVPs={setVPs} articles={articles} setArticles={setArticles} upsert={upsert}
           pendingModal={pendingVPModal} onPendingClear={()=>setPendingVPModal(null)}
         />}
-        {tab===5&&<SupplierTab suppliers={suppliers} setSuppliers={setSuppliers} upsert={upsert} del={del}/>}
+        {tab===5&&<SupplierTab suppliers={suppliers} setSuppliers={setSuppliers} upsert={upsert} del={del} isMobile={isMobile}
+          pendingSupplier={pendingSupplier} onPendingClear={()=>setPendingSupplier(null)}
+          articles={articles} recipes={recipes} priceLog={priceLog} shopping={shopping} bestandRows={bestandRows} client={client}
+          warnDays={warnDays} alertDays={alertDays} addToast={addToast}
+          onOpenArticle={a=>{setPendingModal(a);setTab(1);}} onOpenRecipe={r=>{setPendingRecipeModal(r);setTab(3);}}/>}
         {tab===6&&<PriceLogTab priceLog={priceLog} setPriceLog={setPriceLog}/>}
         {tab===7&&<VorlagenTab templates={templates} setTemplates={setTemplates} articles={articles}/>}
-        {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} bestandRows={bestandRows} isMobile={isMobile} list={shopping} setList={setShoppingSync} addToast={addToast}/>}
+        {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} bestandRows={bestandRows} isMobile={isMobile} list={shopping} setList={setShoppingSync} addToast={addToast}
+          onOpenSupplier={sp=>{setPendingSupplier(sp.id);setTab(5);}}/>}
         {tab===9&&<EventTab recipes={recipes} articles={articles} vps={vps} items={eventItems} setItems={setEventItemsSync} evName={evName} setEvName={setEvNameSync} checkedIds={eventChecked} setCheckedIds={setEventCheckedSync} setShopping={setShoppingSync}/>}
         {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} schedule={haccpSchedule} setSchedule={setHaccpScheduleSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
         {tab===11&&<BestandTab client={client} recipes={recipes} articles={articles} isMobile={isMobile} addToast={addToast} shopping={shopping} setShopping={setShoppingSync}

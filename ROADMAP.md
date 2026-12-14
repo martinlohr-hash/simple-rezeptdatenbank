@@ -40,6 +40,7 @@ Voraussetzung: Tabelle `verkauf` hat erst 17 Zeilen (nur Meatball-Pilot seit 03.
 - ✅ 3.3 Lieferanten strukturiert (14.12.): Liefertage, Bestellschluss, Tage vorher, Mindestbestellwert, Bestellweg + Kontakt (Spalten in `suppliers`). Einkaufsliste: je Lieferant „Bestellen bis … · Lieferung …“, Bestellwert vs. Mindestwert, Vorschläge aus dem Bestand (bald leer, Menge bis zur übernächsten Lieferung), Bestelltext kopieren / als E-Mail / WhatsApp. „Heute“: Aufgabe bei Bestellschluss heute
 - 3.4 Produktionsplanung aus Absatz + Catering + Bestand (Mengenauflösung aus Event-Rechner wiederverwenden)
 - 3.5 Ist- vs. Soll-Verbrauch je Artikel
+- ✅ Lieferanten-Karteikarte (14.12.): `#/lieferanten/<id>`, aus Liste, Suche und Einkaufsliste erreichbar. Kontakt-Knöpfe, Bestellrhythmus mit nächsten 3 Bestellschlüssen, offene Positionen + Bestelltext, Artikel mit Preisalter und Hinweis „bei X günstiger“, abhängige Rezepte mit Anteil am Wareneinsatz, geschätztes Einkaufsvolumen/Woche, letzte Preisänderungen und Wareneingänge. Am Handy Kartenliste statt Tabelle
 - ✅ 3.6 Rezeptversionen (14.12.): DB-Trigger sichert den alten Stand bei Änderung an Zutaten/VK/Name/Anzahl/MwSt/Kanal/Brot in `recipe_versions` (Preis-Neuberechnungen zählen nicht). Rezept-Seite → Karte „Verlauf“ mit Änderungen + damaligem Wareneinsatz, „Vorherigen Stand laden“ (erst Speichern übernimmt)
 
 ## Etappe 4 – Später / gemeinsam
