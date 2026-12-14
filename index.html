@@ -3529,7 +3529,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
     if(!cheapestV) return;
     const deltaPPU=defPPU-cheapestPPU; let annualSaving=0; const refs=[];
     recipes.filter(r=>!r.archiv&&(r.zutaten||[]).some(z=>z.art===art.id)).forEach(rec=>{
-      const m=(rec.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+(z.menge||0),0);
+      const m=(rec.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+(z.menge||0)*toBaseMultiplier(z.einheit)/yieldFactor(z),0);
       refs.push({name:rec.name,menge:m}); if(rec.anzahl) annualSaving+=deltaPPU*m*rec.anzahl*52;
     });
     if(refs.length) savingsOpps.push({art,cheapestV,deltaPPU,annualSaving,refs});
