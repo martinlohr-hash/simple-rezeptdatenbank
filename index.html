@@ -258,6 +258,15 @@ function ampelWE(pct, target=WE_CTX.target) {
 }
 const WE_COLOR = {green:'var(--t-16a34a,#16a34a)', yellow:'var(--t-d97706,#d97706)', red:'var(--t-dc2626,#dc2626)'};
 const WE_LABEL = {green:'Im Ziel', yellow:'Über Ziel', red:'Kritisch'};
+// Rezeptfilter aus Kacheln/Hinweisen: Ampelstufe oder Sammelfilter
+const REC_FILTER_LABEL = {...WE_LABEL, over:'Wareneinsatz über Ziel', lowdb:'DB unter Ziel'};
+const recipeMatchesFilter = (r, f) => {
+  if (!f) return true;
+  if (r.archiv) return false;
+  if (f==='over') return ampelWE(r.wePct)!=='green';
+  if (f==='lowdb') return r.kanal!=='liefer' && (r.dbNetto||0) < targetDBCtx();
+  return ampelWE(r.wePct)===f;
+};
 const weColorFor = (pct, target) => WE_COLOR[ampelWE(pct, target)];
 
 function pricePerUnit(art, variantLief) {
@@ -608,7 +617,16 @@ function QuickPriceModal({art, onSave, onClose}) {
   );
 }
 
-function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, onNewArticle}) {
+// Statusfilter der Artikelliste (Desktop-Spalte, Handy-Chip, Sprünge aus dem Dashboard)
+const ART_STATUS_LABEL = {stale:'Älterer Preis', red:'Veraltet', yellow:'>3 Mon.', green:'Aktuell', unknown:'Preis unbekannt', noAllergen:'Allergene fehlen'};
+function articleMatchesStatus(a, f, warnDays, alertDays) {
+  if (!f || f==='all') return true;
+  if (f==='noAllergen') return !(getKat(a)==='Nonfood' || Array.isArray(a.allergene) || (VP_AGE_CTX.map[a.id]?.zutaten||[]).length);
+  const age = bestPriceAge(a, warnDays, alertDays) || 'unknown';
+  return f==='stale' ? ['yellow','red'].includes(age) : age===f;
+}
+
+function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, onNewArticle, statusFilter='all', onClearStatus}) {
   const [q, setQ] = useState('');
   const [showFav, setShowFav] = useState(false);
   const [showArchiv, setShowArchiv] = useState(false);
@@ -621,9 +639,10 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
     articles
       .filter(a=>showArchiv?a.archiv:!a.archiv)
       .filter(a=>!showFav||a.fav)
+      .filter(a=>articleMatchesStatus(a, statusFilter, warnDays, alertDays))
       .filter(a=>!q||a.name.toLowerCase().includes(q.toLowerCase())||(a.lief||'').toLowerCase().includes(q.toLowerCase()))
       .sort((a,b)=>a.name.localeCompare(b.name,'de')),
-    [articles,q,showFav,showArchiv]
+    [articles,q,showFav,showArchiv,statusFilter,warnDays,alertDays]
   );
 
   const ageLabel = age=>age==='red'?'Veraltet':age==='yellow'?'Prüfung in 3 Mon.':'Aktuell';
@@ -637,6 +656,8 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
           style={{width:'100%',padding:'10px 12px 10px 34px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,fontSize:15,outline:'none',background:'var(--b-fff,#fff)',boxSizing:'border-box',WebkitAppearance:'none'}}/>
       </div>
 
+      {statusFilter!=='all'&&<button className="chip" onClick={onClearStatus} title="Filter aufheben" style={{marginBottom:10}}>
+        Nur: {ART_STATUS_LABEL[statusFilter]||statusFilter} ✕</button>}
       {/* Stats */}
       <div className="mob-stat-chips">
         <div className="mob-stat-chip">
@@ -973,12 +994,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
       if (!showArchiv && a.archiv) return false;
       if (showFav && !a.fav) return false;
       if (statusFilter !== 'all') {
-        if (statusFilter==='noAllergen') {
-          if (getKat(a)==='Nonfood' || Array.isArray(a.allergene) || (VP_AGE_CTX.map[a.id]?.zutaten||[]).length) return false;
-        } else {
-          const age = bestPriceAge(a, warnDays, alertDays) || 'unknown';
-          if (age !== statusFilter) return false;
-        }
+        if (!articleMatchesStatus(a, statusFilter, warnDays, alertDays)) return false;
       }
       if (lieferantFilter !== 'all' && (a.lief||'') !== lieferantFilter) return false;
       return !q || a.name.toLowerCase().includes(q.toLowerCase()) || (a.lief||'').toLowerCase().includes(q.toLowerCase());
@@ -1033,6 +1049,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
   if (isMobile) return (
     <div className="tab-content">
       <MobileArticleView articles={articles} warnDays={warnDays} alertDays={alertDays} onEdit={handleMobileEdit} onToggleFav={toggleFav}
+        statusFilter={statusFilter} onClearStatus={()=>setStatusFilter('all')}
         onNewArticle={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false})}/>
       {quickEditArt&&<QuickPriceModal art={quickEditArt} onClose={()=>setQuickEditArt(null)}
         onSave={art=>{doSaveArt(art);setQuickEditArt(null);}}/>}
@@ -1101,8 +1118,9 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
             </th>
             <SortTh col="datum">Preisdatum</SortTh>
             <th style={{padding:'9px 12px'}}>
-              <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} style={{background:'transparent',border:'none',outline:'none',fontWeight:600,fontSize:11,color:statusFilter==='red'?'var(--t-dc2626,#dc2626)':statusFilter==='yellow'?'var(--t-d97706,#d97706)':statusFilter==='green'?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',cursor:'pointer',padding:0,appearance:'none',WebkitAppearance:'none'}}>
+              <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} style={{background:'transparent',border:'none',outline:'none',fontWeight:600,fontSize:11,color:statusFilter==='red'?'var(--t-dc2626,#dc2626)':(statusFilter==='yellow'||statusFilter==='stale')?'var(--t-d97706,#d97706)':statusFilter==='green'?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',cursor:'pointer',padding:0,appearance:'none',WebkitAppearance:'none'}}>
                 <option value="all">Status{statusFilter==='all'?' ▲':' ▼'}</option>
+                <option value="stale">Älterer Preis</option>
                 <option value="red">Veraltet</option>
                 <option value="yellow">&gt;3 Mon.</option>
                 <option value="green">Aktuell</option>
@@ -1539,7 +1557,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
   const [detail, setDetail] = useState(null);
   const [modal, setModal] = useState(null);
   const [showArchiv, setShowArchiv] = useState(false);
-  const [weFilter, setWeFilter] = useState(null); // null | 'red' | 'yellow' | 'green' – per Klick auf Kachel/Hinweis
+  const [weFilter, setWeFilter] = useState(null); // null | 'red' | 'yellow' | 'green' | 'over' | 'lowdb' – per Klick auf Kachel/Hinweis
   const [q, setQ] = useState('');
   const [sort, setSort] = useLS('simple_recipe_sort', {col:'name', dir:'asc'});
   const recVal = (r, col) => ({name:r.name, vk:r.kanal==='liefer'?null:r.vkBrutto, vkUber:r.kanal==='liefer'?r.vkBrutto:(r.vkUber||null),
@@ -1594,7 +1612,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
 
   if (modal!==null) return <RecipeModal key={modal.id||'neu'} recipe={modal} onSave={saveRecipe} onClose={closeRecipe} articles={articles} templates={templates} deliveryRate={deliveryRate}/>;
 
-  const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && (!weFilter || (!r.archiv && ampelWE(r.wePct)===weFilter)) && (!q || searchScore(r.name, q)>0));
+  const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && recipeMatchesFilter(r, weFilter) && (!q || searchScore(r.name, q)>0));
   const getKat = r => (r.kategorie==='Sandwich'?'Sandwiches':r.kategorie) ||
     (['R001','R002','R003','R004','R005','R006','R007','R008'].includes(r.id) ? 'Sandwiches' :
      ['R009','R010','R011','R012','R013'].includes(r.id) ? 'Getränke' : 'Weitere');
@@ -1630,7 +1648,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
         </label>
         <input className="search" placeholder="Rezept suchen …" value={q} onChange={e=>setQ(e.target.value)} aria-label="Rezepte durchsuchen" style={{marginLeft:8}}/>
         {weFilter&&<button className="chip" onClick={()=>setWeFilter(null)} style={{marginLeft:8}} title="Filter aufheben">
-          Nur: {WE_LABEL[weFilter]} ✕</button>}
+          Nur: {REC_FILTER_LABEL[weFilter]} ✕</button>}
         <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>openRecipe({})}>+ Neues Rezept</button>
       </div>
       {cats.map(cat=>{
@@ -3000,6 +3018,9 @@ function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles
 
 const SEV_DOT = {red:'var(--t-dc2626,#dc2626)', orange:'var(--t-d97706,#d97706)', gray:'var(--t-94a3b8,#94a3b8)'};
 
+// Kennzahl-Kachel als Knopf: führt in die passende gefilterte Liste
+const TILE_BTN = {textAlign:'left',cursor:'pointer',font:'inherit',color:'inherit',width:'100%',WebkitTapHighlightColor:'transparent'};
+
 function TodayCard({tasks=[], onTask}) {
   return (
     <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,padding:'6px 16px',marginBottom:20}}>
@@ -3219,33 +3240,34 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
 
       {/* ── Kennzahlen ── */}
       <div className="stats-row" style={{marginBottom:24}}>
-        <div className="stat-card">
+        <button type="button" className="stat-card" style={TILE_BTN} onClick={()=>onTask&&onTask('we-over')} title="Rezepte mit Wareneinsatz über Ziel zeigen">
           <div className="stat-label">Ø Wareneinsatz</div>
           <div className="stat-value" style={{color:weColorFor(avgWe,SOLL)}}>{fmtPct(avgWe)}</div>
-          <div className="stat-sub">Ziel {SOLL} % · {activeSWRecs.length} Rezepte (7 % MwSt)</div>
-        </div>
-        <div className="stat-card">
+          <div className="stat-sub">Ziel {SOLL} % · {ueberSollCount} von {activeSWRecs.length} darüber ›</div>
+        </button>
+        <button type="button" className="stat-card" style={TILE_BTN} onClick={()=>onTask&&onTask('db-low')} title="Rezepte mit DB unter Ziel zeigen">
           <div className="stat-label">Ø Deckungsbeitrag / Stück</div>
           <div className="stat-value" style={{color:avgDB>=targetDB?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)'}}>{fmt(avgDB)}</div>
-          <div className="stat-sub">Ziel {fmt(targetDB)}</div>
-        </div>
-        <div className="stat-card">
+          <div className="stat-sub">Ziel {fmt(targetDB)} · {sortedDB.filter(r=>r.kanal!=='liefer'&&r.dbNetto<targetDB).length} darunter ›</div>
+        </button>
+        <button type="button" className="stat-card" style={TILE_BTN} title="Deckungsbeitrag je Rezept zeigen"
+          onClick={()=>{setView('db');document.getElementById('auswertungen')?.scrollIntoView({behavior:'smooth',block:'start'});}}>
           <div className="stat-label">Deckungsbeitrag / Woche</div>
           <div className="stat-value">{fmt(totalDB)}</div>
-          <div className="stat-sub">bei hinterlegten Stückzahlen/Woche</div>
-        </div>
-        <div className="stat-card">
+          <div className="stat-sub">bei hinterlegten Stückzahlen/Woche ›</div>
+        </button>
+        <button type="button" className="stat-card" style={TILE_BTN} onClick={()=>onTask&&onTask('artikel-alt')} title="Artikel mit älterem Preis zeigen">
           <div className="stat-label">Aktive Artikel</div>
           <div className="stat-value">{articles.filter(a=>!a.archiv).length}</div>
-          <div className="stat-sub">{staleArts.length} mit älterem Preis</div>
-        </div>
+          <div className="stat-sub">{staleArts.length} mit älterem Preis ›</div>
+        </button>
       </div>
 
       <DataChecksCard recipes={recipes} vps={vps} articles={articles} onNavigateToRecipe={onNavigateToRecipe}
         onNavigateToVP={onNavigateToVP} onEditArticle={onEditArticle} onShowUnknownPrices={onShowUnknownPrices}/>
 
       {/* ── Auswertungen ── */}
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Auswertungen</div>
+      <div id="auswertungen" style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10,scrollMarginTop:72}}>Auswertungen</div>
       <div style={{display:'flex',gap:6,marginBottom:20}}>
         <SubBtn k="db" label="Deckungsbeitrag"/>
         <SubBtn k="margen" label="Wareneinsatz %"/>
@@ -3894,23 +3916,23 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
       {/* Kennzahlen */}
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Kennzahlen</div>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}}>
-        <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
+        <button type="button" onClick={()=>onTask&&onTask('rezepte')} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
           <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1}}>{activeSWRecs.length}</div>
           <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Aktive Rezepte</div>
-        </div>
-        <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
+        </button>
+        <button type="button" onClick={()=>onTask&&onTask('we-over')} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
           <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1,color:weColorFor(avgWe,SOLL)}}>{fmtPct(avgWe)}</div>
           <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Ø Wareneinsatz</div>
-        </div>
-        <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
+        </button>
+        <button type="button" onClick={()=>onTask&&onTask('we-over')} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
           <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1,color:ueberSollCount>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{ueberSollCount} / {activeSWRecs.length}</div>
           <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Über Soll</div>
-        </div>
-        <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
+        </button>
+        <button type="button" onClick={()=>bestDBRec&&onNavigateToRecipe&&onNavigateToRecipe(bestDBRec)} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
           {bestDBRec&&<div style={{fontSize:12,fontWeight:600,color:'var(--t-374151,#374151)',marginBottom:3,lineHeight:1.3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{bestDBRec.name}</div>}
           <div style={{fontSize:bestDBRec?19:26,fontWeight:700,letterSpacing:'-.5px',color:'#e85d04'}}>{bestDBRec?fmt(bestDBRec.dbNetto):'—'}</div>
           <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:bestDBRec?3:5}}>Bester DB</div>
-        </div>
+        </button>
       </div>
 
       {/* Sparhinweis */}
@@ -5859,6 +5881,10 @@ function App() {
             else if (go==='haccp') setTab(10);
             else if (go==='we') { setPendingRecipeFilter('red'); setTab(3); }
             else if (go==='preise') { setPendingStatusFilter('red'); setTab(1); }
+            else if (go==='we-over') { setPendingRecipeFilter('over'); setTab(3); }
+            else if (go==='db-low') { setPendingRecipeFilter('lowdb'); setTab(3); }
+            else if (go==='artikel-alt') { setPendingStatusFilter('stale'); setTab(1); }
+            else if (go==='rezepte') setTab(3);
             else if (go==='daten') document.getElementById('datenpruefung')?.scrollIntoView({behavior:'smooth',block:'start'});
           }}
           onNewArticle={()=>{setPendingModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false});setTab(1);}}
