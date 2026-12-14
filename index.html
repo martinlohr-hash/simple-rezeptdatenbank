@@ -290,7 +290,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 .mob-stat-chip-value{font-size:21px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums}
 .mob-stat-chip-label{font-size:11px;font-weight:600;color:var(--t-5e6e7f,#5e6e7f);text-transform:uppercase;letter-spacing:.3px;margin-top:3px}
 @media(max-width:767px){
-  .content{padding:0;padding-bottom:calc(var(--dock-h) + 34px + env(safe-area-inset-bottom,0px))}
+  .content{padding:12px 16px calc(var(--dock-h) + 34px + env(safe-area-inset-bottom,0px))}
   .mob-header{display:flex}
   .mob-dock{display:flex}
   .app{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
@@ -901,7 +901,7 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
   const ageLabel = age=>age==='red'?'Veraltet':age==='yellow'?'Prüfung in 3 Mon.':'Aktuell';
 
   return (
-    <div style={{padding:'12px 16px 8px'}}>
+    <div style={{paddingBottom:8}}>
       {/* Search */}
       <div style={{position:'relative',marginBottom:14}}>
         <Icon name="search" style={{position:'absolute',left:11,top:'50%',transform:'translateY(-50%)',pointerEvents:'none',opacity:.45}}/>
@@ -4855,7 +4855,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
   const bestSaving = savingsOpps[0]||null;
 
   return (
-    <div style={{padding:'12px 16px 8px'}}>
+    <div style={{paddingBottom:8}}>
 
       <div style={{marginBottom:12}}>
         <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.3px'}}>{greeting()}.</div>
