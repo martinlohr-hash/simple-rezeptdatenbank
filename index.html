@@ -5240,23 +5240,26 @@ function App() {
           if (r.data?.length) setRecipes(r.data);
           if (v.data?.length) setVPs(v.data);
           if (l.data)         setPriceLog(l.data);
-          if (s.data?.length) setSuppliers(s.data);
-          else if (!s.error && suppliers.length) {
-            // Lieferanten lagen bisher nur lokal → einmalig hochladen. Zugangsdaten nie in die DB.
+          if (!s.error) {
+            // Zusammenführen statt ersetzen: DB gewinnt bei gleicher ID, nur lokal vorhandene Lieferanten
+            // werden hochgeladen (früher lagen sie nur im Browser). Zugangsdaten nie in die DB.
             const SECRET = /(passw|kennw|\bpw\b|login|zugang)/i;
+            const dbIds = new Set((s.data||[]).map(x=>x.id));
             let stripped = 0;
-            const clean = suppliers.map(x=>{
+            const localOnly = suppliers.filter(x=>x.id&&!dbIds.has(x.id)).map(x=>{
               const lines = (x.notizen||'').split('\n');
               const keep = lines.filter(l=>!SECRET.test(l));
               stripped += lines.length-keep.length;
               return {id:x.id, name:x.name, kdnr:x.kdnr||'', url:x.url||'', notizen:keep.join('\n')};
             });
-            const up = await client.from('suppliers').upsert(clean);
-            if (up.error) addToast('error', `Lieferanten nicht gespeichert: ${up.error.message}`);
-            else {
-              setSuppliers(clean);
-              addToast('success', `${clean.length} Lieferanten in die Datenbank übernommen`+(stripped?` · ${stripped} Zeile(n) mit Zugangsdaten entfernt`:''));
-            }
+            if (localOnly.length) {
+              const up = await client.from('suppliers').upsert(localOnly);
+              if (up.error) { addToast('error', `Lieferanten nicht gespeichert: ${up.error.message}`); if (s.data?.length) setSuppliers([...s.data, ...suppliers.filter(x=>!dbIds.has(x.id))]); }
+              else {
+                setSuppliers([...(s.data||[]), ...localOnly]);
+                addToast('success', `${localOnly.length} Lieferanten in die Datenbank übernommen`+(stripped?` · ${stripped} Zeile(n) mit Zugangsdaten entfernt`:''));
+              }
+            } else if (s.data?.length) setSuppliers(s.data);
           }
         }
         // Globale Einstellungen (geräteübergreifend) laden – Tabelle darf fehlen
