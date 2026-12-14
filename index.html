@@ -23,7 +23,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 input[type=text],input[type=number],input[type=date],input[type=password],input[type=email],input[type=search],.inp-plain,select,textarea{background-color:var(--b-fff,#fff);color:var(--t-1a1a1a,#1a1a1a)}
 @media(prefers-color-scheme:dark){.btn-primary{background:#c2410c}.stat-card,.card,.modal{box-shadow:none}.modal-overlay{background:rgba(0,0,0,.65)}}
-body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--b-f3f4f6,#f3f4f6);color:var(--t-1a1a1a,#1a1a1a);min-height:100vh}
+body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;background:var(--b-f3f4f6,#f3f4f6);color:var(--t-1a1a1a,#1a1a1a);min-height:100vh}
 .app{display:flex;flex-direction:column;min-height:100vh}
 /* ── DESKTOP SHELL: Seitenleiste + Topbar ───────────────────────────────────*/
 .app.desk{flex-direction:row}
@@ -128,6 +128,12 @@ input:focus,select:focus,textarea:focus{border-color:#e85d04;box-shadow:0 0 0 2p
 .stat-sub{font-size:11px;color:var(--t-5e6e7f,#5e6e7f);margin-top:2px}
 .section-title{font-size:14px;font-weight:600;color:var(--t-374151,#374151);margin-bottom:12px}
 .empty{text-align:center;padding:48px;color:var(--t-5e6e7f,#5e6e7f);font-size:13px}
+.empty-t{font-size:14px;font-weight:600;color:var(--t-374151,#374151);margin-bottom:4px}
+.empty-h{max-width:340px;margin:0 auto;line-height:1.5}
+.empty .btn{margin-top:14px}
+.skel{display:block;border-radius:6px;background:linear-gradient(90deg,var(--d-e2e8f0,#e2e8f0) 0%,var(--b-f1f5f9,#f1f5f9) 50%,var(--d-e2e8f0,#e2e8f0) 100%);background-size:200% 100%;animation:skel 1.4s ease-in-out infinite}
+@keyframes skel{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
 .ing-row{display:grid;grid-template-columns:2fr 80px 70px 80px auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--d-f1f5f9,#f1f5f9);font-size:13px}
 .ing-row select,.ing-row input{padding:5px 8px;font-size:12px}
 .warn-banner{background:var(--b-fffbeb,#fffbeb);border:1px solid var(--d-fcd34d,#fcd34d);border-radius:6px;padding:10px 14px;font-size:13px;color:var(--t-92400e,#92400e);margin-bottom:14px;display:flex;gap:8px;align-items:flex-start}
@@ -299,7 +305,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 </style>
 </head>
 <body>
-<div id="root"><div style="min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:var(--b-f3f4f6,#f3f4f6)"><div style="font-size:42px">🥪</div><div style="font-weight:700;color:var(--t-374151,#374151);font-size:16px;letter-spacing:-.3px">Simple Kitchen OS</div><div style="font-size:13px;color:var(--t-5e6e7f,#5e6e7f)">Wird geladen…</div></div></div>
+<div id="root"><div aria-busy="true" aria-label="Wird geladen" style="min-height:100vh;background:var(--b-f3f4f6,#f3f4f6);padding:28px 16px;max-width:1200px;margin:0 auto"><span class="skel" style="width:180px;height:26px"></span><div style="display:flex;gap:8px;margin:18px 0"><span class="skel" style="width:220px;height:36px"></span><span class="skel" style="width:90px;height:36px"></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div></div></div></div>
 <script src="config.js"></script>
 <script type="text/babel">
 const {useState,useEffect,useCallback,useMemo,useRef} = React;
@@ -710,7 +716,7 @@ function QuickPriceModal({art, onSave, onClose}) {
           <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose} style={{fontSize:20,padding:'2px 8px'}}>✕</button>
         </div>
         <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:16}}>
-          Bisher: <strong>{fmt(art.ek)}</strong> → <span style={{fontFamily:'monospace'}}>{fmt(oldPpu)}/{art.e}</span>
+          Bisher: <strong>{fmt(art.ek)}</strong> → <span style={{fontVariantNumeric:'tabular-nums'}}>{fmt(oldPpu)}/{art.e}</span>
         </div>
         <label style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',display:'block',marginBottom:6}}>
           Neuer EK-Preis
@@ -721,7 +727,7 @@ function QuickPriceModal({art, onSave, onClose}) {
           style={{width:'100%',fontSize:28,fontWeight:700,padding:'10px 14px',marginBottom:10,borderRadius:8,border:'2px solid #e85d04',outline:'none'}}
         />
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-          <div style={{fontFamily:'monospace',fontSize:20,fontWeight:700}}>
+          <div style={{fontSize:20,fontWeight:700}}>
             {fmt(ppu)}<span style={{fontSize:14,fontWeight:400,color:'var(--t-5e6e7f,#5e6e7f)',fontFamily:'inherit'}}>/{art.e}</span>
           </div>
           {Math.abs(diff) > 0.001 && (
@@ -746,6 +752,46 @@ function articleMatchesStatus(a, f, warnDays, alertDays) {
   if (f==='noAllergen') return !(getKat(a)==='Nonfood' || Array.isArray(a.allergene) || (VP_AGE_CTX.map[a.id]?.zutaten||[]).length);
   const age = bestPriceAge(a, warnDays, alertDays) || 'unknown';
   return f==='stale' ? ['yellow','red'].includes(age) : age===f;
+}
+
+// Leerer Zustand: was hier erscheint + ein nächster Schritt
+function Empty({title, hint, action, onAction, style}) {
+  return (
+    <div className="empty" style={style}>
+      {title&&<div className="empty-t">{title}</div>}
+      {hint&&<div className="empty-h">{hint}</div>}
+      {action&&onAction&&<button className="btn btn-secondary btn-sm" onClick={onAction}>{action}</button>}
+    </div>
+  );
+}
+
+// Platzhalter in Form des kommenden Inhalts statt „Lade…“
+function SkelLine({w='100%', h=12, style}) {
+  return <span className="skel" style={{width:w,height:h,...style}}/>;
+}
+function SkelCards({n=6, isMobile=false}) {
+  return (
+    <div aria-busy="true" aria-label="Wird geladen" style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
+      {Array.from({length:n},(_,i)=>(
+        <div key={i} className="card" style={{padding:16,borderTop:'4px solid var(--d-e2e8f0,#e2e8f0)'}}>
+          <SkelLine w="60%" h={14}/>
+          <SkelLine w="35%" h={24} style={{marginTop:12}}/>
+          <SkelLine w="80%" style={{marginTop:12}}/>
+        </div>
+      ))}
+    </div>
+  );
+}
+function SkelRows({n=5}) {
+  return (
+    <div aria-busy="true" aria-label="Wird geladen" style={{padding:12,display:'grid',gap:12}}>
+      {Array.from({length:n},(_,i)=>(
+        <div key={i} style={{display:'flex',gap:16,alignItems:'center'}}>
+          <SkelLine w="38%"/><SkelLine w="18%"/><SkelLine w="14%" style={{marginLeft:'auto'}}/>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, onNewArticle, statusFilter='all', onClearStatus}) {
@@ -848,7 +894,9 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
             </div>
           );
         })}
-        {filtered.length===0&&<div className="empty" style={{marginTop:24}}>Keine Artikel gefunden</div>}
+        {filtered.length===0&&(q||showFav||statusFilter!=='all'
+          ? <Empty style={{marginTop:24}} title="Keine Artikel gefunden" hint="Nichts passt zu Suche oder Filter." action="Filter zurücksetzen" onAction={()=>{setQ('');setShowFav(false);onClearStatus&&onClearStatus();}}/>
+          : <Empty style={{marginTop:24}} title="Noch keine Artikel" hint="Hier stehen deine Zutaten mit Lieferant und Preis." action="+ Artikel anlegen" onAction={onNewArticle}/>)}
       </div>
     </div>
   );
@@ -1328,7 +1376,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                     ? <span title={`${cheapest.lief||'—'}: ${fmt(cheapest.ek)}\n${priciest.lief||'—'}: ${fmt(priciest.ek)}`}>{fmt(cheapest.ek)}–{fmt(priciest.ek)}</span>
                     : fmt(a.ek)}
                 </td>
-                <td style={{fontFamily:'monospace'}}>
+                <td style={{fontWeight:600}}>
                   {hasVariants
                     ? <span>{fmt(ppuMin)}–{fmt(ppuMax)}<span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>/{a.e}</span></span>
                     : <span>{fmt(ppu)}<span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>/{a.e}</span></span>}
@@ -1342,7 +1390,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                     : <span className="badge badge-gray">{a.lief||'—'}</span>}
                 </td>
                 <td>
-                  {a.datum ? <span style={{color: age==='red'?'var(--t-dc2626,#dc2626)':age==='yellow'?'var(--t-d97706,#d97706)':'var(--t-374151,#374151)', fontSize:12}}>
+                  {a.datum ? <span style={{color:'var(--t-566373,#566373)', fontSize:12}}>
                     {/^\d{4}-\d{2}-\d{2}/.test(a.datum) ? a.datum.slice(0,10).split('-').reverse().join('.') : a.datum}
                   </span> : <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:12}}>—</span>}
                 </td>
@@ -1361,7 +1409,9 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
               </tr>
             );
           })}
-          {filtered.length===0&&<tr><td colSpan={9}><div className="empty">Keine Artikel gefunden</div></td></tr>}
+          {filtered.length===0&&<tr><td colSpan={9}>{(q||showFav||statusFilter!=='all'||lieferantFilter!=='all')
+            ? <Empty title="Keine Artikel gefunden" hint="Nichts passt zu Suche oder Filter." action="Filter zurücksetzen" onAction={()=>{setQ('');setShowFav(false);setStatusFilter('all');setLieferantFilter('all');}}/>
+            : <Empty title="Noch keine Artikel" hint="Hier stehen deine Zutaten mit Lieferant und Preis." action="+ Artikel anlegen" onAction={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false})}/>}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -1696,7 +1746,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
                       style={{fontSize:12,padding:'5px 8px'}}/>
                     {(()=>{const uOpts=getIngUnits(art?.e);const allU=uOpts.includes(z.einheit)?uOpts:[z.einheit,...uOpts].filter(Boolean);return<select value={z.einheit||''} onChange={e=>{const nu=e.target.value;f('zutaten',form.zutaten.map((z2,j)=>j!==i?z2:{...z2,einheit:nu,menge:convertMenge(z2.menge,z2.einheit,nu)}));}} style={{fontSize:12,padding:'3px 4px',width:'100%'}}>{allU.map(u=><option key={u} value={u}>{u}</option>)}</select>;})()}
                     <input type="number" value={z.schwund||''} min="0" max="95" step="1" placeholder="0" title="Schwund % (Putzen/Garen): Menge ist das, was im Rezept ankommt" onChange={e=>setZutat(i,'schwund',parseFloat(e.target.value)||0)} style={{fontSize:12,padding:'5px 6px'}}/>
-                    <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:zeilKosten>0?'var(--t-374151,#374151)':'var(--t-5e6e7f,#5e6e7f)',fontFamily:'monospace',whiteSpace:'nowrap'}}>
+                    <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:zeilKosten>0?'var(--t-374151,#374151)':'var(--t-5e6e7f,#5e6e7f)',whiteSpace:'nowrap'}}>
                       {zeilKosten!=null&&zeilKosten>0 ? fmt(zeilKosten) : '—'}
                     </div>
                     <button aria-label="Entfernen" className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
@@ -1920,9 +1970,9 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                       <td>{r.kanal==='liefer' ? <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span> : fmt(r.vkBrutto)}</td>
                       <td>{r.kanal==='liefer' ? fmt(r.vkBrutto) : r.vkUber ? fmt(r.vkUber) : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                       <td>{fmt(r.weEuro)}</td>
-                      <td style={{fontFamily:'monospace'}}>{fmtPct(r.wePct)}</td>
-                      <td style={{fontFamily:'monospace',fontWeight:600}}>{r.kanal==='liefer' ? <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span> : fmt(r.dbNetto)}</td>
-                      <td style={{fontFamily:'monospace',fontWeight:600}}>{r.dbUber!=null ? fmt(r.dbUber) : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
+                      <td style={{fontVariantNumeric:'tabular-nums'}}>{fmtPct(r.wePct)}</td>
+                      <td style={{fontWeight:600}}>{r.kanal==='liefer' ? <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span> : fmt(r.dbNetto)}</td>
+                      <td style={{fontWeight:600}}>{r.dbUber!=null ? fmt(r.dbUber) : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                       <td><span className="badge badge-gray">{r.mwst}%</span></td>
                       <td>
                         <span className={`ampel ${a}`}><span className="dot"/>
@@ -1996,14 +2046,14 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                           return (
                             <tr key={i} style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
                               <td style={{padding:'6px 10px'}}>{z.name||z.art||'—'}{z.variantLief&&z.variantLief!==art?.lief&&<span style={{color:'var(--t-5e6e7f,#5e6e7f)',marginLeft:4}}>({z.variantLief})</span>}</td>
-                              <td style={{padding:'6px 10px',textAlign:'right',fontFamily:'monospace'}}>{fmtMenge(z.menge,z.einheit)}{parseFloat(z.schwund)>0&&<span style={{color:'var(--t-b45309,#b45309)',marginLeft:4}} title="Schwund beim Putzen/Garen">−{z.schwund}%</span>}</td>
-                              <td style={{padding:'6px 10px',textAlign:'right',fontFamily:'monospace',fontWeight:600}}>{kosten!=null?fmt(kosten):'—'}</td>
+                              <td style={{padding:'6px 10px',textAlign:'right'}}>{fmtMenge(z.menge,z.einheit)}{parseFloat(z.schwund)>0&&<span style={{color:'var(--t-b45309,#b45309)',marginLeft:4}} title="Schwund beim Putzen/Garen">−{z.schwund}%</span>}</td>
+                              <td style={{padding:'6px 10px',textAlign:'right',fontWeight:600}}>{kosten!=null?fmt(kosten):'—'}</td>
                             </tr>
                           );
                         })}
                         <tr style={{borderTop:'2px solid var(--d-e2e8f0,#e2e8f0)',background:'var(--b-f8fafc,#f8fafc)'}}>
                           <td colSpan={2} style={{padding:'7px 10px',fontWeight:600,fontSize:12}}>Wareneinsatz gesamt</td>
-                          <td style={{padding:'7px 10px',textAlign:'right',fontFamily:'monospace',fontWeight:700,color:'#e85d04'}}>{fmt(detail.weEuro)}</td>
+                          <td style={{padding:'7px 10px',textAlign:'right',fontWeight:700,color:'#e85d04'}}>{fmt(detail.weEuro)}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -2225,7 +2275,7 @@ function VPTab({vps, setVPs, articles, setArticles, upsert, pendingModal=null, o
                 <td><strong>{vp.name}</strong></td>
                 <td>{vp.outputKg} kg</td>
                 <td>{fmt(vp.kosten)}</td>
-                <td style={{fontFamily:'monospace',fontWeight:600,color:'#e85d04'}}>{fmt(vp.preisKg)}</td>
+                <td style={{fontWeight:600,color:'#e85d04'}}>{fmt(vp.preisKg)}</td>
                 <td style={{color:'var(--t-566373,#566373)',fontSize:12}}>{vp.zutaten.length} Pos.</td>
                 <td>{inArts?<span className="badge badge-green">✓ Synced</span>:<span className="badge badge-gray">—</span>}</td>
                 <td style={{display:'flex',gap:2}} onClick={e=>e.stopPropagation()}>
@@ -2580,9 +2630,9 @@ Antworte NUR mit gültigem JSON:
                         onClick={()=>setNewArtModal({posIndex:i,name:p.name.trim(),ek:ppu,einheit:p.einheit||'KG'})}>+</button>
                     </div>
                   </td>
-                  <td style={{fontFamily:'monospace',whiteSpace:'nowrap'}}>{p.menge} {p.einheit}</td>
-                  <td style={{fontFamily:'monospace',fontWeight:600}}>{fmt(ppu)}</td>
-                  <td style={{fontFamily:'monospace'}}>
+                  <td style={{whiteSpace:'nowrap'}}>{p.menge} {p.einheit}</td>
+                  <td style={{fontWeight:600}}>{fmt(ppu)}</td>
+                  <td style={{fontVariantNumeric:'tabular-nums'}}>
                     {eff?fmt(pricePerUnit(eff,variantLiefFor(eff))):'—'}
                     {eff&&invoiceLief&&eff.lief&&invoiceLief!==eff.lief&&(
                       <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)'}}>
@@ -2633,7 +2683,9 @@ function PriceLogTab({priceLog, setPriceLog}) {
             <th>Datum</th><th>Produkt</th><th>Alt</th><th>Neu</th><th>Δ</th><th>Quelle</th><th>Status</th>
           </tr></thead>
           <tbody>
-          {filtered.length===0&&<tr><td colSpan={7}><div className="empty">Keine Einträge</div></td></tr>}
+          {filtered.length===0&&<tr><td colSpan={7}>{q
+            ? <Empty title="Keine Einträge gefunden" hint={`Nichts zu „${q}“.`} action="Suche leeren" onAction={()=>setQ('')}/>
+            : <Empty title="Noch keine Preisänderungen" hint="Jede Preisänderung aus Rechnungen und Artikeln landet hier. Lies eine Rechnung ein, um zu starten."/>}</td></tr>}
           {filtered.map(l=>{
             const diff = l.altPreis ? ((l.neuPreis-l.altPreis)/l.altPreis*100) : null;
             const ign = l.status==='ignoriert';
@@ -2642,8 +2694,8 @@ function PriceLogTab({priceLog, setPriceLog}) {
               <tr key={l.id} style={ign?{opacity:.5,textDecoration:'line-through'}:{}} title={ign?'Ignoriert – nicht übernommen':undefined}>
                 <td style={{fontSize:12,color:'var(--t-566373,#566373)'}}>{d10&&/^\d{4}-\d{2}-\d{2}$/.test(d10)?d10.split('-').reverse().join('.'):(d10||'—')}</td>
                 <td><strong>{l.produkt}</strong></td>
-                <td style={{fontFamily:'monospace'}}>{l.altPreis>0?fmt(l.altPreis):<span style={{fontFamily:'inherit',fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Erstpreis</span>}</td>
-                <td style={{fontFamily:'monospace',fontWeight:600}}>{fmt(l.neuPreis)}</td>
+                <td style={{fontVariantNumeric:'tabular-nums'}}>{l.altPreis>0?fmt(l.altPreis):<span style={{fontFamily:'inherit',fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Erstpreis</span>}</td>
+                <td style={{fontWeight:600}}>{fmt(l.neuPreis)}</td>
                 <td>{diff!=null?<span className={diff>0?'price-up':'price-down'}>{diff>0?'▲':'▼'}{fmtPct(Math.abs(diff))}</span>:'—'}</td>
                 <td><span className="badge badge-gray">{l.quelle||'—'}</span></td>
                 <td><span className={`badge badge-${l.status==='bestätigt'?'green':'gray'}`}>{l.status||'—'}</span></td>
@@ -3382,7 +3434,7 @@ function SupplierTab({suppliers, setSuppliers, upsert, del, isMobile=false, pend
               </span>
               <span aria-hidden="true" style={{color:'var(--t-94a3b8,#94a3b8)',fontSize:18}}>›</span>
             </button>);})}
-          {!filtered.length&&<div className="empty">Keine Lieferanten gefunden</div>}
+          {!filtered.length&&<Empty title={q?'Keine Lieferanten gefunden':'Noch keine Lieferanten'} hint={q?`Nichts zu „${q}“.`:'Hier stehen deine Lieferanten mit Liefertagen, Bestellschluss und Kontakt.'} action={q?'Suche leeren':'+ Lieferant anlegen'} onAction={()=>q?setQ(''):setModal({})}/>}
         </div>
       ) : (
       <div className="card">
@@ -3413,7 +3465,7 @@ function SupplierTab({suppliers, setSuppliers, upsert, del, isMobile=false, pend
                 </td>
               </tr>
             ))}
-            {!filtered.length&&<tr><td colSpan={6}><div className="empty">Keine Lieferanten gefunden</div></td></tr>}
+            {!filtered.length&&<tr><td colSpan={6}><Empty title={q?'Keine Lieferanten gefunden':'Noch keine Lieferanten'} hint={q?`Nichts zu „${q}“.`:'Hier stehen deine Lieferanten mit Liefertagen, Bestellschluss und Kontakt.'} action={q?'Suche leeren':'+ Lieferant anlegen'} onAction={()=>q?setQ(''):setModal({})}/></td></tr>}
           </tbody>
         </table>
       </div>
@@ -3493,7 +3545,7 @@ function VorlagenModal({tpl, articles, onSave, onClose}) {
                     style={{fontSize:12,padding:'5px 8px'}}/>
                   <span style={{fontSize:12,color:'var(--t-566373,#566373)',padding:'5px 4px',textAlign:'center'}}>{z.einheit||art?.e ? unitLabel(z.einheit||art?.e) : '—'}</span>
                   <input type="number" value={z.schwund||''} min="0" max="95" step="1" placeholder="0" title="Schwund % (Putzen/Garen): Menge ist das, was im Rezept ankommt" onChange={e=>setZutat(i,'schwund',parseFloat(e.target.value)||0)} style={{fontSize:12,padding:'5px 6px'}}/>
-                  <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:'var(--t-374151,#374151)',fontFamily:'monospace'}}>
+                  <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:'var(--t-374151,#374151)'}}>
                     {art&&z.menge ? fmt(ppu*z.menge*toBaseMultiplier(z.einheit)/yieldFactor(z)) : '—'}
                   </div>
                   <button aria-label="Entfernen" className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
@@ -3545,7 +3597,7 @@ function VorlagenTab({templates, setTemplates, articles}) {
               </td>
             </tr>
           ))}
-          {!templates.length&&<tr><td colSpan={3}><div className="empty">Noch keine Vorlagen</div></td></tr>}
+          {!templates.length&&<tr><td colSpan={3}><Empty title="Noch keine Vorlagen" hint="Vorlagen sind Zutatenlisten, aus denen du neue Rezepte schnell startest." action="+ Neue Vorlage" onAction={()=>setModal({name:'',zutaten:[]})}/></td></tr>}
           </tbody>
         </table>
       </div>
@@ -4217,7 +4269,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
                   <td>{a.lief||'—'}</td>
                   <td>{a._nd ? new Date(a._nd).toLocaleDateString('de-DE') : '—'}</td>
                   <td>{fmt(a.ek)}</td>
-                  <td style={{fontFamily:'monospace'}}>{a.days<9999?a.days+'d':'—'}</td>
+                  <td style={{fontVariantNumeric:'tabular-nums'}}>{a.days<9999?a.days+'d':'—'}</td>
                   <td><span className={`ampel ${bestPriceAge(a,warnDays,alertDays)==='red'?'red':'yellow'}`}><span className="dot"/>{bestPriceAge(a,warnDays,alertDays)==='red'?'Kritisch':'Veraltet'}</span></td>
                   <td><button className="btn btn-primary btn-xs" onClick={()=>setEditArt({...a})}>Preis aktualisieren</button></td>
                 </tr>
@@ -4297,13 +4349,13 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
                           <td><strong>{r.name}</strong></td>
                           <td><span className={`ampel ${ampelWE(wePctOld)}`}><span className="dot"/>{fmtPct(wePctOld)}</span></td>
                           <td><span className={`ampel ${ampelWE(wePctNew)}`}><span className="dot"/>{fmtPct(wePctNew)}</span></td>
-                          <td style={{fontFamily:'monospace',fontWeight:700,color:dWE>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dWE>0?'+':''}{fmtPct(dWE)}</td>
-                          <td style={{fontFamily:'monospace'}}>{fmt(dbOld)}</td>
-                          <td style={{fontFamily:'monospace',fontWeight:700,color:dDB<0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dDB>=0?'+':''}{fmt(dDB)}</td>
-                          <td style={{fontFamily:'monospace',fontWeight:700,color:annualDelta!=null?(annualDelta<0?'var(--t-dc2626,#dc2626)':annualDelta>0?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)'):'var(--t-5e6e7f,#5e6e7f)'}}>
+                          <td style={{fontWeight:700,color:dWE>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dWE>0?'+':''}{fmtPct(dWE)}</td>
+                          <td style={{fontVariantNumeric:'tabular-nums'}}>{fmt(dbOld)}</td>
+                          <td style={{fontWeight:700,color:dDB<0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dDB>=0?'+':''}{fmt(dDB)}</td>
+                          <td style={{fontWeight:700,color:annualDelta!=null?(annualDelta<0?'var(--t-dc2626,#dc2626)':annualDelta>0?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)'):'var(--t-5e6e7f,#5e6e7f)'}}>
                             {annualDelta!=null ? <>{annualDelta>=0?'+':''}{fmt(annualDelta)}</> : <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontWeight:400}}>—</span>}
                           </td>
-                          <td style={{fontFamily:'monospace',fontWeight:700,color:per100Delta<0?'var(--t-dc2626,#dc2626)':per100Delta>0?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)'}}>
+                          <td style={{fontWeight:700,color:per100Delta<0?'var(--t-dc2626,#dc2626)':per100Delta>0?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)'}}>
                             {per100Delta>=0?'+':''}{fmt(per100Delta)}
                           </td>
                         </tr>
@@ -4330,11 +4382,11 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
                       {szVPResults.map(({vp,kostenOld,kostenNew,dKosten,dPreisKg})=>(
                         <tr key={vp.id}>
                           <td><strong>{vp.name}</strong></td>
-                          <td style={{fontFamily:'monospace'}}>{fmt(kostenOld)}</td>
-                          <td style={{fontFamily:'monospace'}}>{fmt(kostenNew)}</td>
-                          <td style={{fontFamily:'monospace',fontWeight:700,color:dKosten>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dKosten>=0?'+':''}{fmt(dKosten)}</td>
+                          <td style={{fontVariantNumeric:'tabular-nums'}}>{fmt(kostenOld)}</td>
+                          <td style={{fontVariantNumeric:'tabular-nums'}}>{fmt(kostenNew)}</td>
+                          <td style={{fontWeight:700,color:dKosten>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dKosten>=0?'+':''}{fmt(dKosten)}</td>
                           <td style={{color:'var(--t-566373,#566373)'}}>{vp.outputKg} kg</td>
-                          <td style={{fontFamily:'monospace',fontWeight:700,color:dPreisKg>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dPreisKg>=0?'+':''}{fmt(dPreisKg)}/kg</td>
+                          <td style={{fontWeight:700,color:dPreisKg>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{dPreisKg>=0?'+':''}{fmt(dPreisKg)}/kg</td>
                         </tr>
                       ))}
                     </tbody>
@@ -4764,7 +4816,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
       {/* Kritische Rezepte */}
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Kritische Rezepte</div>
       <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,overflow:'hidden',marginBottom:14}}>
-        {critRecs.length===0&&<div style={{padding:'20px',textAlign:'center',fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Keine Rezepte vorhanden</div>}
+        {critRecs.length===0&&<Empty style={{padding:20}} title="Noch keine Rezepte" hint="Hier erscheinen die Rezepte mit dem höchsten Wareneinsatz, sobald du welche anlegst."/>}
         {critRecs.map((r,i)=>{
           const barPct=Math.min(r.wePct/50*100,100); const col=weColor(r.wePct);
           return (
@@ -6397,7 +6449,7 @@ function SpotcheckReport({client, sc, name, unit, faktor, art, usage=[], recipes
   const fmtE = e => e==null ? '' : (e<0?'−':'')+Math.abs(e).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
   const fmtD = d => d.split('-').reverse().slice(0,2).join('.')+'.';
 
-  let body = <div style={{padding:12}}>Lade Bericht…</div>;
+  let body = <SkelRows/>;
   if (err) body = <div style={{padding:12,color:'var(--t-dc2626,#dc2626)'}}>Fehler: {err}</div>;
   else if (data) {
     const {counts, rows} = stockIntervals(data.moves, data.sales, perRec, schedule, sc.toleranz_pct);
@@ -6529,7 +6581,7 @@ function StockLossReport({client, rows=[], articles=[], recipes=[], usage=[], sc
   const fmtQ = (q,u) => fmtNum(q,3)+' '+u;
   const fmtE = e => e==null ? '–' : (e<0?'−':e>0?'+':'')+Math.abs(e).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
   const fmtD = d => d.split('-').reverse().slice(0,2).join('.')+'.';
-  let body = <div style={{padding:12}}>Lade Auswertung…</div>;
+  let body = <SkelRows/>;
   if (err) body = <div style={{padding:12,color:'var(--t-dc2626,#dc2626)'}}>Fehler: {err}</div>;
   else if (data) {
     const list = stockLossReport({rows, moves:data.moves, sales:data.sales, usage, articles, schedule, from});
@@ -6962,7 +7014,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
         usage={scUsage(scReport)} recipes={recipes} schedule={schedule} onClose={()=>setScReport(null)}/>}
       {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes} locs={locsOfArticle(scCount.article_id, artLoc, locs)} art={articles.find(a=>a.id===scCount.article_id)}
         isMobile={isMobile} addToast={addToast} onClose={()=>setScCount(null)} onSaved={()=>{setScCount(null);reload();}}/>}
-      {loading ? <div className="card" style={{padding:20}}>Lade Bestand…</div> : (
+      {loading ? <SkelCards isMobile={isMobile}/> : (
         <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
           {rows.map(r=>(
             <div key={r.article_id} className="card" role="button" tabIndex={0} onClick={()=>openSel(r)} onKeyDown={e=>{if(e.key==='Enter')openSel(r);}} style={{padding:16,borderTop:`4px solid ${col(r.status)}`,cursor:'pointer'}}>
@@ -7855,15 +7907,28 @@ function App() {
   },[client]);
 
   // ── Upsert helper (called explicitly by save functions via props) ──
+  // Optimistisch: Ansicht ist schon geändert. Schlägt das Speichern fehl, gilt wieder der Stand der Datenbank.
+  const rollback = useCallback(async (table) => {
+    const set = {articles:setArticles, recipes:setRecipes, vorprodukte:setVPs, suppliers:setSuppliers}[table];
+    if (!client || !set) return false;
+    const {data, error} = await client.from(table).select('*').order('name');
+    if (error || !data) return false;
+    if (table==='articles') {
+      const favIds = new Set(JSON.parse(localStorage.getItem('simple_favs')||'[]'));
+      set(data.map(art=>({...art, fav: art.fav || favIds.has(art.id)})));
+    } else set(data);
+    return true;
+  },[client]);
+
   const upsert = useCallback(async (table, item, {silent}={}) => {
     if (!client) return;
     setSyncStatus('syncing');
     const {error} = await client.from(table).upsert(
       Array.isArray(item) ? item : [item]
     );
-    if (error) { setSyncStatus('error'); setSyncError(error.message); addToast('error', `Fehler: ${error.message}`); }
+    if (error) { setSyncStatus('error'); setSyncError(error.message); const back = await rollback(table); addToast('error', `Nicht gespeichert: ${error.message}`+(back?' · Änderung zurückgenommen':'')); }
     else { setSyncStatus('ok'); if (!silent) addToast('success', 'Gespeichert'); }
-  },[client, addToast]);
+  },[client, addToast, rollback]);
 
   const syncFav = useCallback(async (artId, fav) => {
     if (!client) return;
@@ -7984,9 +8049,9 @@ function App() {
     if (!client) return;
     setSyncStatus('syncing');
     const {error} = await client.from(table).delete().eq('id', id);
-    if (error) { setSyncStatus('error'); setSyncError(error.message); addToast('error', `Fehler: ${error.message}`); }
+    if (error) { setSyncStatus('error'); setSyncError(error.message); const back = await rollback(table); addToast('error', `Nicht gelöscht: ${error.message}`+(back?' · wiederhergestellt':'')); }
     else { setSyncStatus('ok'); addToast('success', 'Gelöscht'); }
-  },[client, addToast]);
+  },[client, addToast, rollback]);
 
   // Seed-merge for local mode
   useEffect(()=>{
@@ -8033,11 +8098,17 @@ function App() {
   };
   useSwipeBack(isMobile && SWIPE_BACK_ON);
 
+  // Erstladen: Gerüst der Seite statt Ladebildschirm
   if (loading && client) return (
-    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,background:'var(--b-f3f4f6,#f3f4f6)'}}>
-      <div style={{fontSize:40}}>☁️</div>
-      <div style={{fontWeight:600,color:'var(--t-374151,#374151)',fontSize:16}}>Lade Daten von Supabase…</div>
-      <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Erstverbindung kann einen Moment dauern</div>
+    <div style={{minHeight:'100vh',background:'var(--b-f3f4f6,#f3f4f6)',display:'flex'}} aria-busy="true" aria-label="Daten werden geladen">
+      {!isMobile&&<div style={{width:220,padding:'24px 16px',display:'grid',gap:14,alignContent:'start',borderRight:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
+        <SkelLine w="70%" h={18}/>{Array.from({length:9},(_,i)=><SkelLine key={i} w={`${55+(i*17)%35}%`}/>)}
+      </div>}
+      <div style={{flex:1,padding:isMobile?16:28,maxWidth:1200}}>
+        <SkelLine w={180} h={26}/>
+        <div style={{display:'flex',gap:8,margin:'18px 0'}}><SkelLine w={220} h={36}/><SkelLine w={90} h={36}/></div>
+        <SkelCards n={isMobile?4:9} isMobile={isMobile}/>
+      </div>
     </div>
   );
 
