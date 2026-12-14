@@ -21,7 +21,7 @@
 :root{--b-e2e8f0:#e2e8f0;--b-eff6ff:#eff6ff;--b-f0fdf4:#f0fdf4;--b-f1f5f9:#f1f5f9;--b-f3f4f6:#f3f4f6;--b-f5f3ff:#f5f3ff;--b-f7f8fb:#f7f8fb;--b-f8fafc:#f8fafc;--b-fafbfc:#fafbfc;--b-fecaca:#fecaca;--b-fee2e2:#fee2e2;--b-fef2f2:#fef2f2;--b-fef9f0:#fef9f0;--b-fff:#fff;--b-fff7ed:#fff7ed;--b-fff7f3:#fff7f3;--b-fffbeb:#fffbeb;--d-5e6e7f:#5e6e7f;--d-86efac:#86efac;--d-93c5fd:#93c5fd;--d-bbf7d0:#bbf7d0;--d-bfdbfe:#bfdbfe;--d-cbd5e1:#cbd5e1;--d-ddd6fe:#ddd6fe;--d-e2e8f0:#e2e8f0;--d-f1f5f9:#f1f5f9;--d-fca5a5:#fca5a5;--d-fcd34d:#fcd34d;--d-fde68a:#fde68a;--d-fecaca:#fecaca;--d-fed7aa:#fed7aa;--t-111:#111;--t-15803d:#15803d;--t-166534:#166534;--t-16a34a:#16a34a;--t-1a1a1a:#1a1a1a;--t-1d4ed8:#1d4ed8;--t-1e40af:#1e40af;--t-374151:#374151;--t-3b82f6:#3b82f6;--t-475569:#475569;--t-566373:#566373;--t-5b21b6:#5b21b6;--t-5e6e7f:#5e6e7f;--t-6366f1:#6366f1;--t-64748b:#64748b;--t-6d28d9:#6d28d9;--t-7c3aed:#7c3aed;--t-92400e:#92400e;--t-94a3b8:#94a3b8;--t-991b1b:#991b1b;--t-b45309:#b45309;--t-b91c1c:#b91c1c;--t-c2410c:#c2410c;--t-d1d5db:#d1d5db;--t-d97706:#d97706;--t-dc2626:#dc2626;}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bar-on:#0b1410;--b-e2e8f0:#3a3f47;--b-eff6ff:#14284a;--b-f0fdf4:#12301f;--b-f1f5f9:#2a2d33;--b-f3f4f6:#121316;--b-f5f3ff:#241c3a;--b-f7f8fb:#25272c;--b-f8fafc:#212328;--b-fafbfc:#212328;--b-fecaca:#5c2020;--b-fee2e2:#4a1c1c;--b-fef2f2:#3a1618;--b-fef9f0:#33290f;--b-fff:#1c1d21;--b-fff7ed:#36210f;--b-fff7f3:#36210f;--b-fffbeb:#33290f;--d-5e6e7f:#a1abb8;--d-86efac:#1f5a37;--d-93c5fd:#2a4a7a;--d-bbf7d0:#1f5a37;--d-bfdbfe:#2a4a7a;--d-cbd5e1:#4b5563;--d-ddd6fe:#4c3a80;--d-e2e8f0:#3a3f47;--d-f1f5f9:#2a2d33;--d-fca5a5:#7f2a2a;--d-fcd34d:#7a5f14;--d-fde68a:#6b5a1a;--d-fecaca:#7f2a2a;--d-fed7aa:#7a4519;--t-111:#f2f3f5;--t-15803d:#4ade80;--t-166534:#86efac;--t-16a34a:#4ade80;--t-1a1a1a:#f2f3f5;--t-1d4ed8:#93c5fd;--t-1e40af:#93c5fd;--t-374151:#d6dbe2;--t-3b82f6:#60a5fa;--t-475569:#b3bdc9;--t-566373:#aab4c0;--t-5b21b6:#c4b5fd;--t-5e6e7f:#a1abb8;--t-6366f1:#a5b4fc;--t-64748b:#9aa6b5;--t-6d28d9:#c4b5fd;--t-7c3aed:#a78bfa;--t-92400e:#fcd34d;--t-94a3b8:#8d99a8;--t-991b1b:#fca5a5;--t-b45309:#fbbf24;--t-b91c1c:#fca5a5;--t-c2410c:#fb923c;--t-d1d5db:#4b5563;--t-d97706:#fbbf24;--t-dc2626:#f87171;}}
 *{box-sizing:border-box;margin:0;padding:0}
-input[type=text],input[type=number],input[type=date],input[type=password],input[type=email],input[type=search],select,textarea{background-color:var(--b-fff,#fff);color:var(--t-1a1a1a,#1a1a1a)}
+input[type=text],input[type=number],input[type=date],input[type=password],input[type=email],input[type=search],.inp-plain,select,textarea{background-color:var(--b-fff,#fff);color:var(--t-1a1a1a,#1a1a1a)}
 @media(prefers-color-scheme:dark){.btn-primary{background:#c2410c}.stat-card,.card,.modal{box-shadow:none}.modal-overlay{background:rgba(0,0,0,.65)}}
 body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--b-f3f4f6,#f3f4f6);color:var(--t-1a1a1a,#1a1a1a);min-height:100vh}
 .app{display:flex;flex-direction:column;min-height:100vh}
@@ -105,7 +105,7 @@ th.sortable:hover{color:var(--t-1a1a1a,#1a1a1a)}
 .modal-footer{padding:14px 20px;border-top:1px solid var(--d-e2e8f0,#e2e8f0);display:flex;justify-content:flex-end;gap:8px}
 .form-row{margin-bottom:14px}
 .form-row label{display:block;font-size:11px;font-weight:600;color:var(--t-566373,#566373);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
-input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:7px;font-size:13px;outline:none;font-family:inherit}
+input[type=text],input[type=number],input[type=date],.inp-plain,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:7px;font-size:13px;outline:none;font-family:inherit}
 input:focus,select:focus,textarea:focus{border-color:#e85d04;box-shadow:0 0 0 2px #e85d0420}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
@@ -164,7 +164,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 @keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none;}.tab-content{animation:none}.btn:active{transform:none}.modal,.modal-overlay,.slider,.slider:before,.shop-progress-bar{transition:none}}
 /* Touch: Apple HIG Standard-Controlgröße 44 pt, Eingabefelder 16 px (kein iOS-Zoom) */
-@media(pointer:coarse){.btn{min-height:44px;justify-content:center}.btn-sm,.btn-xs{min-height:36px}input[type=text],input[type=number],input[type=date],select,textarea,.search{font-size:16px}}
+@media(pointer:coarse){.btn{min-height:44px;justify-content:center}.btn-sm,.btn-xs{min-height:36px}input[type=text],input[type=number],input[type=date],.inp-plain,select,textarea,.search{font-size:16px}}
 .sup-row{display:grid;grid-template-columns:1fr 72px 90px 120px auto;gap:8px;align-items:center;margin-bottom:6px}
 @media(max-width:767px){
   .sup-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--d-e2e8f0,#e2e8f0)}
@@ -515,6 +515,52 @@ function bestSupplier(art) {
     ppu:pricePerUnit(art, s.isDefault?null:s.lief),
   })).sort((a,b)=>a.ppu-b.ppu);
   return {...scored[0], count:scored.length};
+}
+
+// ── BESTELLRHYTHMUS JE LIEFERANT ─────────────────────────────────────────────
+// suppliers.liefertage = Wochentage (0=So … 6=Sa), bestellschluss 'HH:MM', vorlauf_tage (Standard 1), mindestwert €
+const WEEKDAYS = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const findSupplier = (suppliers, name) => { const n = (name||'').trim().toLowerCase(); return n ? suppliers.find(s=>(s.name||'').trim().toLowerCase()===n) || null : null; };
+// Nächste Lieferungen, deren Bestellschluss noch nicht vorbei ist: [{delivery:Date, deadline:Date}]
+function nextDeliveries(sup, now=new Date(), count=2) {
+  const days = Array.isArray(sup?.liefertage) ? sup.liefertage.map(Number) : [];
+  if (!days.length) return [];
+  const [hh, mm] = /^\d{1,2}:\d{2}$/.test(sup.bestellschluss||'') ? sup.bestellschluss.split(':').map(Number) : [23, 59];
+  const vor = sup.vorlauf_tage==null || sup.vorlauf_tage==='' ? 1 : Math.max(0, +sup.vorlauf_tage||0);
+  const out = [];
+  for (let i=0; i<28 && out.length<count; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()+i);
+    if (!days.includes(d.getDay())) continue;
+    const dl = new Date(d.getFullYear(), d.getMonth(), d.getDate()-vor, hh, mm);
+    if (dl > now) out.push({delivery:d, deadline:dl});
+  }
+  return out;
+}
+const fmtDay = (d, now=new Date()) => {
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t)/86400000);
+  return diff===0 ? 'heute' : diff===1 ? 'morgen' : `${WEEKDAYS[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`;
+};
+const fmtClock = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const fmtDeadline = (dl, now=new Date()) => `${fmtDay(dl, now)} ${dl.getHours()===23&&dl.getMinutes()===59 ? '' : fmtClock(dl)}`.trim();
+// Wert einer Einkaufslisten-Position in € (nur wenn Menge + Einheit zur Artikeleinheit passen oder über Bestand-Faktor)
+function shopItemValue(it, art, ppu, bestandRow) {
+  const m = parseQty(it.menge); if (!(m>0) || !art || !(ppu>0)) return null;
+  const e = it.einheit || art.e;
+  if (unitLabel(e)===unitLabel(art.e)) return m*ppu;
+  if (unitsCompatible(e, art.e)) return convertMenge(m, e, art.e)*ppu;
+  if (bestandRow && unitLabel(e)===unitLabel(bestandRow.zaehl_einheit) && +bestandRow.faktor>0) return m*(+bestandRow.faktor)*ppu;
+  return null;
+}
+// Bestellvorschlag aus dem Bestand: reicht bis zur übernächsten Lieferung + Mindestbestand (in Zähleinheit, aufgerundet)
+function reorderQty(row, sup, now=new Date()) {
+  const soll = +row.soll_bestand||0, reach = +row.reichweite_tage, minB = +row.mindestbestand||0;
+  const rate = reach>0 && soll>0 ? soll/reach : null;
+  const next = nextDeliveries(sup, now, 2);
+  const until = next.length>1 ? next[1].delivery : next[0] ? new Date(next[0].delivery.getTime()+7*86400000) : new Date(now.getTime()+7*86400000);
+  const days = Math.max(1, (until - now)/86400000);
+  if (rate==null) return Math.max(1, Math.ceil(minB - soll));
+  return Math.max(1, Math.ceil(rate*days + minB - soll));
 }
 
 function uid() {
@@ -1380,7 +1426,70 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
 
 // ── RECIPE TAB ────────────────────────────────────────────────────────────────
 
-function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], deliveryRate=30}) {
+// ── REZEPTVERSIONEN ──────────────────────────────────────────────────────────
+// recipe_versions wird per DB-Trigger gefüllt (alter Stand vor jeder Änderung an Zutaten/VK/Name/…)
+function recipeDiff(older, newer, articles=[]) {
+  const out = [];
+  const nm = z => (articles.find(a=>a.id===z.art)||{}).name || z.name || z.art || 'Zutat';
+  const key = z => z.art || z.name;
+  const qty = z => fmtMenge(+z.menge||0, z.einheit);
+  if ((older.name||'')!==(newer.name||'')) out.push(`Name: ${older.name} → ${newer.name}`);
+  if (+older.vkBrutto!==+newer.vkBrutto) out.push(`VK Laden ${fmt(+older.vkBrutto)} → ${fmt(+newer.vkBrutto)}`);
+  if ((+older.vkUber||0)!==(+newer.vkUber||0)) out.push(`VK Uber ${older.vkUber?fmt(+older.vkUber):'–'} → ${newer.vkUber?fmt(+newer.vkUber):'–'}`);
+  if ((older.kanal||'laden')!==(newer.kanal||'laden')) out.push(`Kanal: ${newer.kanal==='liefer'?'nur Lieferdienst':'Laden'}`);
+  if (older.mwst!=null && newer.mwst!=null && +older.mwst!==+newer.mwst) out.push(`MwSt ${older.mwst} → ${newer.mwst} %`);
+  const a = older.zutaten||[], b = newer.zutaten||[];
+  const am = new Map(a.map(z=>[key(z),z])), bm = new Map(b.map(z=>[key(z),z]));
+  b.forEach(z=>{ const o = am.get(key(z));
+    if (!o) out.push(`+ ${nm(z)} ${qty(z)}`);
+    else if (+o.menge*toBaseMultiplier(o.einheit)!==+z.menge*toBaseMultiplier(z.einheit) || (o.schwund||0)!==(z.schwund||0)) out.push(`${nm(z)} ${qty(o)} → ${qty(z)}`);
+    else if ((o.variantLief||'')!==(z.variantLief||'')) out.push(`${nm(z)}: Lieferant ${o.variantLief||'Standard'} → ${z.variantLief||'Standard'}`);
+  });
+  a.forEach(z=>{ if (!bm.has(key(z))) out.push(`− ${nm(z)}`); });
+  if ((older.brot||'')!==(newer.brot||'')) out.push('Brot geändert');
+  if ((+older.anzahl||0)!==(+newer.anzahl||0)) out.push(`Stück/Woche ${older.anzahl||'–'} → ${newer.anzahl||'–'}`);
+  return out;
+}
+
+function RecipeHistory({client, recipe, articles=[], onLoad}) {
+  const [versions, setVersions] = useState(null);
+  const [open, setOpen] = useState(false);
+  useEffect(()=>{ let on = true;
+    if (!client || !recipe.id) { setVersions([]); return; }
+    client.from('recipe_versions').select('id,gueltig_bis,daten').eq('recipe_id', recipe.id).order('gueltig_bis',{ascending:false}).limit(50)
+      .then(({data, error})=>{ if (on) setVersions(error ? [] : (data||[])); });
+    return ()=>{ on = false; };
+  },[client, recipe.id, recipe.updated_at]);
+  if (!recipe.id || versions===null) return null;
+  // Neuester gespeicherter Stand = recipe selbst; jede Version wird mit dem nächstneueren Stand verglichen
+  const entries = versions.map((v,i)=>{ const newer = i===0 ? recipe : versions[i-1].daten;
+    return {...v, changes:recipeDiff(v.daten, newer, articles), when:new Date(v.gueltig_bis)}; });
+  const fmtWhen = d => `${d.getDate()}.${d.getMonth()+1}.${String(d.getFullYear()).slice(2)} ${fmtClock(d)}`;
+  const shown = open ? entries : entries.slice(0,3);
+  return (
+    <div className="card" style={{padding:16,marginTop:12,overflow:'visible'}}>
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Verlauf</div>
+      {entries.length===0 ? (
+        <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Noch keine Änderungen gespeichert. Ab jetzt wird jeder geänderte Stand hier festgehalten.</div>
+      ) : shown.map(v=>(
+        <div key={v.id} style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',padding:'8px 0'}}>
+          <div style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>
+            <span>geändert {fmtWhen(v.when)}</span>
+            <span title="Wareneinsatz dieses Stands zum Zeitpunkt der Änderung">vorher {fmtPct(+v.daten.wePct||0)} · {fmt(+v.daten.weEuro||0)}</span>
+          </div>
+          <ul style={{margin:'4px 0 0',paddingLeft:16,fontSize:13,lineHeight:1.5}}>
+            {(v.changes.length ? v.changes : ['Nur Kleinigkeiten (Reihenfolge, Notizen)']).map((c,i)=><li key={i}>{c}</li>)}
+          </ul>
+          <button className="btn btn-ghost btn-xs" style={{marginTop:4,color:'var(--t-566373,#566373)'}} onClick={()=>onLoad(v.daten)}
+            title="Übernimmt den vorherigen Stand in den Editor – gespeichert wird erst mit „Speichern“">Vorherigen Stand laden</button>
+        </div>
+      ))}
+      {entries.length>3 && <button className="btn btn-ghost btn-xs" onClick={()=>setOpen(o=>!o)}>{open?'Weniger':`Alle ${entries.length} anzeigen`}</button>}
+    </div>
+  );
+}
+
+function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], deliveryRate=30, client=null}) {
   const isNew = !recipe.id;
   const [form, setForm] = useState({
     name:'', vkBrutto:0, vkUber:'', weEuro:0, mwst:7, anzahl:'', brot:'', archiv:false, zutaten:[], kategorie:'Sandwiches', personen:'', ernaehrung:'Omnivore', kanal:'laden', ...recipe,
@@ -1642,6 +1751,11 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
               </div>
             );
           })()}
+          {!isNew&&<RecipeHistory client={client} recipe={recipe} articles={articles} onLoad={d=>{
+            const keep = ['name','vkBrutto','vkUber','zutaten','anzahl','mwst','kanal','brot'];
+            setForm(p=>({...p, ...Object.fromEntries(keep.filter(k=>k in d).map(k=>[k, d[k]]))}));
+            window.scrollTo({top:0, behavior:'smooth'});
+          }}/>}
           {!isNew&&<label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,cursor:'pointer',marginTop:12,padding:'0 4px'}}>
             <input type="checkbox" checked={form.archiv||false} onChange={e=>f('archiv',e.target.checked)} style={{width:'auto'}}/>
             Archiviert
@@ -1652,7 +1766,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
   );
 }
 
-function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pendingFilter=null, onPendingFilterClear, upsert, del, articles=[], templates=[], deliveryRate=30}) {
+function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pendingFilter=null, onPendingFilterClear, upsert, del, articles=[], templates=[], deliveryRate=30, client=null}) {
   const [detail, setDetail] = useState(null);
   const [modal, setModal] = useState(null);
   const [showArchiv, setShowArchiv] = useState(false);
@@ -1709,7 +1823,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
     setDetail(null);
   };
 
-  if (modal!==null) return <RecipeModal key={modal.id||'neu'} recipe={modal} onSave={saveRecipe} onClose={closeRecipe} articles={articles} templates={templates} deliveryRate={deliveryRate}/>;
+  if (modal!==null) return <RecipeModal key={modal.id||'neu'} recipe={modal} onSave={saveRecipe} onClose={closeRecipe} articles={articles} templates={templates} deliveryRate={deliveryRate} client={client}/>;
 
   const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && recipeMatchesFilter(r, weFilter) && (!q || searchScore(r.name, q)>0));
   const getKat = r => (r.kategorie==='Sandwich'?'Sandwiches':r.kategorie) ||
@@ -2521,7 +2635,7 @@ function PriceLogTab({priceLog, setPriceLog}) {
 // Import: nur ergänzen/aktualisieren (Upsert), nie löschen; Reihenfolge wegen Fremdschlüsseln.
 const BACKUP_TABLES = ['lagerort','suppliers','articles','vorprodukte','recipes','price_log','settings','haccp_log',
   'bestand_artikel','spotcheck','inventurplan','spotcheck_ignoriert','rezept_verbrauch','verkauf','bestand_bewegung',
-  'artikel_zuordnung','preis_vorschlaege'];
+  'artikel_zuordnung','preis_vorschlaege','recipe_versions'];
 const BACKUP_LOCAL_SKIP = /^(sb_|sk_)/;   // Zugangsdaten nie in die Datei
 async function fetchAllRows(client, table) {
   const out = [];
@@ -2579,10 +2693,11 @@ function DataBackup() {
     try {
       for (const t of BACKUP_TABLES) {
         const rows = j.tables[t]; if (!rows || !rows.length) continue;
-        if (t==='bestand_bewegung') {
-          // id wird von der DB vergeben → nur fehlende Buchungen ergänzen (Abgleich über Inhalt)
+        if (t==='bestand_bewegung' || t==='recipe_versions') {
+          // id wird von der DB vergeben → nur fehlende Einträge ergänzen (Abgleich über Inhalt)
           const have = await fetchAllRows(client, t);
-          const key = m => [m.datum, m.article_id, m.typ, Number(m.menge), m.created_at].join('|');
+          const key = t==='recipe_versions' ? m => [m.recipe_id, new Date(m.gueltig_bis).toISOString()].join('|')
+            : m => [m.datum, m.article_id, m.typ, Number(m.menge), m.created_at].join('|');
           const known = new Set(have.map(key));
           const add = rows.filter(m=>!known.has(key(m))).map(({id, ...rest})=>rest);
           for (let i=0; i<add.length; i+=500) { const r = await client.from(t).insert(add.slice(i,i+500)); if (r.error) throw new Error(`${t}: ${r.error.message}`); }
@@ -2862,7 +2977,7 @@ GRANT ALL ON haccp_log TO anon;`}</code>
 
 function SupplierModal({sup, onSave, onClose}) {
   const isNew = !sup.id;
-  const [form, setForm] = useState({name:'',kdnr:'',url:'',notizen:'',...sup});
+  const [form, setForm] = useState({name:'',kdnr:'',url:'',notizen:'',liefertage:[],bestellschluss:'',vorlauf_tage:1,mindestwert:null,bestellweg:'',kontakt:'',...sup});
   const f = (k,v) => setForm(p=>({...p,[k]:v}));
   const isUrl = form.url && (form.url.startsWith('http://') || form.url.startsWith('https://'));
   return (
@@ -2887,8 +3002,49 @@ function SupplierModal({sup, onSave, onClose}) {
               {isUrl&&<a href={form.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm" style={{flexShrink:0}}>↗ Öffnen</a>}
             </div>
           </div>
+          <div style={{borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)',margin:'6px 0 12px',paddingTop:12,fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)'}}>Bestellung</div>
+          <div className="form-row"><label>Liefert an</label>
+            <div style={{display:'flex',gap:6,flexWrap:'wrap'}} role="group" aria-label="Liefertage">
+              {[1,2,3,4,5,6,0].map(d=>{ const on = (form.liefertage||[]).includes(d); return (
+                <button key={d} type="button" aria-pressed={on} className={on?'btn btn-primary':'btn btn-secondary'} style={{minWidth:44,padding:'8px 0'}}
+                  onClick={()=>f('liefertage', on ? form.liefertage.filter(x=>x!==d) : [...(form.liefertage||[]), d].sort())}>{WEEKDAYS[d]}</button>);})}
+            </div>
+          </div>
+          <div className="form-grid">
+            <div className="form-row"><label>Bestellen bis (Uhrzeit)</label>
+              <input type="time" className="inp-plain" value={form.bestellschluss||''} onChange={e=>f('bestellschluss',e.target.value)}/>
+            </div>
+            <div className="form-row"><label>Tage vor Lieferung</label>
+              <select value={form.vorlauf_tage??1} onChange={e=>f('vorlauf_tage',+e.target.value)}>
+                <option value={0}>am Liefertag selbst</option><option value={1}>1 Tag vorher</option>
+                <option value={2}>2 Tage vorher</option><option value={3}>3 Tage vorher</option>
+              </select>
+            </div>
+          </div>
+          {(form.liefertage||[]).length>0 && (()=>{ const n = nextDeliveries(form)[0]; return n && (
+            <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',margin:'-4px 0 12px'}}>
+              Nächste Lieferung {fmtDay(n.delivery)} – bestellen bis {fmtDeadline(n.deadline)}.
+            </div>);})()}
+          <div className="form-grid">
+            <div className="form-row"><label>Mindestbestellwert (€ netto)</label>
+              <input type="text" inputMode="decimal" value={form.mindestwert==null?'':String(form.mindestwert).replace('.',',')}
+                onChange={e=>{ const v = e.target.value.trim(); f('mindestwert', v==='' ? null : (parseQty(v) ?? form.mindestwert)); }} placeholder="optional"/>
+            </div>
+            <div className="form-row"><label>Bestellweg</label>
+              <select value={form.bestellweg||''} onChange={e=>f('bestellweg',e.target.value)}>
+                <option value="">—</option><option value="online">Online-Shop</option><option value="email">E-Mail</option>
+                <option value="whatsapp">WhatsApp</option><option value="telefon">Telefon</option><option value="laden">Selbst abholen</option>
+              </select>
+            </div>
+          </div>
+          {['email','whatsapp','telefon'].includes(form.bestellweg) && (
+            <div className="form-row"><label>{form.bestellweg==='email'?'E-Mail-Adresse':'Telefonnummer'}</label>
+              <input type={form.bestellweg==='email'?'email':'tel'} className="inp-plain" value={form.kontakt||''} onChange={e=>f('kontakt',e.target.value)}
+                placeholder={form.bestellweg==='email'?'bestellung@…':'+49 …'}/>
+            </div>
+          )}
           <div className="form-row"><label>Notizen</label>
-            <textarea value={form.notizen} onChange={e=>f('notizen',e.target.value)} rows={3} placeholder="Ansprechpartner, Mindestbestellwert, …"/>
+            <textarea value={form.notizen} onChange={e=>f('notizen',e.target.value)} rows={3} placeholder="Ansprechpartner, Besonderheiten, …"/>
           </div>
         </div>
         <div className="modal-footer">
@@ -2934,13 +3090,17 @@ function SupplierTab({suppliers, setSuppliers, upsert, del}) {
       <div className="card">
         <table>
           <thead><tr>
-            <th>Name</th><th>KdNr.</th><th>Bestell-URL / Adresse</th><th>Notizen</th><th></th>
+            <th>Name</th><th>KdNr.</th><th>Nächste Bestellung</th><th>Bestell-URL / Adresse</th><th>Notizen</th><th></th>
           </tr></thead>
           <tbody>
             {filtered.map(s=>(
               <tr key={s.id}>
                 <td><strong>{s.name}</strong></td>
                 <td>{s.kdnr||<span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
+                <td style={{fontSize:13,whiteSpace:'nowrap'}}>{(()=>{ const n = nextDeliveries(s)[0];
+                  return n ? <><span style={{fontWeight:600}}>bis {fmtDeadline(n.deadline)}</span><br/><span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>
+                    Lieferung {fmtDay(n.delivery)} · {(s.liefertage||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>WEEKDAYS[d]).join(', ')}{s.mindestwert>0?` · ab ${fmt(s.mindestwert)}`:''}</span></>
+                    : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>; })()}</td>
                 <td>
                   {s.url
                     ? isUrl(s.url)
@@ -2955,7 +3115,7 @@ function SupplierTab({suppliers, setSuppliers, upsert, del}) {
                 </td>
               </tr>
             ))}
-            {!filtered.length&&<tr><td colSpan={5}><div className="empty">Keine Lieferanten gefunden</div></td></tr>}
+            {!filtered.length&&<tr><td colSpan={6}><div className="empty">Keine Lieferanten gefunden</div></td></tr>}
           </tbody>
         </table>
       </div>
@@ -3221,7 +3381,21 @@ function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], supplie
 
 // ── HEUTE: Aufgaben aus allen Modulen ───────────────────────────────────────
 // Liefert [{sev:'red'|'orange'|'gray', title, action, go}] – go wird in der App auf Navigation abgebildet.
-function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180, spotDue=[], spotSuggest=[], plans=[], moves=[]}) {
+// Heute Bestellschluss: Lieferanten mit offenen Listen-Positionen oder bald leeren Bestandsartikeln
+function orderDueToday({suppliers=[], list=[], articles=[], bestandRows=[], now=new Date()}) {
+  const count = {};
+  const supOf = artId => { const a = articles.find(x=>x.id===artId); const b = a ? bestSupplier(a) : null; return b&&b.lief || null; };
+  list.filter(it=>!it.checked).forEach(it=>{ const n = it.manualSupplier || (it.artId && supOf(it.artId)); if (n) count[n] = (count[n]||0)+1; });
+  const onList = new Set(list.filter(it=>!it.checked).map(it=>it.artId));
+  bestandRows.filter(r=>(r.status==='NACHBESTELLEN'||r.status==='LEER') && Number(r.soll_bestand)>=0 && !onList.has(r.article_id))
+    .forEach(r=>{ const n = supOf(r.article_id); if (n) count[n] = (count[n]||0)+1; });
+  return Object.entries(count).map(([name, n])=>{
+    const sup = findSupplier(suppliers, name); const next = nextDeliveries(sup, now)[0];
+    return next && next.deadline.toDateString()===now.toDateString() ? {name, n, next} : null;
+  }).filter(Boolean).sort((a,b)=>a.next.deadline-b.next.deadline);
+}
+
+function buildTodayTasks({orderDue=[], bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180, spotDue=[], spotSuggest=[], plans=[], moves=[]}) {
   const t = [];
   // Inventurpläne: überfällig rot, heute fällig orange („nach Ladenschluss“ erst ab 16 Uhr)
   plans.forEach(p=>{
@@ -3250,6 +3424,8 @@ function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles
     else if (r.status==='LEER') t.push({sev:'red', title:`${r.name}: rechnerisch aufgebraucht`, action:'Bestand prüfen', go:'bestand'});
     else if (r.status==='NACHBESTELLEN') t.push({sev:'orange', title:`${r.name} reicht noch ca. ${fmtNum(Math.max(0,r.reichweite_tage||0),1)} Tage`, action:'Nachbestellen', go:'bestand'});
   });
+  orderDue.forEach(o=>{ const h = (o.next.deadline - new Date())/3600000;
+    t.push({sev:h<3?'red':'orange', title:`Bestellschluss ${o.name} heute ${fmtDeadline(o.next.deadline).replace(/^heute ?/,'')||'(Tagesende)'} · ${o.n} ${o.n===1?'Position':'Positionen'}`, action:'Bestellen', go:'einkauf'}); });
   if (haccpOpenCount>0) t.push({sev:'orange', title:`${haccpOpenCount} ${haccpOpenCount===1?'Temperaturkontrolle':'Temperaturkontrollen'} offen`, action:'Erfassen', go:'haccp'});
   const crit = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
   if (crit) t.push({sev:'orange', title:`${crit} ${crit===1?'Rezept':'Rezepte'} mit Wareneinsatz über ${weLimits().crit} %`, action:'Kalkulation prüfen', go:'we'});
@@ -4597,7 +4773,18 @@ Unbekannte Werte auf null.`;
   );
 }
 
-function ShoppingTab({articles, suppliers=[], isMobile=false, list, setList}) {
+// Bestelltext für einen Lieferanten (zum Kopieren / Mail / WhatsApp)
+function orderText(sup, items, next) {
+  const lines = items.map(e=>{
+    const m = parseQty(e.menge);
+    const qty = m>0 ? `${fmtNum(m)} ${e.einheit?unitLabel(e.einheit):''}`.trim()+' ' : '';
+    return `– ${qty}${e.art ? e.art.name : e.raw}`;
+  });
+  const head = next ? `Bestellung zur Lieferung am ${WEEKDAYS_LONG[next.delivery.getDay()]}, ${next.delivery.getDate()}.${next.delivery.getMonth()+1}.` : 'Bestellung';
+  return `Hallo${sup?.name?' '+sup.name:''},\n\n${head}${sup?.kdnr?` (Kundennr. ${sup.kdnr})`:''}:\n\n${lines.join('\n')}\n\nVielen Dank!`;
+}
+
+function ShoppingTab({articles, suppliers=[], bestandRows=[], isMobile=false, list, setList, addToast}) {
   const [apiKey] = useLS('sk_simple_apikey','');
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
@@ -4694,11 +4881,83 @@ Setze artId/menge/einheit auf null wenn nicht erkennbar.`;
   const doneItems = enriched.filter(e=>e.checked);
   const groups = {};
   openItems.forEach(e=>{ if(!groups[e.supplier]) groups[e.supplier]=[]; groups[e.supplier].push(e); });
+
+  // Bestand: bald leere Artikel, die noch nicht offen auf der Liste stehen → Vorschlag beim günstigsten Lieferanten
+  const now = new Date();
+  const openArtIds = new Set(openItems.map(e=>e.artId).filter(Boolean));
+  const suggestions = bestandRows
+    .filter(r=>(r.status==='NACHBESTELLEN'||r.status==='LEER') && Number(r.soll_bestand)>=0 && !openArtIds.has(r.article_id))
+    .map(r=>{ const art = articles.find(a=>a.id===r.article_id); const best = art ? bestSupplier(art) : null;
+      const supName = (best&&best.lief) || 'Sonstiges / kein Lieferant';
+      return {row:r, art, supName, qty:reorderQty(r, findSupplier(suppliers, supName), now)}; });
+  const addSuggestion = sg => setList(prev=>[...prev,{id:'S'+uid(),raw:sg.row.name,artId:sg.row.article_id,menge:sg.qty,einheit:sg.row.zaehl_einheit||null,checked:false,manualSupplier:null}]);
+  suggestions.forEach(sg=>{ if(!groups[sg.supName]) groups[sg.supName]=[]; });
   const groupNames = Object.keys(groups).sort((a,b)=>{
     const aLast = a.startsWith('Sonstiges'), bLast = b.startsWith('Sonstiges');
     if(aLast&&!bLast) return 1; if(bLast&&!aLast) return -1;
+    // Lieferanten mit nahem Bestellschluss zuerst
+    const da = nextDeliveries(findSupplier(suppliers,a), now)[0], db = nextDeliveries(findSupplier(suppliers,b), now)[0];
+    if (da&&db) return da.deadline-db.deadline; if (da) return -1; if (db) return 1;
     return a.localeCompare(b,'de');
   });
+  const copyOrder = async (sup, items, next) => {
+    const text = orderText(sup, items, next);
+    try { await navigator.clipboard.writeText(text); addToast&&addToast('success','Bestelltext kopiert'); }
+    catch(e) { window.prompt('Bestelltext kopieren:', text); }
+  };
+  const orderLink = (sup, items, next) => {
+    if (!sup?.kontakt) return null;
+    const text = encodeURIComponent(orderText(sup, items, next));
+    if (sup.bestellweg==='email') return `mailto:${sup.kontakt}?subject=${encodeURIComponent('Bestellung'+(next?` ${next.delivery.getDate()}.${next.delivery.getMonth()+1}.`:''))}&body=${text}`;
+    if (sup.bestellweg==='whatsapp') return `https://wa.me/${sup.kontakt.replace(/[^\d]/g,'').replace(/^0/,'49')}?text=${text}`;
+    if (sup.bestellweg==='telefon') return `tel:${sup.kontakt.replace(/\s/g,'')}`;
+    return null;
+  };
+  const GroupHead = ({gn}) => {
+    const sup = findSupplier(suppliers, gn);
+    const next = nextDeliveries(sup, now)[0];
+    const items = groups[gn];
+    const values = items.map(e=>shopItemValue(e, e.art, e.best&&e.best.ppu, bestandRows.find(r=>r.article_id===e.artId)));
+    const sum = values.reduce((a,v)=>a+(v||0),0), unknown = values.filter(v=>v==null).length;
+    const hoursLeft = next ? (next.deadline-now)/3600000 : null;
+    const urgent = hoursLeft!=null && hoursLeft < 3, today = next && next.deadline.toDateString()===now.toDateString();
+    const link = items.length ? orderLink(sup, items, next) : null;
+    return (
+      <div style={{margin:'18px 0 8px'}}>
+        <div className="shop-group-title" style={{margin:0}}>
+          <span>🏪 {gn}</span>
+          <span style={{marginLeft:'auto',color:'var(--t-94a3b8,#94a3b8)',fontWeight:600}}>{items.length||''}</span>
+        </div>
+        {sup && (next || sup.mindestwert>0) && (
+          <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 10px',fontSize:12.5,color:'var(--t-475569,#475569)',marginTop:4}}>
+            {next && <span style={{fontWeight:600,color:urgent?'var(--t-dc2626,#dc2626)':today?'#d97706':undefined}}>
+              Bestellen bis {fmtDeadline(next.deadline, now)} · Lieferung {fmtDay(next.delivery, now)}</span>}
+            {sup.mindestwert>0 && items.length>0 && <span style={{color:sum>=sup.mindestwert?'var(--t-16a34a,#16a34a)':undefined}}>
+              {sum>=sup.mindestwert?'✓ ':''}≈ {fmt(sum)} von {fmt(sup.mindestwert)} Mindestwert{unknown?` (${unknown} ohne Menge)`:''}</span>}
+          </div>
+        )}
+        {items.length>0 && sup && (
+          <div style={{display:'flex',gap:6,marginTop:8,flexWrap:'wrap'}}>
+            <button className="btn btn-secondary btn-sm" onClick={()=>copyOrder(sup, items, next)}>Bestelltext kopieren</button>
+            {link && <a className="btn btn-secondary btn-sm" style={{textDecoration:'none'}} href={link} target={sup.bestellweg==='whatsapp'?'_blank':undefined} rel="noreferrer">
+              {sup.bestellweg==='email'?'Als E-Mail öffnen':sup.bestellweg==='whatsapp'?'In WhatsApp öffnen':'Anrufen'}</a>}
+            {sup.bestellweg==='online' && /^https?:\/\//.test(sup.url||'') && <a className="btn btn-secondary btn-sm" style={{textDecoration:'none'}} href={sup.url} target="_blank" rel="noreferrer">Shop öffnen ↗</a>}
+          </div>
+        )}
+      </div>
+    );
+  };
+  const SuggestRow = sg => (
+    <div key={'sg'+sg.row.article_id} className="shop-row" style={{cursor:'default',borderStyle:'dashed',opacity:.95}}>
+      <div style={{flex:1,minWidth:0}}>
+        <div className="shop-name">{sg.row.name}</div>
+        <div className="shop-meta"><span style={{color:sg.row.status==='LEER'?'var(--t-dc2626,#dc2626)':'#d97706'}}>
+          {sg.row.status==='LEER'?'rechnerisch leer':`reicht noch ca. ${fmtNum(Math.max(0,sg.row.reichweite_tage||0),1)} Tage`}</span>
+          <span style={{color:'var(--t-94a3b8,#94a3b8)'}}>Vorschlag: {fmtNum(sg.qty)} {sg.row.zaehl_einheit}</span></div>
+      </div>
+      <button className="btn btn-secondary btn-sm" onClick={()=>addSuggestion(sg)} style={{flexShrink:0}}>+ Auf die Liste</button>
+    </div>
+  );
 
   const Row = (e) => {
     const mengeStr = (e.menge!=null && e.menge!=='') ? String(e.menge).replace('.',',') : '';
@@ -4815,16 +5074,14 @@ Setze artId/menge/einheit auf null wenn nicht erkennbar.`;
         <button className="btn btn-secondary" style={{flexShrink:0}} onClick={addManual}>+ Hinzufügen</button>
       </div>
 
-      {total===0 && !scanning &&
+      {total===0 && !scanning && !suggestions.length &&
         <div className="empty">Noch keine Einkaufsliste. Fotografiere die Tafel oben, um zu starten.</div>}
 
       {groupNames.map(gn=>(
         <div key={gn}>
-          <div className="shop-group-title">
-            <span>🏪 {gn}</span>
-            <span style={{marginLeft:'auto',color:'var(--t-94a3b8,#94a3b8)',fontWeight:600}}>{groups[gn].length}</span>
-          </div>
+          <GroupHead gn={gn}/>
           {groups[gn].map(Row)}
+          {suggestions.filter(sg=>sg.supName===gn).map(SuggestRow)}
         </div>
       ))}
 
@@ -5919,7 +6176,30 @@ function stockLossReport({rows=[], moves=[], sales=[], usage=[], articles=[], sc
     (b.eur!=null)-(a.eur!=null) || Math.abs(b.eur||0)-Math.abs(a.eur||0) || Math.abs(b.pct||0)-Math.abs(a.pct||0));
 }
 
-function StockLossReport({client, rows=[], articles=[], usage=[], schedule, onClose}) {
+// Tatsächlicher Wareneinsatz je Rezept: gezählte Zutaten mit ihrem Ist/Soll-Verhältnis hochrechnen, Rest wie kalkuliert.
+// Das Verhältnis gilt je Artikel über alle Rezepte – Abweichungen lassen sich nicht einem einzelnen Rezept zuordnen.
+function recipeActualWE({list=[], usage=[], recipes=[], rows=[], articles=[]}) {
+  const byArt = Object.fromEntries(list.filter(x=>x.soll>0).map(x=>[x.id, x]));
+  const out = [];
+  recipes.filter(r=>!r.archiv && +r.weEuro>0).forEach(r=>{
+    const parts = [];
+    usage.filter(u=>u.recipe_id===r.id && byArt[u.article_id]).forEach(u=>{
+      const x = byArt[u.article_id], row = rows.find(b=>b.article_id===u.article_id) || {};
+      const ppu = ppuForCount(articles.find(a=>a.id===u.article_id), row.zaehl_einheit, row.faktor);
+      if (ppu==null) return;
+      const eur = (+u.menge||0)*ppu, ratio = x.ist/x.soll;
+      parts.push({name:x.name, eur, ratio, extra:eur*(ratio-1)});
+    });
+    if (!parts.length) return;
+    const kalk = +r.weEuro, ist = kalk + parts.reduce((s,p)=>s+p.extra,0);
+    const vkN = +r.vkBrutto>0 ? +r.vkBrutto/(1+(+r.mwst||7)/100) : 0;
+    out.push({id:r.id, name:r.name, kalk, ist, diff:ist-kalk, pctKalk: vkN?kalk/vkN*100:null, pctIst: vkN?ist/vkN*100:null,
+      cover: Math.min(1, parts.reduce((s,p)=>s+p.eur,0)/kalk), parts});
+  });
+  return out.sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+}
+
+function StockLossReport({client, rows=[], articles=[], recipes=[], usage=[], schedule, onClose}) {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [err, setErr]   = useState('');
@@ -5992,6 +6272,26 @@ function StockLossReport({client, rows=[], articles=[], usage=[], schedule, onCl
         {noEur>0 && ` Bei ${noEur} Artikel(n) fehlt der €-Wert, weil für die Zähleinheit kein Umrechnungsfaktor zur Einkaufseinheit hinterlegt ist.`}
         <div>Mehrverbrauch hat oft einfache Gründe: Portionierung, Schnittverlust, nicht gebuchter Bruch oder Personalessen, Rezeptur nicht aktuell. Minderverbrauch: Verkäufe oder Wareneingang nicht vollständig erfasst.</div>
       </div>
+      {(()=>{ const recs = recipeActualWE({list, usage, recipes, rows, articles}); if (!recs.length) return null;
+        const c = d => Math.abs(d)<0.005 ? 'inherit' : d>0 ? 'var(--t-dc2626,#dc2626)' : 'var(--t-d97706,#d97706)';
+        return (<div style={{marginTop:18}}>
+          <div style={{fontWeight:700,fontSize:15,marginBottom:2}}>Je Rezept: laut Kalkulation vs. tatsächlich</div>
+          <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:8}}>Gezählte Zutaten mit ihrer gemessenen Abweichung hochgerechnet, alle anderen Zutaten wie kalkuliert.</div>
+          <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}>
+            <thead><tr><th style={{...th,textAlign:'left'}}>Rezept</th><th style={th}>Kalkuliert</th><th style={th}>Tatsächlich</th><th style={th}>Je Stück</th><th style={{...th,textAlign:'left'}}>Davon gezählt</th></tr></thead>
+            <tbody>{recs.map(r=>(
+              <tr key={r.id} style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
+                <td style={{...td,textAlign:'left',whiteSpace:'normal',fontWeight:600}}>{r.name}</td>
+                <td style={td}>{fmt(r.kalk)}{r.pctKalk!=null&&<div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>{fmtPct(r.pctKalk)}</div>}</td>
+                <td style={{...td,fontWeight:600,color:c(r.diff)}}>{fmt(r.ist)}{r.pctIst!=null&&<div style={{fontSize:11}}>{fmtPct(r.pctIst)}</div>}</td>
+                <td style={{...td,fontWeight:600,color:c(r.diff)}}>{fmtE(r.diff)}</td>
+                <td style={{...td,textAlign:'left',whiteSpace:'normal',fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>
+                  {fmtNum(r.cover*100,0)} % des Wareneinsatzes · {r.parts.map(p=>`${p.name} ${p.ratio>=1?'+':''}${fmtNum((p.ratio-1)*100,0)} %`).join(', ')}</td>
+              </tr>))}</tbody>
+          </table></div>
+          <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:6}}>Je mehr vom Wareneinsatz gezählt wird, desto belastbarer ist der Wert. Die Abweichung eines Artikels gilt für alle Rezepte, die ihn verwenden.</div>
+        </div>);
+      })()}
     </>;
   }
   return (
@@ -6015,6 +6315,85 @@ const BESTAND_MODES = {
   ausschuss: {label:'Bruch', hint:'Bruch, Verderb, Fehlproduktion, Personalessen.'},
   verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Uber).'},
 };
+// Zählweise eines Bestandsartikels: Zähleinheit, Umrechnung zur Artikeleinheit (faktor), Mindestbestand, mitgezählte Artikel.
+// faktor = Artikel-Basiseinheit je Zähleinheit (Dose Sica = 2,65 kg). Gleiche Einheit → faktor 1.
+function BestandSettings({client, row, articles=[], onSaved, addToast}) {
+  const art = articles.find(a=>a.id===row.article_id);
+  const artUnit = unitLabel(art?.e);
+  const [unit, setUnit] = useState(row.zaehl_einheit || artUnit);
+  const [faktor, setFaktor] = useState(row.faktor!=null ? String(row.faktor).replace('.',',') : '1');
+  const [minB, setMinB] = useState(row.mindestbestand!=null ? String(row.mindestbestand).replace('.',',') : '0');
+  const [auch, setAuch] = useState(null);
+  const [pick, setPick] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(()=>{ let on=true;
+    client.from('bestand_artikel').select('auch_artikel').eq('article_id', row.article_id).maybeSingle()
+      .then(({data})=>{ if(on) setAuch(Array.isArray(data?.auch_artikel)?data.auch_artikel:[]); });
+    return ()=>{ on=false; };
+  },[row.article_id]);
+  const same = unitLabel(unit)===artUnit;
+  const f = parseQty(faktor), m = parseQty(minB);
+  const valid = unit.trim() && (same || (f!=null && f>0)) && m!=null && m>=0;
+  const changedBasis = unit.trim()!==(row.zaehl_einheit||'') || (!same && f!==Number(row.faktor));
+  const candidates = articles.filter(a=>!a.archiv && a.id!==row.article_id && !(auch||[]).includes(a.id)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  const save = async () => {
+    if (!valid) return; setSaving(true);
+    const {error} = await client.from('bestand_artikel').update({zaehl_einheit:unit.trim(), faktor:same?1:f, mindestbestand:m, auch_artikel:auch||[]}).eq('article_id', row.article_id);
+    setSaving(false);
+    if (error) { addToast&&addToast('error','Speichern fehlgeschlagen: '+error.message); return; }
+    addToast&&addToast('success','Zählweise gespeichert'); onSaved&&onSaved();
+  };
+  const lbl = {fontSize:12,fontWeight:600,color:'var(--t-566373,#566373)',display:'block',marginBottom:4};
+  return (
+    <div style={{borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)',marginTop:14,paddingTop:14}}>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:10}}>
+        <label><span style={lbl}>Gezählt wird in</span>
+          <input type="text" value={unit} onChange={e=>setUnit(e.target.value)} placeholder="z. B. Dose, Packung, kg" list="bestand-units"/>
+          <datalist id="bestand-units">{[artUnit,'Stück','Packung','Dose','Flasche','Kiste','Beutel','Glas','Eimer'].filter((x,i,a)=>x&&a.indexOf(x)===i).map(x=><option key={x} value={x}/>)}</datalist>
+        </label>
+        <label><span style={lbl}>Mindestbestand</span>
+          <input type="text" inputMode="decimal" value={minB} onChange={e=>setMinB(e.target.value)}/>
+        </label>
+      </div>
+      {same ? (
+        <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:10}}>Gleiche Einheit wie beim Einkauf ({artUnit}) – keine Umrechnung nötig.</div>
+      ) : (
+        <label style={{display:'block',marginBottom:10}}><span style={lbl}>Umrechnung</span>
+          <span style={{display:'flex',alignItems:'center',gap:8,fontSize:14}}>
+            1 {unit||'Einheit'} =
+            <input type="text" inputMode="decimal" value={faktor} onChange={e=>setFaktor(e.target.value)} style={{width:90}} aria-label="Menge je Zähleinheit"/>
+            {artUnit}
+          </span>
+        </label>
+      )}
+      {changedBasis && (row.inventur_datum) && (
+        <div style={{fontSize:12,color:'#b45309',background:'var(--b-fffbeb,#fffbeb)',borderRadius:8,padding:'8px 10px',marginBottom:10}}>
+          Achtung: Bisherige Zählungen werden mit der neuen Einheit gelesen. Nur ändern, wenn die alte Angabe falsch war – sonst danach einmal neu zählen.
+        </div>
+      )}
+      <span style={lbl}>Wird mitgezählt (gleiches Fach, gleiche Zählung)</span>
+      <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:6}}>Verbrauch dieser Artikel aus den Rezepten wird hier mit abgezogen.</div>
+      {auch===null ? <div style={{fontSize:13}}>Lade…</div> : (
+        <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:8}}>
+          {auch.map(id=>{ const a = articles.find(x=>x.id===id); return (
+            <span key={id} className="chip" style={{gap:6}}>{a?a.name:id}
+              <button onClick={()=>setAuch(l=>l.filter(x=>x!==id))} aria-label={`${a?a.name:id} entfernen`} style={{border:'none',background:'none',cursor:'pointer',color:'inherit',padding:'0 2px',fontSize:15,lineHeight:1}}>×</button>
+            </span>);})}
+          {auch.length===0 && <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Keine</span>}
+        </div>
+      )}
+      <div style={{display:'flex',gap:8,marginBottom:14}}>
+        <select value={pick} onChange={e=>setPick(e.target.value)} style={{flex:1,minWidth:0}} aria-label="Artikel zum Mitzählen">
+          <option value="">Artikel hinzufügen …</option>
+          {candidates.map(a=><option key={a.id} value={a.id}>{a.name}{a.lief?` · ${a.lief}`:''}</option>)}
+        </select>
+        <button className="btn btn-secondary" disabled={!pick||auch===null} onClick={()=>{setAuch(l=>[...l,pick]);setPick('');}}>Hinzufügen</button>
+      </div>
+      <button className="btn btn-primary" style={{width:'100%',padding:12}} disabled={!valid||saving||auch===null} onClick={save}>{saving?'Speichere…':'Zählweise speichern'}</button>
+    </div>
+  );
+}
+
 function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, shopping=[], setShopping, schedule=HACCP_SCHEDULE_DEFAULT, pendingSpotcheck=null, onPendingSpotcheckClear, onChanged}) {
   const [rows, setRows]   = useState([]);
   const [recIds, setRecIds] = useState([]);
@@ -6030,6 +6409,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
   const [selKind, setSelKind] = useState('inventur');
   const [selQty, setSelQty] = useState('');
   const [selTiming, setSelTiming] = useState('vor');
+  const [selSettings, setSelSettings] = useState(false);
   const [usage, setUsage]   = useState([]);     // rezept_artikel_verbrauch: Soll-Menge je Rezept + Artikel
   const [spots, setSpots]   = useState([]);     // Spotchecks
   const [scMoves, setScMoves] = useState([]);   // Spotcheck-Zählungen (datum, spotcheck_id)
@@ -6141,7 +6521,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
 
   const openMode = m => { setMode(m); setVals({}); setDatum(haccpDateStr()); };
   const tomorrowStr = () => haccpDateStr(new Date(Date.now()+864e5));
-  const openSel = r => { setSel(r); setSelKind(Number(r.soll_bestand)<0?'inventur':'eingang'); setSelQty(''); setSelTiming(new Date().getHours()<12?'vor':'nach'); };
+  const openSel = r => { setSel(r); setSelSettings(false); setSelKind(Number(r.soll_bestand)<0?'inventur':'eingang'); setSelQty(''); setSelTiming(new Date().getHours()<12?'vor':'nach'); };
   const saveSel = async()=>{
     const n = num(selQty); if(n==null||!sel) return;
     setSaving(true);
@@ -6267,7 +6647,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
           })}
         </div>
       )}
-      {showLoss && <StockLossReport client={client} rows={rows} articles={articles} usage={usage} schedule={schedule} onClose={()=>setShowLoss(false)}/>}
+      {showLoss && <StockLossReport client={client} rows={rows} articles={articles} recipes={recipes} usage={usage} schedule={schedule} onClose={()=>setShowLoss(false)}/>}
       {showLocs && <LagerortManager client={client} locs={locs} rows={rows} artLoc={artLoc} addToast={addToast} onChanged={load} onClose={()=>setShowLocs(false)}/>}
       {planForm && <InventurPlanForm key={planForm.id||'neu'} client={client} plan={planForm===true?null:planForm} rows={rows} articles={articles} addToast={addToast}
         onClose={()=>setPlanForm(null)} onSaved={()=>{setPlanForm(null);reload();}}/>}
@@ -6344,7 +6724,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
           <button key={k} className={cur===k?'btn btn-primary':'btn btn-secondary'} style={{flex:1,padding:'10px 6px'}} onClick={()=>set(k)}>{l}</button>);
         return (
           <div onClick={()=>setSel(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.5)',zIndex:1000,display:'flex',alignItems:isMobile?'flex-end':'center',justifyContent:'center'}}>
-            <div className="card" onClick={e=>e.stopPropagation()} style={{width:isMobile?'100%':440,maxWidth:'100%',padding:20,borderRadius:isMobile?'16px 16px 0 0':12,paddingBottom:isMobile?'calc(20px + env(safe-area-inset-bottom,0px))':20}}>
+            <div className="card" onClick={e=>e.stopPropagation()} style={{width:isMobile?'100%':440,maxWidth:'100%',maxHeight:'92vh',overflowY:'auto',padding:20,borderRadius:isMobile?'16px 16px 0 0':12,paddingBottom:isMobile?'calc(20px + env(safe-area-inset-bottom,0px))':20}}>
               <div style={{fontWeight:700,fontSize:17}}>{sel.name}</div>
               <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:14}}>{blindIds.has(sel.article_id)?'Spotcheck läuft – bitte über „Zählen“ im Spotcheck erfassen.':<>Laut System: <b>{fmt(sel.soll_bestand)}</b> {sel.zaehl_einheit}</>}</div>
               <div style={{display:'flex',gap:6,marginBottom:14}}>
@@ -6369,6 +6749,12 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
                 <button className="btn btn-primary" style={{flex:1,padding:'12px'}} disabled={saving||num(selQty)==null} onClick={saveSel}>{saving?'Speichere…':'Speichern'}</button>
                 <button className="btn btn-secondary" style={{padding:'12px 16px'}} onClick={()=>setSel(null)}>Abbrechen</button>
               </div>
+              <button className="btn btn-ghost" aria-expanded={selSettings} onClick={()=>setSelSettings(v=>!v)}
+                style={{width:'100%',marginTop:8,fontSize:13,color:'var(--t-566373,#566373)',justifyContent:'space-between'}}>
+                <span>Zählweise: {sel.zaehl_einheit}{Number(sel.faktor)>0 && Number(sel.faktor)!==1 ? ` = ${fmt(sel.faktor)} ${unitLabel(artOf(sel.article_id)?.e)}` : ''}</span>
+                <span aria-hidden="true">{selSettings?'▴':'▾'}</span>
+              </button>
+              {selSettings && <BestandSettings client={client} row={sel} articles={articles} addToast={addToast} onSaved={()=>{setSel(null);load();}}/>}
             </div>
           </div>
         );
@@ -7210,7 +7596,7 @@ function App() {
     if (!client) return;
     const since = addDays(haccpDateStr(), -70);
     const [b, sp, sm, hm, hv, u, ig, ip] = await Promise.all([
-      client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status,inventur_datum,faktor'),
+      client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status,inventur_datum,faktor,mindestbestand'),
       client.from('spotcheck').select('*'),
       client.from('bestand_bewegung').select('datum,spotcheck_id').not('spotcheck_id','is',null).gte('datum', haccpDateStr()),
       client.from('bestand_bewegung').select('*').gte('datum', since).order('datum').order('created_at'),
@@ -7225,7 +7611,7 @@ function App() {
     setSpotHist({moves:hm.data||[], sales:effectiveSales(hv.data||[]), usage:u.data||[], ignored:ig.error?[]:(ig.data||[]), all:sp.data||[], plans:ip.error?[]:(ip.data||[])});
   }, [client]);
   useEffect(()=>{
-    if (tab!==0) return;
+    if (tab!==0 && tab!==8) return;
     refreshBestand();
     const h = () => { if (document.visibilityState==='visible') refreshBestand(); };
     document.addEventListener('visibilitychange', h);
@@ -7391,11 +7777,12 @@ function App() {
         )}
         {tab===0&&<DashboardTab recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
-          todayTasks={buildTodayTasks({bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
+          todayTasks={buildTodayTasks({orderDue:orderDueToday({suppliers, list:shopping, articles, bestandRows}), bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
             plans:spotHist.plans, moves:spotHist.moves,
             spotSuggest:spotcheckSuggestions({rows:bestandRows, moves:spotHist.moves, sales:spotHist.sales, usage:spotHist.usage, spots:spotHist.all, ignored:spotHist.ignored, articles, recipes, schedule:haccpSchedule})})}
           onTask={go=>{
             if (go==='bestand') setTab(11);
+            else if (go==='einkauf') setTab(8);
             else if (go==='haccp') setTab(10);
             else if (go==='we') { setPendingRecipeFilter('red'); setTab(3); }
             else if (go==='preise') { setPendingStatusFilter('red'); setTab(1); }
@@ -7439,7 +7826,7 @@ function App() {
           syncFav={syncFav}
         />}
         {tab===2&&<InvoiceTab articles={articles} setArticles={setArticles} priceLog={priceLog} setPriceLog={setPriceLog} upsert={upsert} suppliers={suppliers} recipes={recipes}/>}
-        {tab===3&&<RecipeTab recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} pendingFilter={pendingRecipeFilter} onPendingFilterClear={()=>setPendingRecipeFilter(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}
+        {tab===3&&<RecipeTab client={client} recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} pendingFilter={pendingRecipeFilter} onPendingFilterClear={()=>setPendingRecipeFilter(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}
           pendingModal={pendingRecipeModal} onPendingClear={()=>setPendingRecipeModal(null)}
         />}
         {tab===4&&<VPTab vps={vps} setVPs={setVPs} articles={articles} setArticles={setArticles} upsert={upsert}
@@ -7448,7 +7835,7 @@ function App() {
         {tab===5&&<SupplierTab suppliers={suppliers} setSuppliers={setSuppliers} upsert={upsert} del={del}/>}
         {tab===6&&<PriceLogTab priceLog={priceLog} setPriceLog={setPriceLog}/>}
         {tab===7&&<VorlagenTab templates={templates} setTemplates={setTemplates} articles={articles}/>}
-        {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} isMobile={isMobile} list={shopping} setList={setShoppingSync}/>}
+        {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} bestandRows={bestandRows} isMobile={isMobile} list={shopping} setList={setShoppingSync} addToast={addToast}/>}
         {tab===9&&<EventTab recipes={recipes} articles={articles} vps={vps} items={eventItems} setItems={setEventItemsSync} evName={evName} setEvName={setEvNameSync} checkedIds={eventChecked} setCheckedIds={setEventCheckedSync} setShopping={setShoppingSync}/>}
         {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} schedule={haccpSchedule} setSchedule={setHaccpScheduleSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
         {tab===11&&<BestandTab client={client} recipes={recipes} articles={articles} isMobile={isMobile} addToast={addToast} shopping={shopping} setShopping={setShoppingSync}

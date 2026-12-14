@@ -123,4 +123,10 @@ Martin: Lagerorte in der App pflegbar; Start: Tresen, Servicekühlschrank, Küch
 - View `rezept_artikel_verbrauch` rechnet nur noch aus `recipes.zutaten`: direkte Zutat + eine Ebene Vorprodukt (Sica steckt im Tomatensugo-VP), Schwund, ÷ faktor. Vor dem Umschalten geprüft: alle 6 alten Werte identisch (0,5 / 0,3333 Baguette, 0,1 / 0,08 Frikadellen, 0,0296 Sica).
 - `rezept_verbrauch` bleibt als Archiv (Tabellenkommentar), wird nicht mehr gelesen.
 - €-Werte jetzt auch für Dose/Packung (`ppuForCount` × faktor). Frikadellen werden mit dem Preis der Mini-Frikadellen bewertet (Mischung) – leicht zu hoch.
-- Offen: faktor/auch_artikel in der App bearbeitbar machen (bisher nur per SQL; für neue Artikel ist faktor 1 + Artikeleinheit richtig).
+- ✅ faktor/auch_artikel/Zähleinheit/Mindestbestand in der App: Bestand → Artikel antippen → „Zählweise“ (`BestandSettings`). Warnung, wenn Einheit/Faktor bei schon gezählten Artikeln geändert wird (alte Zählungen werden mit neuer Einheit gelesen).
+
+## Umgesetzt: Rezept laut Kalkulation vs. tatsächlich (14.12.2026)
+
+- `recipeActualWE()`: je Rezept die gezählten Zutaten (aus `rezept_artikel_verbrauch`) × € je Zähleinheit × (Ist/Soll − 1) auf den kalkulierten Wareneinsatz aufschlagen; nicht gezählte Zutaten bleiben wie kalkuliert. Anzeige mit „Davon gezählt: x % des Wareneinsatzes“.
+- Test mit echten Daten: OG Meatball 1,75 € → 1,79 € (18,9 → 19,3 %), 81 % gezählt; Classic Meatball (Uber) 1,39 → 1,42 €.
+- Grenze: Die Abweichung eines Artikels gilt für alle Rezepte, die ihn verwenden.

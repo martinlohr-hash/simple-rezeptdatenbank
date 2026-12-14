@@ -222,3 +222,36 @@ ALTER TABLE bestand_artikel ADD COLUMN IF NOT EXISTS faktor NUMERIC NOT NULL DEF
 ALTER TABLE bestand_artikel ADD COLUMN IF NOT EXISTS auch_artikel JSONB NOT NULL DEFAULT '[]'::jsonb;       -- mitgezählte Artikel-IDs
 -- View rezept_artikel_verbrauch: direkte Zutat + eine Ebene Vorprodukt ('AV'||vp.id), inkl. auch_artikel, ÷ faktor
 -- (vollständige Definition: Supabase-Migration „rezept_artikel_verbrauch_aus_rezepten“); bestand_aktuell liefert faktor mit.
+
+-- ── Lieferanten: Bestellrhythmus (14.12.2026) ─────────────────────────────────
+alter table public.suppliers
+  add column if not exists liefertage jsonb not null default '[]'::jsonb,   -- Wochentage 0=So … 6=Sa
+  add column if not exists bestellschluss text,                            -- 'HH:MM', leer = Ende des Tages
+  add column if not exists vorlauf_tage integer not null default 1,        -- Bestellung so viele Tage vor Lieferung
+  add column if not exists mindestwert numeric,                            -- Mindestbestellwert netto €
+  add column if not exists bestellweg text,                                -- online | email | telefon | whatsapp | laden
+  add column if not exists kontakt text;                                   -- E-Mail oder Telefonnummer
+
+-- ── Rezeptversionen (14.12.2026): alter Stand vor jeder inhaltlichen Änderung ──
+create table if not exists public.recipe_versions (
+  id bigserial primary key,
+  recipe_id text not null,
+  gueltig_bis timestamptz not null default now(),
+  daten jsonb not null
+);
+create index if not exists recipe_versions_recipe_idx on public.recipe_versions(recipe_id, gueltig_bis desc);
+alter table public.recipe_versions enable row level security;
+drop policy if exists allow_all on public.recipe_versions;
+create policy allow_all on public.recipe_versions for all using (true) with check (true);
+create or replace function public.recipes_save_version() returns trigger language plpgsql as $$
+begin
+  if (old.zutaten, old.name, old."vkBrutto", old."vkUber", old.anzahl, old.mwst, old.kanal, old.brot)
+     is distinct from
+     (new.zutaten, new.name, new."vkBrutto", new."vkUber", new.anzahl, new.mwst, new.kanal, new.brot) then
+    insert into public.recipe_versions(recipe_id, daten) values (old.id, to_jsonb(old) - 'created_at');
+  end if;
+  return new;
+end $$;
+drop trigger if exists recipes_version_trg on public.recipes;
+create trigger recipes_version_trg before update on public.recipes
+  for each row execute function public.recipes_save_version();

@@ -37,10 +37,10 @@ Voraussetzung: Tabelle `verkauf` hat erst 17 Zeilen (nur Meatball-Pilot seit 03.
 
 - 3.1 Lightspeed-Verkäufe für alle Rezepte importieren
 - 3.2 Wirtschaftlichkeit pro Kanal mit echten Stückzahlen
-- 3.3 Lieferanten strukturiert: Liefertage, Vorlauf, Bestellschluss, Mindestbestellwert → Bestellvorschläge + vorbereiteter Bestelltext
+- ✅ 3.3 Lieferanten strukturiert (14.12.): Liefertage, Bestellschluss, Tage vorher, Mindestbestellwert, Bestellweg + Kontakt (Spalten in `suppliers`). Einkaufsliste: je Lieferant „Bestellen bis … · Lieferung …“, Bestellwert vs. Mindestwert, Vorschläge aus dem Bestand (bald leer, Menge bis zur übernächsten Lieferung), Bestelltext kopieren / als E-Mail / WhatsApp. „Heute“: Aufgabe bei Bestellschluss heute
 - 3.4 Produktionsplanung aus Absatz + Catering + Bestand (Mengenauflösung aus Event-Rechner wiederverwenden)
 - 3.5 Ist- vs. Soll-Verbrauch je Artikel
-- 3.6 Rezeptversionen mit Änderungshistorie
+- ✅ 3.6 Rezeptversionen (14.12.): DB-Trigger sichert den alten Stand bei Änderung an Zutaten/VK/Name/Anzahl/MwSt/Kanal/Brot in `recipe_versions` (Preis-Neuberechnungen zählen nicht). Rezept-Seite → Karte „Verlauf“ mit Änderungen + damaligem Wareneinsatz, „Vorherigen Stand laden“ (erst Speichern übernimmt)
 
 ## Etappe 4 – Später / gemeinsam
 
@@ -68,4 +68,5 @@ Plan und offene Entscheidungen: siehe `BESTANDSKONTROLLE.md`. Lightspeed-Vollanb
 - ✅ B1 Rest (14.12.): Soll-Verbrauch nur noch aus Rezepten (inkl. Vorprodukt-Ebene, Faktor Dose/Packung), rezept_verbrauch archiviert
 - ✅ Gebinde beim Zählen (14.12.): „+1 Pck“ und Rechnungen wie 2×16+5
 - ✅ Datensicherung (14.12.): Export/Import JSON in ⚙
-- ○ Faktor/mitgezählte Artikel in der App pflegen, Rezept-Ist-Wareneinsatz
+- ✅ Zählweise in der App (14.12.): Bestand → Artikel antippen → „Zählweise“: Zähleinheit, Umrechnung (1 Dose = x kg), Mindestbestand, mitgezählte Artikel
+- ✅ Rezept laut Kalkulation vs. tatsächlich (14.12.): Bestand → Auswertung, je Rezept gezählte Zutaten mit gemessener Abweichung hochgerechnet + Anteil gezählter Wareneinsatz
