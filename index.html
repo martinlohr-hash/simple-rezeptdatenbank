@@ -68,6 +68,15 @@ td{padding:8px 12px;vertical-align:middle;font-variant-numeric:tabular-nums}
 .card{background:var(--b-fff,#fff);border-radius:8px;border:1px solid var(--d-e2e8f0,#e2e8f0);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
 /* Tabellenkopf bleibt beim Scrollen stehen: overflow:clip statt hidden, sonst greift sticky nicht */
 .card.tbl-sticky{overflow:clip}
+/* Rezept-Vollansicht: links Bearbeitung, rechts mitlaufende Kalkulation */
+.rp-head{position:sticky;top:0;z-index:20;background:var(--b-f3f4f6,#f3f4f6);display:flex;align-items:center;gap:10px;padding:10px 0;margin-bottom:14px;border-bottom:1px solid var(--d-e2e8f0,#e2e8f0)}
+.desk .rp-head{top:57px}
+.app:not(.desk) .rp-head{top:52px}
+.rp-grid{display:grid;grid-template-columns:minmax(0,65fr) minmax(280px,35fr);gap:20px;align-items:start}
+.rp-aside{position:sticky;top:130px}
+@media(max-width:900px){.rp-grid{grid-template-columns:1fr}.rp-aside{position:static}}
+.rp-kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--d-f1f5f9,#f1f5f9);font-size:13px}
+.rp-kv b{font-variant-numeric:tabular-nums;font-size:14px}
 .tbl-sticky thead th{position:sticky;top:0;z-index:2}
 .desk .tbl-sticky thead th{top:57px}
 th.sortable{cursor:pointer;user-select:none}
@@ -238,6 +247,8 @@ const fmtKg = (n) => (n||0).toFixed(3).replace('.',',')+'  kg';
 // Eine Wareneinsatz-Ampel für alle Ansichten. Ziel kommt aus ⚙ (App setzt WE_CTX.target bei jedem Render).
 const WE_CTX = { target: 28 };
 const WE_CRIT_GAP = 10; // Prozentpunkte über Ziel → kritisch
+const DB_CTX = { target: 6.5 };
+const targetDBCtx = () => DB_CTX.target;
 const weLimits = (target=WE_CTX.target) => ({ok: target, crit: target + WE_CRIT_GAP});
 function ampelWE(pct, target=WE_CTX.target) {
   const {ok, crit} = weLimits(target);
@@ -1224,14 +1235,34 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
     zutaten: form.zutaten,
   });
 
+  // Kostentreiber: teuerste Zutaten mit Anteil am Wareneinsatz
+  const drivers = form.zutaten.map(z=>{
+    const art = articles.find(a=>a.id===z.art);
+    const k = art && z.menge ? pricePerUnit(art, z.variantLief)*z.menge*toBaseMultiplier(z.einheit)/yieldFactor(z) : 0;
+    return {name: art?.name || z.name || '?', k};
+  }).filter(d=>d.k>0).sort((a,b)=>b.k-a.k).slice(0,3);
+  const target = weLimits().ok;
+  const status = ampelWE(wePct);
+  const dbUber = !isLiefer && parseFloat(form.vkUber)>0
+    ? channelDB({...form, kanal:'laden', vkBrutto:parseFloat(form.vkBrutto)||0, vkUber:parseFloat(form.vkUber), mwst:parseInt(form.mwst)}, weEuro, deliveryRate).liefer : null;
+  const vkForTarget = weEuro>0 ? weEuro/(target/100)*mwstFactor : 0;
+  const canSave = form.name.trim() && form.vkBrutto;
+  useEffect(()=>{ window.scrollTo(0,0); },[]);
+  useEffect(()=>{
+    const h = e => { if ((e.metaKey||e.ctrlKey) && e.key==='s') { e.preventDefault(); if (canSave) save(); } };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  });
+
   return (
-    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
-      <div className="modal modal-lg">
-        <div className="modal-header">
-          <h3>{isNew?'Neues Rezept':'Rezept bearbeiten'}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
-        </div>
-        <div className="modal-body">
+    <div className="tab-content">
+      <div className="rp-head">
+        <button className="btn btn-ghost" onClick={onClose} aria-label="Zurück zu den Rezepten">← Rezepte</button>
+        <h2 style={{fontSize:20,fontWeight:700,flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{form.name || (isNew?'Neues Rezept':'Rezept')}</h2>
+        <button className="btn btn-secondary" onClick={onClose}>Abbrechen</button>
+        <button className="btn btn-primary" disabled={!canSave} onClick={save} title="Speichern (⌘S)">Speichern</button>
+      </div>
+      <div className="rp-grid">
+        <div className="card" style={{padding:20,overflow:'visible'}}>
           <div className="form-grid">
             <div className="form-row"><label>Name *</label>
               <input type="text" value={form.name} onChange={e=>f('name',e.target.value)} placeholder="Rezeptname"/>
@@ -1374,43 +1405,46 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
             </div>
           )}
 
-          {/* ── Kennzahlen ── */}
-          {form.vkBrutto > 0 && (
-            <div style={{background:'#1a1a1a',color:'white',borderRadius:8,padding:'14px 16px',display:'grid',gridTemplateColumns:'1fr 1fr 1fr 1fr 1fr',gap:10,textAlign:'center',marginTop:4}}>
-              <div>
-                <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>WE €{computedWE!==null&&<span style={{color:'#fb923c'}}> ⟳ auto</span>}</div>
-                <div style={{fontSize:17,fontWeight:700}}>{fmt(weEuro)}</div>
-              </div>
-              <div>
-                <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>WE %</div>
-                <div style={{fontSize:19,fontWeight:700,color:{green:'#4ade80',yellow:'#fb923c',red:'#f87171'}[ampelWE(wePct)]}}>{fmtPct(wePct)}</div>
-              </div>
-              <div>
-                <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>{isLiefer?`DB / Stück nach ${deliveryRate} % Provision`:'DB / Stück'}</div>
-                <div style={{fontSize:19,fontWeight:700}}>{fmt(dbNetto)}</div>
-              </div>
-              <div>
-                <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>VK Netto</div>
-                <div style={{fontSize:17,fontWeight:700}}>{fmt(vkNetto)}</div>
-              </div>
-              <div style={{background:'var(--b-f5f3ff,#f5f3ff)',border:'1px solid var(--d-ddd6fe,#ddd6fe)',borderRadius:5,padding:'5px 8px'}}>
-                <div style={{fontSize:10,color:'var(--t-6d28d9,#6d28d9)',marginBottom:4}}>Delivery VK</div>
-                <div style={{fontSize:17,fontWeight:700,color:'var(--t-5b21b6,#5b21b6)'}}>{fmt(suggestedDeliveryVK)}</div>
-                <div style={{fontSize:9,color:'var(--t-7c3aed,#7c3aed)',marginTop:2}}>{deliveryRate}% Provision</div>
-              </div>
-            </div>
-          )}
         </div>
-        {!isNew&&<div style={{padding:'0 20px 12px'}}>
-          <label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,cursor:'pointer'}}>
+
+        {/* ── Live-Kalkulation (bleibt beim Scrollen sichtbar) ── */}
+        <aside className="rp-aside">
+          <div className="card" style={{padding:16,overflow:'visible'}}>
+            <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Live-Kalkulation</div>
+            {!(form.vkBrutto>0) ? (
+              <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Verkaufspreis eintragen, dann erscheint hier die Kalkulation.</div>
+            ) : (<>
+              <div style={{display:'flex',alignItems:'baseline',gap:10,marginBottom:4}}>
+                <span style={{fontSize:30,fontWeight:700,color:WE_COLOR[status],fontVariantNumeric:'tabular-nums'}}>{fmtPct(wePct)}</span>
+                <span style={{fontSize:13,fontWeight:600,color:WE_COLOR[status]}}>{WE_LABEL[status]}</span>
+              </div>
+              <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:10}}>
+                Wareneinsatz {status==='green' ? `im Ziel (≤ ${target} %)` : `${(wePct-target).toFixed(1).replace('.',',')} Prozentpunkte über Ziel (${target} %)`}
+              </div>
+              <div className="rp-kv"><span>Wareneinsatz {computedWE!==null&&<span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>(aus Zutaten)</span>}</span><b>{fmt(weEuro)}</b></div>
+              <div className="rp-kv"><span>VK netto</span><b>{fmt(vkNetto)}</b></div>
+              <div className="rp-kv"><span>{isLiefer?`DB / Stück nach ${deliveryRate} % Provision`:'DB / Stück Laden'}</span><b style={{color:dbNetto>=targetDBCtx()?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)'}}>{fmt(dbNetto)}</b></div>
+              {dbUber!=null&&<div className="rp-kv"><span>DB / Stück Uber <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>nach {deliveryRate} %</span></span><b>{fmt(dbUber)}</b></div>}
+              {status!=='green'&&vkForTarget>0&&<div className="rp-kv"><span>VK für {target} % Wareneinsatz</span><b>{fmt(vkForTarget)}</b></div>}
+              {!isLiefer&&<div className="rp-kv"><span>Uber-Preis für gleichen DB <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>(Vorschlag)</span></span><b style={{color:'var(--t-5b21b6,#5b21b6)'}}>{fmt(suggestedDeliveryVK)}</b></div>}
+              {drivers.length>0&&(
+                <div style={{marginTop:12}}>
+                  <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:6}}>Größte Kostentreiber</div>
+                  {drivers.map(d=>(
+                    <div key={d.name} style={{marginBottom:6}}>
+                      <div style={{display:'flex',justifyContent:'space-between',fontSize:13}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{d.name}</span><b style={{fontVariantNumeric:'tabular-nums'}}>{fmt(d.k)}</b></div>
+                      <div style={{height:4,background:'var(--b-f1f5f9,#f1f5f9)',borderRadius:2,marginTop:3}}><div style={{height:4,width:Math.min(100,d.k/(weEuro||1)*100)+'%',background:'var(--t-94a3b8,#94a3b8)',borderRadius:2}}/></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>)}
+          </div>
+          {!isNew&&<label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,cursor:'pointer',marginTop:12,padding:'0 4px'}}>
             <input type="checkbox" checked={form.archiv||false} onChange={e=>f('archiv',e.target.checked)} style={{width:'auto'}}/>
             Archiviert
-          </label>
-        </div>}
-        <div className="modal-footer">
-          <button className="btn btn-secondary" onClick={onClose}>Abbrechen</button>
-          <button className="btn btn-primary" disabled={!form.name.trim()||!form.vkBrutto} onClick={save}>Speichern</button>
-        </div>
+          </label>}
+        </aside>
       </div>
     </div>
   );
@@ -1430,8 +1464,34 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[pendingFilter]);
 
+  // Rezept-Seite mit eigener Adresse: #/rezepte/<id> bzw. #/rezepte/neu
+  const recIdFromHash = () => { const m=/^#\/rezepte\/([^/?#]+)/.exec(window.location.hash); return m?decodeURIComponent(m[1]):null; };
+  const recipesRef = useRef(recipes); recipesRef.current = recipes;
+  const openRecipe = r => {
+    setModal(r);
+    const target = '#/rezepte/' + (r.id ? encodeURIComponent(r.id) : 'neu');
+    if (window.location.hash !== target) history.pushState({recipePage:true}, '', window.location.pathname+window.location.search+target);
+  };
+  const closeRecipe = () => {
+    setModal(null);
+    if (!recIdFromHash()) return;
+    if (history.state && history.state.recipePage) history.back();
+    else history.replaceState(null, '', window.location.pathname+window.location.search+'#/rezepte');
+  };
   useEffect(()=>{
-    if (pendingModal !== null) { setModal(pendingModal); onPendingClear&&onPendingClear(); }
+    const sync = () => {
+      const id = recIdFromHash();
+      if (!id) { setModal(null); return; }
+      if (id==='neu') { setModal(m=>m&&!m.id?m:{}); return; }
+      const r = recipesRef.current.find(x=>x.id===id);
+      if (r) setModal(m=>m&&m.id===id?m:r);
+    };
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  },[]);
+  useEffect(()=>{
+    if (pendingModal !== null) { openRecipe(pendingModal); onPendingClear&&onPendingClear(); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[pendingModal]);
 
@@ -1439,13 +1499,15 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
     const {dbUber, ...r} = rIn; // abgeleitete Live-Werte nicht speichern
     setRecipes(prev=>prev.find(x=>x.id===r.id)?prev.map(x=>x.id===r.id?r:x):[...prev,r]);
     upsert&&upsert('recipes',r);
-    setModal(null);
+    closeRecipe();
   };
   const deleteRecipe = (id) => {
     setRecipes(prev=>prev.filter(r=>r.id!==id));
     del&&del('recipes', id);
     setDetail(null);
   };
+
+  if (modal!==null) return <RecipeModal key={modal.id||'neu'} recipe={modal} onSave={saveRecipe} onClose={closeRecipe} articles={articles} templates={templates} deliveryRate={deliveryRate}/>;
 
   const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && (!weFilter || (!r.archiv && ampelWE(r.wePct)===weFilter)) && (!q || searchScore(r.name, q)>0));
   const getKat = r => (r.kategorie==='Sandwich'?'Sandwiches':r.kategorie) ||
@@ -1484,7 +1546,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
         <input className="search" placeholder="Rezept suchen …" value={q} onChange={e=>setQ(e.target.value)} aria-label="Rezepte durchsuchen" style={{marginLeft:8}}/>
         {weFilter&&<button className="chip" onClick={()=>setWeFilter(null)} style={{marginLeft:8}} title="Filter aufheben">
           Nur: {WE_LABEL[weFilter]} ✕</button>}
-        <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>setModal({})}>+ Neues Rezept</button>
+        <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>openRecipe({})}>+ Neues Rezept</button>
       </div>
       {cats.map(cat=>{
         const recs = sortBy(visibleRecipes.filter(r=>getKat(r)===cat.kat), sort, recVal);
@@ -1523,8 +1585,8 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                         </span>
                       </td>
                       <td style={{whiteSpace:'nowrap',display:'flex',gap:2}}>
-                        <button className="btn btn-ghost btn-xs" onClick={()=>setModal(r)} title="Bearbeiten">✎</button>
-                        <button className="btn btn-ghost btn-xs" onClick={()=>setModal({...r,id:undefined,name:r.name+' (Kopie)'})} title="Duplizieren" style={{color:'var(--t-94a3b8,#94a3b8)',fontSize:15}}>⎘</button>
+                        <button className="btn btn-ghost btn-xs" onClick={()=>openRecipe(r)} title="Bearbeiten" aria-label={`${r.name} bearbeiten`}>✎</button>
+                        <button className="btn btn-ghost btn-xs" onClick={()=>openRecipe({...r,id:undefined,name:r.name+' (Kopie)'})} title="Duplizieren" style={{color:'var(--t-94a3b8,#94a3b8)',fontSize:15}}>⎘</button>
                       </td>
                     </tr>
                   );
@@ -1606,12 +1668,12 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
             <div className="modal-footer">
               <button className="btn btn-danger btn-sm" style={{marginRight:'auto'}} onClick={()=>deleteRecipe(detail.id)}>Löschen</button>
               <button className="btn btn-secondary" onClick={()=>setDetail(null)}>Schließen</button>
-              <button className="btn btn-primary" onClick={()=>{setModal(detail);setDetail(null);}}>Bearbeiten</button>
+              <button className="btn btn-primary" onClick={()=>{openRecipe(detail);setDetail(null);}}>Bearbeiten</button>
             </div>
           </div>
         </div>
       )}
-      {modal!==null&&<RecipeModal recipe={modal} onSave={saveRecipe} onClose={()=>setModal(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}/>}
+
     </div>
   );
 }
@@ -5296,7 +5358,7 @@ function App() {
     if (quickTemp) return;
     document.title = TABS[tab].name + ' · Simple Kitchen OS';
     const target = '#/'+TABS[tab].slug;
-    if (window.location.hash === target) return;
+    if (window.location.hash === target || window.location.hash.startsWith(target+'/')) return;
     const url = window.location.pathname + window.location.search + target;
     if (tabFromHash()==null) history.replaceState(null,'',url); else history.pushState(null,'',url);
   },[tab, quickTemp]);
@@ -5591,6 +5653,7 @@ function App() {
     : {c:'var(--t-16a34a,#16a34a)', label:'Synchronisiert'};
 
   WE_CTX.target = targetWePct;
+  DB_CTX.target = targetDB;
   const warnCount  = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
   const staleCount = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
   const haccpToday = haccpDateStr();
