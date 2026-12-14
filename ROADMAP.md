@@ -15,7 +15,7 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 | 1.7 | Event-Rechner: Wareneinsatz (Verbrauch), Einkauf in ganzen Gebinden und Restwert getrennt; „Noch einkaufen“ = ganze Gebinde. Gebinde je Lieferant bleibt offen (Event nutzt Standardlieferant) | ✅ |
 | 1.8 | Anzeige 110 g statt 0,11 kg (`fmtMenge`), Einheiten einheitlich (`unitLabel`), Einheitenwechsel im Editor rechnet die Menge um (vorher Kostenfehler), neue Rezept-Zutaten in g/ml, Sparhinweis rechnet Einheiten korrekt. Alle Rezept- und VP-Mengen < 1 kg/l auf g/ml umgestellt (WE-Abweichung 0,00 €, Backup-Tabelle `backup_zutaten_20261214`) | ✅ |
 | 1.9 | HACCP: Eingabehilfe je Gerät (TK z. B. −20,0, Kühlung z. B. 6,0), Erinnerung nur an Öffnungstagen (Di–Sa) ab 11:30, Ruhetage ohne Lücke in der Historie; einstellbar im HACCP-Tab, synct über settings | ✅ |
-| 1.10 | Bestand: negativer Bestand = „Abweichung – nachzählen“, Hinweis auf mögliche Doppelbuchung | ○ |
+| 1.10 | Bestand: negativer Soll-Bestand = „Abweichung – bitte nachzählen“ (öffnet direkt Inventur), gleiche Buchungen am selben Tag mit „doppelt?“ markiert | ✅ |
 
 ## Etappe 2 – Bedienung
 

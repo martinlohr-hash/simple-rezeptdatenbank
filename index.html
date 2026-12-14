@@ -4521,10 +4521,15 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
   const fmtD = d => d ? d.split('-').reverse().join('.') : '–';
   const col = s => s==='OK' ? 'var(--t-16a34a,#16a34a)' : s==='NACHBESTELLEN' ? '#d97706' : s==='LEER' ? 'var(--t-dc2626,#dc2626)' : 'var(--t-5e6e7f,#5e6e7f)';
   const warn = rows.filter(r=>r.status==='LEER'||r.status==='NACHBESTELLEN');
+  // Negativer Soll-Bestand ist physikalisch unmöglich → Zählung oder Buchung stimmt nicht
+  const isNeg = r => Number(r.soll_bestand) < -0.0001;
+  // Gleiche Buchung (Tag, Artikel, Art, Menge) mehrfach → mögliche Doppelbuchung
+  const dupKey = m => [m.datum, m.article_id, m.typ, Number(m.menge)].join('|');
+  const dupCount = {}; moves.forEach(m=>{const k=dupKey(m); dupCount[k]=(dupCount[k]||0)+1;}); // kein Hook: steht hinter frühem return
 
   const openMode = m => { setMode(m); setVals({}); setDatum(haccpDateStr()); };
   const tomorrowStr = () => haccpDateStr(new Date(Date.now()+864e5));
-  const openSel = r => { setSel(r); setSelKind('eingang'); setSelQty(''); setSelTiming(new Date().getHours()<12?'vor':'nach'); };
+  const openSel = r => { setSel(r); setSelKind(Number(r.soll_bestand)<0?'inventur':'eingang'); setSelQty(''); setSelTiming(new Date().getHours()<12?'vor':'nach'); };
   const saveSel = async()=>{
     const n = num(selQty); if(n==null||!sel) return;
     setSaving(true);
@@ -4565,7 +4570,7 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
       {!loading && warn.length>0 && (
         <div className="card" style={{padding:14,marginBottom:12,borderLeft:'4px solid #d97706'}}>
           <div style={{fontWeight:700,marginBottom:4}}>⚠️ Achtung</div>
-          {warn.map(w=><div key={w.article_id} style={{fontSize:14}}>{w.status==='LEER'?'Leer':'Bald leer'}: <b>{w.name}</b> (Soll {fmt(w.soll_bestand)} {w.zaehl_einheit})</div>)}
+          {warn.map(w=><div key={w.article_id} style={{fontSize:14}}>{isNeg(w)?'Nachzählen':w.status==='LEER'?'Leer':'Bald leer'}: <b>{w.name}</b> ({isNeg(w)?`rechnerisch ${fmt(w.soll_bestand)} – Bestand kann nicht negativ sein`:`Soll ${fmt(w.soll_bestand)}`} {w.zaehl_einheit})</div>)}
         </div>
       )}
       {loading ? <div className="card" style={{padding:20}}>Lade Bestand…</div> : (
@@ -4577,13 +4582,15 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
                 <span style={{fontSize:30,fontWeight:700,color:col(r.status)}}>{fmt(r.soll_bestand)}</span>
                 <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>{r.zaehl_einheit}</span>
               </div>
-              <div style={{fontSize:13,fontWeight:700,color:col(r.status),marginTop:2}}>{r.status}{r.reichweite_tage!=null && r.inventur_datum ? ` · reicht ca. ${fmt(Math.max(0,r.reichweite_tage))} Tage` : ''}</div>
+              {isNeg(r)
+                ? <div style={{fontSize:13,fontWeight:700,color:col('LEER'),marginTop:2}}>Abweichung – bitte nachzählen</div>
+                : <div style={{fontSize:13,fontWeight:700,color:col(r.status),marginTop:2}}>{r.status}{r.reichweite_tage!=null && r.inventur_datum ? ` · reicht ca. ${fmt(Math.max(0,r.reichweite_tage))} Tage` : ''}</div>}
               <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:8,lineHeight:1.5}}>
                 Inventur {fmtD(r.inventur_datum)}: {fmt(r.inventur_menge)}<br/>
                 + Eingang {fmt(r.eingaenge)} − Verkauf {fmt(r.verbrauch)} − Bruch {fmt(r.ausschuss)}<br/>
                 Mindestbestand {fmt(r.mindestbestand)}
               </div>
-              <div style={{fontSize:12,fontWeight:600,marginTop:8,color:'var(--t-166534,#166534)'}}>Antippen zum Korrigieren →</div>
+              <div style={{fontSize:12,fontWeight:600,marginTop:8,color:'var(--t-166534,#166534)'}}>{isNeg(r)?'Antippen für Inventur →':'Antippen zum Korrigieren →'}</div>
             </div>
           ))}
         </div>
@@ -4655,7 +4662,7 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
           {moves.length===0 && <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Noch keine. Start mit einer Inventur.</div>}
           {moves.map(m=>(
             <div key={m.id} style={{display:'flex',justifyContent:'space-between',fontSize:13,padding:'5px 0',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
-              <span>{fmtD(m.datum)} · {BESTAND_MODES[m.typ].label} · {artName(m.article_id)}</span>
+              <span>{fmtD(m.datum)} · {BESTAND_MODES[m.typ].label} · {artName(m.article_id)}{dupCount[dupKey(m)]>1&&<span className="badge badge-orange" style={{marginLeft:6}} title="Gleiche Buchung mehrfach am selben Tag – Doppelbuchung? Falls ja, eine löschen.">doppelt?</span>}</span>
               <span><b>{fmt(m.menge)}</b> <button className="btn btn-secondary btn-sm" style={{marginLeft:6}} onClick={()=>delMove(m)}>✕</button></span>
             </div>
           ))}
