@@ -2982,7 +2982,7 @@ function VorlagenModal({tpl, articles, onSave, onClose}) {
                   <input type="number" value={z.menge||''} step="0.001"
                     onChange={e=>setZutat(i,'menge',parseFloat(e.target.value)||0)}
                     style={{fontSize:12,padding:'5px 8px'}}/>
-                  <span style={{fontSize:12,color:'var(--t-566373,#566373)',padding:'5px 4px',textAlign:'center'}}>{art?.e||z.einheit||'—'}</span>
+                  <span style={{fontSize:12,color:'var(--t-566373,#566373)',padding:'5px 4px',textAlign:'center'}}>{z.einheit||art?.e ? unitLabel(z.einheit||art?.e) : '—'}</span>
                   <input type="number" value={z.schwund||''} min="0" max="95" step="1" placeholder="0" title="Schwund % (Putzen/Garen): Menge ist das, was im Rezept ankommt" onChange={e=>setZutat(i,'schwund',parseFloat(e.target.value)||0)} style={{fontSize:12,padding:'5px 6px'}}/>
                   <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:'var(--t-374151,#374151)',fontFamily:'monospace'}}>
                     {art&&z.menge ? fmt(ppu*z.menge*toBaseMultiplier(z.einheit)/yieldFactor(z)) : '—'}
@@ -6747,6 +6747,17 @@ function App() {
       dbNetto: db.main ?? (r.dbNetto||0), dbUber: db.liefer};
   }), [rawRecipes, articles, deliveryRate]);
   const [templates,  setTemplates]  = useLS('simple_templates',  TEMPLATES_SEED);
+  // Vorlagen wie Rezepte in g/ml: Mengen unter 1 kg/l einmalig umrechnen (idempotent – danach steht g/ml drin)
+  useEffect(()=>{
+    const small = z => (isWeightUnit(z.einheit)&&z.einheit!=='g' || ['l','L'].includes(z.einheit)) && +z.menge>0 && +z.menge<1;
+    if (!(templates||[]).some(t=>(t.zutaten||[]).some(small))) return;
+    setTemplates(prev=>(prev||[]).map(t=>({...t, zutaten:(t.zutaten||[]).map(z=>{
+      if (!small(z)) return z;
+      const to = isWeightUnit(z.einheit) ? 'g' : 'ml';
+      return {...z, menge:convertMenge(z.menge, z.einheit, to), einheit:to};
+    })})));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   const [warnDays,  setWarnDays]  = useLS('simple_warn_days',  90);
   const [alertDays, setAlertDays] = useLS('simple_alert_days', 180);
   const [targetWePct, setTargetWePct] = useLS('simple_target_we', 22);
