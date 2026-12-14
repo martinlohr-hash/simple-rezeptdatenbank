@@ -329,6 +329,9 @@ function dataChecks({recipes=[], vps=[], articles=[]}) {
         hint:'Dublette löschen oder bei der Variante die Gebindegröße eintragen', target:{type:'article', item:a}});
     });
   });
+  const noAllergen = new Map();
+  recipes.filter(r=>!r.archiv).forEach(r=>allergensOfZutaten(r.zutaten).missing.forEach(m=>noAllergen.set(m.id,m.name)));
+  if (noAllergen.size) out.push({sev:'gray', text:`${noAllergen.size} Zutaten aktiver Rezepte ohne Allergenangabe`, hint:'Allergene im Artikel erfassen – Rezepte zeigen sie dann automatisch', target:{type:'noAllergen'}});
   const noDate = articles.filter(a=>!a.archiv&&a.lief!=='SIMPLE'&&!newestDatum(a)&&!(VP_AGE_CTX.map[a.id]?.zutaten||[]).length);
   if (noDate.length) out.push({sev:'gray', text:`${noDate.length} Artikel ohne Preisdatum`, hint:'Aktualität unbekannt – Preis prüfen und Datum setzen', target:{type:'unknownPrices'}});
   const order = {red:0, orange:1, gray:2};
@@ -774,6 +777,37 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[],
             </select>
           </div>
 
+          {/* ── Allergene ── */}
+          {(()=>{
+            const vpLinked = form.id && VP_AGE_CTX.map[form.id] && (VP_AGE_CTX.map[form.id].zutaten||[]).length;
+            if (getKat(form)==='Nonfood') return null;
+            if (vpLinked) {
+              const d = allergensOfArticle(form.id);
+              return (
+                <div className="form-row"><label>Allergene <span style={{fontWeight:400,textTransform:'none',color:'var(--t-5e6e7f,#5e6e7f)'}}>(aus den Zutaten des Vorprodukts)</span></label>
+                  <div style={{fontSize:13}}>{allergenSort([...d.codes]).map(c=>`${c} ${ALLERGEN_NAME[c]}`).join(' · ') || 'keine'}
+                    {d.missing.size>0&&<span style={{color:'var(--t-d97706,#d97706)'}}> · {d.missing.size} Zutat(en) ohne Angabe: {[...d.missing.values()].join(', ')}</span>}</div>
+                </div>
+              );
+            }
+            const sel = Array.isArray(form.allergene) ? form.allergene : null;
+            const toggle = c => f('allergene', allergenSort(sel ? (sel.includes(c) ? sel.filter(x=>x!==c) : [...sel, c]) : [c]));
+            return (
+              <div className="form-row"><label>Allergene {sel===null&&<span style={{fontWeight:400,textTransform:'none',color:'var(--t-d97706,#d97706)'}}>· noch nicht erfasst</span>}</label>
+                <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                  {ALLERGENS.map(a=>{
+                    const on = sel && sel.includes(a.c);
+                    return <button key={a.c} type="button" aria-pressed={!!on} onClick={()=>toggle(a.c)}
+                      style={{minHeight:34,padding:'4px 10px',borderRadius:7,border:'1px solid '+(on?'#e85d04':'var(--d-e2e8f0,#e2e8f0)'),background:on?'#e85d04':'transparent',color:on?'#fff':'var(--t-374151,#374151)',fontSize:12,fontWeight:600,cursor:'pointer'}}>{a.c} · {a.n}</button>;
+                  })}
+                  <button type="button" aria-pressed={sel!==null&&sel.length===0} onClick={()=>f('allergene', [])}
+                    style={{minHeight:34,padding:'4px 10px',borderRadius:7,border:'1px solid '+(sel&&sel.length===0?'#16a34a':'var(--d-e2e8f0,#e2e8f0)'),background:sel&&sel.length===0?'#16a34a':'transparent',color:sel&&sel.length===0?'#fff':'var(--t-374151,#374151)',fontSize:12,fontWeight:600,cursor:'pointer'}}>Keine</button>
+                  {sel!==null&&<button type="button" className="btn btn-ghost btn-sm" onClick={()=>f('allergene', null)} title="Zurück auf „nicht erfasst“">zurücksetzen</button>}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* ── Lieferanten-Preise ── */}
           <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:12,marginBottom:14}}>
             <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:10}}>
@@ -939,8 +973,12 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
       if (!showArchiv && a.archiv) return false;
       if (showFav && !a.fav) return false;
       if (statusFilter !== 'all') {
-        const age = bestPriceAge(a, warnDays, alertDays) || 'unknown';
-        if (age !== statusFilter) return false;
+        if (statusFilter==='noAllergen') {
+          if (getKat(a)==='Nonfood' || Array.isArray(a.allergene) || (VP_AGE_CTX.map[a.id]?.zutaten||[]).length) return false;
+        } else {
+          const age = bestPriceAge(a, warnDays, alertDays) || 'unknown';
+          if (age !== statusFilter) return false;
+        }
       }
       if (lieferantFilter !== 'all' && (a.lief||'') !== lieferantFilter) return false;
       return !q || a.name.toLowerCase().includes(q.toLowerCase()) || (a.lief||'').toLowerCase().includes(q.toLowerCase());
@@ -1069,6 +1107,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                 <option value="yellow">&gt;3 Mon.</option>
                 <option value="green">Aktuell</option>
                 <option value="unknown">Unbekannt</option>
+                <option value="noAllergen">Allergene fehlen</option>
               </select>
             </th><th></th>
           </tr></thead>
@@ -1474,6 +1513,18 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
               )}
             </>)}
           </div>
+          {(()=>{
+            const al = allergensOfZutaten(form.zutaten);
+            if (!form.zutaten.length) return null;
+            return (
+              <div className="card" style={{padding:16,marginTop:12,overflow:'visible'}}>
+                <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Allergene</div>
+                <div style={{fontSize:14,fontWeight:600}}>{al.codes.length ? al.codes.map(c=>`${c} ${ALLERGEN_NAME[c]}`).join(' · ') : (al.missing.length?'—':'Keine der 14 Hauptallergene')}</div>
+                {al.missing.length>0&&<div style={{fontSize:12,color:'var(--t-d97706,#d97706)',marginTop:6}}>Unvollständig – ohne Angabe: {al.missing.map(m=>m.name).join(', ')}</div>}
+                <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:6}}>Automatisch aus den Zutaten abgeleitet (inkl. Vorprodukte). Vor Aushang bitte prüfen.</div>
+              </div>
+            );
+          })()}
           {!isNew&&<label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,cursor:'pointer',marginTop:12,padding:'0 4px'}}>
             <input type="checkbox" checked={form.archiv||false} onChange={e=>f('archiv',e.target.checked)} style={{width:'auto'}}/>
             Archiviert
@@ -1597,7 +1648,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                   <SortHead col="wePct" sort={sort} setSort={setSort} defaultDir="desc" title="Wareneinsatz in % vom Netto-Verkaufspreis">WE %</SortHead>
                   <SortHead col="db" sort={sort} setSort={setSort} defaultDir="desc" title="Deckungsbeitrag pro Stück: VK netto − Wareneinsatz (bei reinen Lieferdienst-Rezepten nach Provision)">DB / Stück</SortHead>
                   <SortHead col="dbUber" sort={sort} setSort={setSort} defaultDir="desc" title="Deckungsbeitrag über Uber: VK Uber netto − Provision − Wareneinsatz">DB Uber</SortHead>
-                  <th>MwSt</th><th>Wareneinsatz</th><th></th>
+                  <th>MwSt</th><th>Wareneinsatz</th><th title={ALLERGENS.map(a=>`${a.c} = ${a.n}`).join('\n')}>Allergene</th><th></th>
                 </tr></thead>
                 <tbody>
                 {recs.map(r=>{
@@ -1618,6 +1669,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                           {WE_LABEL[a]}
                         </span>
                       </td>
+                      <td>{(r.zutaten||[]).length ? (()=>{const al=allergensOfZutaten(r.zutaten);return <AllergenBadges codes={al.codes} missing={al.missing.length}/>;})() : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                       <td style={{whiteSpace:'nowrap',display:'flex',gap:2}}>
                         <button className="btn btn-ghost btn-xs" onClick={()=>openRecipe(r)} title="Bearbeiten" aria-label={`${r.name} bearbeiten`}>✎</button>
                         <button className="btn btn-ghost btn-xs" onClick={()=>openRecipe({...r,id:undefined,name:r.name+' (Kopie)'})} title="Duplizieren" style={{color:'var(--t-94a3b8,#94a3b8)',fontSize:15}}>⎘</button>
@@ -2516,6 +2568,7 @@ function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onS
             <div style={{background:'#1a1a1a',borderRadius:7,padding:'10px 14px',marginBottom:14,position:'relative'}}>
               <code style={{fontSize:11,color:'#a3e635',fontFamily:'monospace',lineHeight:1.7,display:'block',whiteSpace:'pre'}}{...{}}>{`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kat TEXT DEFAULT 'Food';
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS fav BOOLEAN DEFAULT FALSE;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS allergene JSONB;
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS zutaten JSONB DEFAULT '[]';
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;
@@ -2534,7 +2587,7 @@ CREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL,
 ALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);
 GRANT ALL ON haccp_log TO anon;`}</code>
-              <button onClick={()=>navigator.clipboard.writeText(`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kat TEXT DEFAULT 'Food';\nALTER TABLE articles ADD COLUMN IF NOT EXISTS fav BOOLEAN DEFAULT FALSE;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS zutaten JSONB DEFAULT '[]';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS personen INTEGER;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS ernaehrung TEXT DEFAULT 'Omnivore';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kanal TEXT DEFAULT 'laden';\nALTER TABLE vorprodukte ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nCREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, data JSONB DEFAULT '{}'::jsonb);\nALTER TABLE settings ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON settings FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON settings TO anon;\nCREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL, geraet TEXT NOT NULL, temp NUMERIC NOT NULL, zeit TEXT, nachgetragen BOOLEAN DEFAULT FALSE, massnahme TEXT DEFAULT '', created_at TIMESTAMPTZ DEFAULT now());\nALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON haccp_log TO anon;`)}
+              <button onClick={()=>navigator.clipboard.writeText(`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kat TEXT DEFAULT 'Food';\nALTER TABLE articles ADD COLUMN IF NOT EXISTS fav BOOLEAN DEFAULT FALSE;\nALTER TABLE articles ADD COLUMN IF NOT EXISTS allergene JSONB;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS zutaten JSONB DEFAULT '[]';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS personen INTEGER;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS ernaehrung TEXT DEFAULT 'Omnivore';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kanal TEXT DEFAULT 'laden';\nALTER TABLE vorprodukte ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nCREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, data JSONB DEFAULT '{}'::jsonb);\nALTER TABLE settings ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON settings FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON settings TO anon;\nCREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL, geraet TEXT NOT NULL, temp NUMERIC NOT NULL, zeit TEXT, nachgetragen BOOLEAN DEFAULT FALSE, massnahme TEXT DEFAULT '', created_at TIMESTAMPTZ DEFAULT now());\nALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON haccp_log TO anon;`)}
                 style={{position:'absolute',top:8,right:8,background:'#333',border:'none',color:'#999',borderRadius:5,padding:'3px 8px',fontSize:11,cursor:'pointer'}}>
                 Kopieren
               </button>
@@ -2971,7 +3024,7 @@ function DataChecksCard({recipes, vps, articles, onNavigateToRecipe, onNavigateT
   const open = t => t.type==='recipe' ? onNavigateToRecipe&&onNavigateToRecipe(t.item)
     : t.type==='vp' ? onNavigateToVP&&onNavigateToVP(t.item)
     : t.type==='article' ? onEditArticle&&onEditArticle(t.item)
-    : onShowUnknownPrices&&onShowUnknownPrices();
+    : onShowUnknownPrices&&onShowUnknownPrices(t.type);
   return (
     <div id="datenpruefung" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px',marginBottom:24,scrollMarginTop:70}}>
       <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Datenprüfung · {issues.length} {issues.length===1?'Hinweis':'Hinweise'}</div>
@@ -4433,6 +4486,46 @@ Setze artId/menge/einheit auf null wenn nicht erkennbar.`;
 // ── EVENT / CATERING-RECHNER ─────────────────────────────────────────────────
 // Verknüpft Vorprodukt-Artikel (lief SIMPLE) mit ihrem VP, damit die Einkaufs-
 // liste bis auf die Rohzutaten heruntergerechnet werden kann.
+// ── ALLERGENE (14 Hauptallergene, LMIV Anhang II; Buchstaben wie in Speisekarten üblich) ──
+const ALLERGENS = [
+  {c:'A',n:'Gluten'},{c:'B',n:'Krebstiere'},{c:'C',n:'Eier'},{c:'D',n:'Fisch'},{c:'E',n:'Erdnüsse'},
+  {c:'F',n:'Soja'},{c:'G',n:'Milch'},{c:'H',n:'Schalenfrüchte'},{c:'L',n:'Sellerie'},{c:'M',n:'Senf'},
+  {c:'N',n:'Sesam'},{c:'O',n:'Sulfite'},{c:'P',n:'Lupinen'},{c:'R',n:'Weichtiere'},
+];
+const ALLERGEN_NAME = Object.fromEntries(ALLERGENS.map(a=>[a.c,a.n]));
+const allergenSort = list => ALLERGENS.map(a=>a.c).filter(c=>list.includes(c));
+// Allergene eines Artikels: Vorprodukt-Artikel erben von ihren Zutaten (rekursiv), Nonfood hat keine.
+// Ergebnis {codes:Set, missing:Map(artId→Name)} – missing = Zutaten ohne Angabe (articles.allergene === null)
+function allergensOfArticle(artId, ctx=VP_AGE_CTX, seen=new Set(), out={codes:new Set(), missing:new Map()}) {
+  const art = (ctx.articles||[]).find(a=>a.id===artId);
+  if (!art) return out;
+  const vp = ctx.map && ctx.map[artId];
+  if (vp && (vp.zutaten||[]).length) {
+    if (seen.has(vp.id)) return out; // Zyklus: schon unterwegs aufgelöst
+    const s2 = new Set(seen); s2.add(vp.id);
+    vp.zutaten.forEach(z=>z.art&&allergensOfArticle(z.art, ctx, s2, out));
+    return out;
+  }
+  if (getKat(art)==='Nonfood') return out;
+  if (!Array.isArray(art.allergene)) out.missing.set(art.id, art.name);
+  else art.allergene.forEach(c=>out.codes.add(c));
+  return out;
+}
+function allergensOfZutaten(zutaten=[], ctx=VP_AGE_CTX) {
+  const out = {codes:new Set(), missing:new Map()};
+  zutaten.forEach(z=>z.art&&allergensOfArticle(z.art, ctx, new Set(), out));
+  return {codes:allergenSort([...out.codes]), missing:[...out.missing.entries()].map(([id,name])=>({id,name}))};
+}
+function AllergenBadges({codes=[], missing=0}) {
+  if (!codes.length && !missing) return <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>keine</span>;
+  return (
+    <span style={{display:'inline-flex',gap:3,flexWrap:'wrap',alignItems:'center'}} title={codes.map(c=>`${c} = ${ALLERGEN_NAME[c]}`).join('\n')+(missing?`\n${missing} Zutat(en) ohne Angabe`:'')}>
+      {codes.map(c=><span key={c} style={{fontSize:11,fontWeight:700,padding:'1px 5px',borderRadius:4,background:'var(--b-f1f5f9,#f1f5f9)',color:'var(--t-374151,#374151)'}}>{c}</span>)}
+      {missing>0&&<span style={{fontSize:11,fontWeight:700,color:'var(--t-d97706,#d97706)'}} aria-label={`${missing} Zutaten ohne Allergenangabe`}>?</span>}
+    </span>
+  );
+}
+
 function buildVpForArticle(articles, vps) {
   const norm = s => (s||'').toLowerCase().replace(/[\s\-_]/g,'').replace(/vp$/,'');
   const map = {};
@@ -5774,7 +5867,7 @@ function App() {
           onNavigateToRecipe={r=>{setPendingRecipeModal(r);setTab(3);}}
           onEditArticle={art=>{setPendingModal(art);setTab(1);}}
           onNavigateToVP={vp=>{setPendingVPModal(vp);setTab(4);}}
-          onShowUnknownPrices={()=>{setPendingStatusFilter('unknown');setTab(1);}}
+          onShowUnknownPrices={type=>{setPendingStatusFilter(type==='noAllergen'?'noAllergen':'unknown');setTab(1);}}
           onSaveArticle={art=>{
             const existing = articles.find(a=>a.id===art.id);
             if (existing && existing.ek !== art.ek) {

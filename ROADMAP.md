@@ -28,7 +28,7 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 | 2.5 | Rezepte + Vorprodukte: Suchfeld, Sortierung per Spaltenkopf (gemerkt), fixierter Tabellenkopf (`.tbl-sticky`, overflow:clip), „Output“ → „Ausbeute“ | ✅ |
 | 2.6 | Rezept als Vollansicht (`#/rezepte/ID`, `#/rezepte/neu`): links Stammdaten + Zutaten, rechts mitlaufende Live-Kalkulation (WE % mit Status und Abstand zum Ziel, DB Laden/Uber nach Provision, VK für Ziel-WE, Uber-Preisvorschlag, Top-3-Kostentreiber); Kopfzeile mit Zurück/Abbrechen/Speichern bleibt stehen, ⌘S speichert, Zurück-Taste schließt | ✅ |
 | 2.7 | Artikel-Dialog „Verwendet in“ (Rezepte/VPs mit Menge, Klick öffnet, Wochenbedarf bei hinterlegten Stückzahlen); Bestand zeigt Lieferant + „Auf Einkaufsliste“ bei leer/nachbestellen | ✅ |
-| 2.8 | Allergene: pro Artikel (14 EU-Allergene) pflegen, Rezepte/VPs leiten automatisch ab, Prüfhinweis bei Artikeln ohne Angabe | ○ |
+| 2.8 | Allergene: `articles.allergene` (EU-14, Codes A–R; NULL = nicht erfasst, [] = keine), Auswahl im Artikel-Dialog, Vorprodukt-Artikel erben aus Zutaten, Nonfood ausgenommen; Rezept-Seite + Rezepttabelle zeigen abgeleitete Allergene inkl. „unvollständig“; Datenprüfung + Artikelfilter „Allergene fehlen“ | ✅ |
 
 ## Etappe 3 – Automatisierung (braucht Verkaufsdaten)
 

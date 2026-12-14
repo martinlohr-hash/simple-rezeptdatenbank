@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS articles (
   varianten   JSONB DEFAULT '[]'::jsonb,
   "_vpId"     TEXT,
   kat         TEXT DEFAULT 'Food',
+  allergene   JSONB,           -- EU-14-Codes (A..R); NULL = nicht erfasst, [] = keine
   created_at  TIMESTAMPTZ DEFAULT NOW(),
   updated_at  TIMESTAMPTZ DEFAULT NOW()
 );
