@@ -363,7 +363,7 @@ function ImpactModal({title, subtitle, impacts, onClose}) {
       <div className="modal modal-lg">
         <div className="modal-header">
           <h3>{title}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
           {subtitle&&<div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,padding:'10px 14px',marginBottom:16,fontSize:13,color:'var(--t-374151,#374151)'}}>{subtitle}</div>}
@@ -585,7 +585,7 @@ function QuickPriceModal({art, onSave, onClose}) {
             <strong style={{fontSize:17,lineHeight:1.3}}>{art.name}</strong>
             <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:3}}>{art.lief||'—'} · {fmtNum(art.g)} {unitLabel(art.e)}</div>
           </div>
-          <button className="btn btn-ghost" onClick={onClose} style={{fontSize:20,padding:'2px 8px'}}>✕</button>
+          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose} style={{fontSize:20,padding:'2px 8px'}}>✕</button>
         </div>
         <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:16}}>
           Bisher: <strong>{fmt(art.ek)}</strong> → <span style={{fontFamily:'monospace'}}>{fmt(oldPpu)}/{art.e}</span>
@@ -810,7 +810,7 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[],
       <div className="modal">
         <div className="modal-header">
           <h3>{isNew?'Neuer Artikel':'Artikel bearbeiten'}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
           <div className="form-grid">
@@ -902,9 +902,9 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[],
                   <div style={{display:'flex',gap:4}}>
                     {row.isDefault
                       ? <span className="badge badge-blue" style={{justifyContent:'center',minWidth:62}}>Standard</span>
-                      : <button className="btn btn-secondary btn-xs" onClick={()=>makeDefault(i)} title="Als Standard setzen">★</button>
+                      : <button aria-label="Als Standard setzen" className="btn btn-secondary btn-xs" onClick={()=>makeDefault(i)} title="Als Standard setzen">★</button>
                     }
-                    {!row.isDefault&&<button className="btn btn-danger btn-xs" onClick={()=>removeRow(i)}>✕</button>}
+                    {!row.isDefault&&<button aria-label="Entfernen" className="btn btn-danger btn-xs" onClick={()=>removeRow(i)}>✕</button>}
                   </div>
                   {row.ek>0&&<div style={{gridColumn:'1/-1',fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',fontVariantNumeric:'tabular-nums'}}>
                     = {vPpu.toFixed(2).replace('.',',')} €/{form.e||'Einheit'}{!row.isDefault&&ppu>0&&Math.abs(diffPct)>=0.5&&<span style={{marginLeft:6,fontWeight:700,color:diffPct>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{diffPct>0?'▲ ':'▼ '}{Math.abs(diffPct).toFixed(0)} % {diffPct>0?'teurer':'günstiger'} als Standard</span>}
@@ -1126,7 +1126,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
       {deleteConfirm&&(
         <div className="modal-overlay" onClick={()=>setDeleteConfirm(null)}>
           <div className="modal" style={{maxWidth:380}} onClick={e=>e.stopPropagation()}>
-            <div className="modal-header"><h3>Artikel löschen?</h3><button className="btn btn-ghost" onClick={()=>setDeleteConfirm(null)}>✕</button></div>
+            <div className="modal-header"><h3>Artikel löschen?</h3><button aria-label="Schließen" className="btn btn-ghost" onClick={()=>setDeleteConfirm(null)}>✕</button></div>
             <div className="modal-body" style={{fontSize:13,color:'var(--t-374151,#374151)',lineHeight:1.7}}><strong>{deleteConfirm.name}</strong> wird dauerhaft gelöscht.</div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={()=>setDeleteConfirm(null)}>Abbrechen</button>
@@ -1233,7 +1233,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                   }
                 </td>
                 <td style={{display:'flex',gap:2}} onClick={e=>e.stopPropagation()}>
-                  <button className="btn btn-ghost btn-xs" onClick={()=>setModal({...a})} title="Bearbeiten">✎</button>
+                  <button aria-label="Bearbeiten" className="btn btn-ghost btn-xs" onClick={()=>setModal({...a})} title="Bearbeiten">✎</button>
                   <button className="btn btn-ghost btn-xs" onClick={()=>setModal({...a,id:undefined,name:a.name+' (Kopie)',kat:getKat(a)})} title="Duplizieren" style={{color:'var(--t-94a3b8,#94a3b8)',fontSize:15}}>⎘</button>
                 </td>
               </tr>
@@ -1273,7 +1273,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
           <div className="modal" style={{maxWidth:460}} onClick={e=>e.stopPropagation()}>
             <div className="modal-header">
               <h3>Artikel kann nicht gelöscht werden</h3>
-              <button className="btn btn-ghost" onClick={()=>setDeleteWarning(null)}>✕</button>
+              <button aria-label="Schließen" className="btn btn-ghost" onClick={()=>setDeleteWarning(null)}>✕</button>
             </div>
             <div className="modal-body">
               <div className="warn-banner">
@@ -1314,7 +1314,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
           <div className="modal" style={{maxWidth:380}} onClick={e=>e.stopPropagation()}>
             <div className="modal-header">
               <h3>Artikel löschen?</h3>
-              <button className="btn btn-ghost" onClick={()=>setDeleteConfirm(null)}>✕</button>
+              <button aria-label="Schließen" className="btn btn-ghost" onClick={()=>setDeleteConfirm(null)}>✕</button>
             </div>
             <div className="modal-body" style={{fontSize:13,color:'var(--t-374151,#374151)',lineHeight:1.7}}>
               <strong>{deleteConfirm.name}</strong> wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.
@@ -1514,7 +1514,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
                     <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:zeilKosten>0?'var(--t-374151,#374151)':'var(--t-5e6e7f,#5e6e7f)',fontFamily:'monospace',whiteSpace:'nowrap'}}>
                       {zeilKosten!=null&&zeilKosten>0 ? fmt(zeilKosten) : '—'}
                     </div>
-                    <button className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
+                    <button aria-label="Entfernen" className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
                   </div>
                   {saving !== null && (
                     <div style={{fontSize:11,color:saving<0?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)',paddingLeft:4,marginTop:2}}>
@@ -1758,7 +1758,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
           <div className="modal">
             <div className="modal-header">
               <h3>{detail.name}</h3>
-              <button className="btn btn-ghost" onClick={()=>setDetail(null)}>✕</button>
+              <button aria-label="Schließen" className="btn btn-ghost" onClick={()=>setDetail(null)}>✕</button>
             </div>
             <div className="modal-body">
               <div className="form-grid" style={{marginBottom:16}}>
@@ -1867,7 +1867,7 @@ function VPModal({vp, articles, onSave, onClose}) {
       <div className="modal modal-lg">
         <div className="modal-header">
           <h3>{isNew?'Neues Vorprodukt':'VP bearbeiten'}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
           <div className="form-grid">
@@ -1923,7 +1923,7 @@ function VPModal({vp, articles, onSave, onClose}) {
                       style={{fontSize:12,padding:'5px 8px'}}/>
                     {(()=>{const uOpts=getIngUnits(art?.e);const allU=uOpts.includes(z.einheit)?uOpts:[z.einheit,...uOpts].filter(Boolean);return<select value={z.einheit||''} onChange={e=>{const nu=e.target.value;f('zutaten',form.zutaten.map((z2,j)=>j!==i?z2:{...z2,einheit:nu,menge:convertMenge(z2.menge,z2.einheit,nu)}));}} style={{fontSize:12,padding:'5px 8px',width:'100%'}}>{allU.map(u=><option key={u} value={u}>{u}</option>)}</select>;})()}
                     <input type="number" value={z.schwund||''} min="0" max="95" step="1" placeholder="0" title="Schwund % (Putzen/Garen): Menge ist das, was im Rezept ankommt" onChange={e=>setZutat(i,'schwund',parseFloat(e.target.value)||0)} style={{fontSize:12,padding:'5px 6px'}}/>
-                    <button className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
+                    <button aria-label="Entfernen" className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
                   </div>
                   {saving !== null && (
                     <div style={{fontSize:11,color:saving<0?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)',paddingLeft:4,marginTop:2}}>
@@ -2039,7 +2039,7 @@ function VPTab({vps, setVPs, articles, setArticles, upsert, pendingModal=null, o
                 <td style={{color:'var(--t-566373,#566373)',fontSize:12}}>{vp.zutaten.length} Pos.</td>
                 <td>{inArts?<span className="badge badge-green">✓ Synced</span>:<span className="badge badge-gray">—</span>}</td>
                 <td style={{display:'flex',gap:2}} onClick={e=>e.stopPropagation()}>
-                  <button className="btn btn-ghost btn-xs" onClick={()=>setModal({...vp})} title="Bearbeiten">✎</button>
+                  <button aria-label="Bearbeiten" className="btn btn-ghost btn-xs" onClick={()=>setModal({...vp})} title="Bearbeiten">✎</button>
                   <button className="btn btn-ghost btn-xs" onClick={()=>setModal({...vp,id:undefined,name:vp.name+' (Kopie)'})} title="Duplizieren" style={{color:'var(--t-94a3b8,#94a3b8)',fontSize:15}}>⎘</button>
                 </td>
               </tr>
@@ -2301,7 +2301,7 @@ Antworte NUR mit gültigem JSON:
           <div className="modal" style={{maxWidth:400}}>
             <div className="modal-header">
               <h3>Preis aktualisieren</h3>
-              <button className="btn btn-ghost" onClick={()=>setConfirmModal(null)}>✕</button>
+              <button aria-label="Schließen" className="btn btn-ghost" onClick={()=>setConfirmModal(null)}>✕</button>
             </div>
             <div className="modal-body">
               <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,padding:'10px 14px',marginBottom:16}}>
@@ -2385,7 +2385,7 @@ Antworte NUR mit gültigem JSON:
                           return grp.length?<optgroup key={cat} label={cat}>{grp.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>:null;
                         })}
                       </select>
-                      <button className="btn btn-secondary btn-xs" style={{flexShrink:0,padding:'3px 8px',fontWeight:700}}
+                      <button aria-label="Neuen Artikel anlegen" className="btn btn-secondary btn-xs" style={{flexShrink:0,padding:'3px 8px',fontWeight:700}}
                         title="Neuen Artikel anlegen"
                         onClick={()=>setNewArtModal({posIndex:i,name:p.name.trim(),ek:ppu,einheit:p.einheit||'KG'})}>+</button>
                     </div>
@@ -2623,7 +2623,7 @@ function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onS
       <div className="modal">
         <div className="modal-header">
           <h3>Einstellungen</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
 
@@ -2823,7 +2823,7 @@ function SupplierModal({sup, onSave, onClose}) {
       <div className="modal">
         <div className="modal-header">
           <h3>{isNew?'Neuer Lieferant':'Lieferant bearbeiten'}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
           <div className="form-grid">
@@ -2903,8 +2903,8 @@ function SupplierTab({suppliers, setSuppliers, upsert, del}) {
                 </td>
                 <td style={{fontSize:12,color:'var(--t-566373,#566373)',maxWidth:200}}>{s.notizen||<span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                 <td style={{whiteSpace:'nowrap'}}>
-                  <button className="btn btn-ghost btn-xs" onClick={()=>setModal(s)}>✎</button>
-                  <button className="btn btn-ghost btn-xs" style={{color:'var(--t-dc2626,#dc2626)'}} onClick={()=>setDelConfirm(s.id)}>✕</button>
+                  <button aria-label="Bearbeiten" className="btn btn-ghost btn-xs" onClick={()=>setModal(s)}>✎</button>
+                  <button aria-label="Löschen" className="btn btn-ghost btn-xs" style={{color:'var(--t-dc2626,#dc2626)'}} onClick={()=>setDelConfirm(s.id)}>✕</button>
                 </td>
               </tr>
             ))}
@@ -2947,7 +2947,7 @@ function VorlagenModal({tpl, articles, onSave, onClose}) {
       <div className="modal modal-lg">
         <div className="modal-header">
           <h3>{isNew?'Neue Vorlage':'Vorlage bearbeiten'}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
           <div className="form-row"><label>Name</label>
@@ -2987,7 +2987,7 @@ function VorlagenModal({tpl, articles, onSave, onClose}) {
                   <div style={{textAlign:'right',fontSize:12,fontWeight:600,color:'var(--t-374151,#374151)',fontFamily:'monospace'}}>
                     {art&&z.menge ? fmt(ppu*z.menge*toBaseMultiplier(z.einheit)/yieldFactor(z)) : '—'}
                   </div>
-                  <button className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
+                  <button aria-label="Entfernen" className="btn btn-danger btn-xs" onClick={()=>delZutat(i)}>✕</button>
                 </div>
               );
             })}
@@ -3031,8 +3031,8 @@ function VorlagenTab({templates, setTemplates, articles}) {
                 {tpl.zutaten.length} Pos.: {tpl.zutaten.map(z=>z.name).filter(Boolean).join(', ')}
               </td>
               <td style={{whiteSpace:'nowrap'}}>
-                <button className="btn btn-ghost btn-xs" onClick={()=>setModal({...tpl})}>✎</button>
-                <button className="btn btn-ghost btn-xs" style={{color:'var(--t-dc2626,#dc2626)'}} onClick={()=>delTpl(tpl.id)}>✕</button>
+                <button aria-label="Bearbeiten" className="btn btn-ghost btn-xs" onClick={()=>setModal({...tpl})}>✎</button>
+                <button aria-label="Löschen" className="btn btn-ghost btn-xs" style={{color:'var(--t-dc2626,#dc2626)'}} onClick={()=>delTpl(tpl.id)}>✕</button>
               </td>
             </tr>
           ))}
@@ -3907,10 +3907,10 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
             <div style={{fontSize:11,fontWeight:600,color:currentSaving?'var(--t-166534,#166534)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px'}}>💡 Sparhinweis</div>
             {visibleOpps.length>1&&(
               <div style={{display:'flex',alignItems:'center',gap:4}}>
-                <button onClick={()=>setSavingIdx(i=>Math.max(0,i-1))} disabled={clampedIdx===0}
+                <button aria-label="Vorheriger Sparhinweis" onClick={()=>setSavingIdx(i=>Math.max(0,i-1))} disabled={clampedIdx===0}
                   style={{background:'none',border:'none',cursor:clampedIdx===0?'default':'pointer',color:clampedIdx===0?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>‹</button>
                 <span style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>{clampedIdx+1} / {visibleOpps.length}</span>
-                <button onClick={()=>setSavingIdx(i=>Math.min(visibleOpps.length-1,i+1))} disabled={clampedIdx===visibleOpps.length-1}
+                <button aria-label="Nächster Sparhinweis" onClick={()=>setSavingIdx(i=>Math.min(visibleOpps.length-1,i+1))} disabled={clampedIdx===visibleOpps.length-1}
                   style={{background:'none',border:'none',cursor:clampedIdx===visibleOpps.length-1?'default':'pointer',color:clampedIdx===visibleOpps.length-1?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>›</button>
               </div>
             )}
@@ -4245,7 +4245,7 @@ function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSett
             const t = TABS[i], b = badges[i];
             return (
               <button key={i} className={`side-item${tab===i?' active':''}`} onClick={()=>setTab(i)}
-                aria-current={tab===i?'page':undefined} title={collapsed?t.name:undefined}>
+                aria-current={tab===i?'page':undefined} aria-label={b&&b.n>0?`${t.name} (${b.n} ${b.title||'Hinweise'})`:t.name} title={collapsed?t.name:undefined}>
                 <NavIcon type={t.icon}/>
                 <span className="side-label">{t.name}</span>
                 {b && b.n>0 && <span className={`side-badge${b.warn?' warn':''}`} title={b.title}>{b.n}</span>}
@@ -4255,7 +4255,7 @@ function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSett
         </div>
       ))}
       <div className="side-foot">
-        <button className="side-item" onClick={onSettings} title={collapsed?'Einstellungen':undefined}>
+        <button className="side-item" onClick={onSettings} aria-label="Einstellungen" title={collapsed?'Einstellungen':undefined}>
           <NavIcon type="gear"/><span className="side-label">Einstellungen</span>
         </button>
         <div className="side-sync" title={sync.label}>
@@ -4912,7 +4912,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
                 {activeRecipes.map(rc=><option key={rc.id} value={rc.id}>{rc.name}</option>)}
               </select>
               {empty && <span className="badge badge-orange" title="Dieses Rezept hat keine Zutaten hinterlegt">keine Zutaten</span>}
-              <button className="btn btn-danger btn-sm" onClick={()=>delItem(idx)}>✕</button>
+              <button aria-label="Entfernen" className="btn btn-danger btn-sm" onClick={()=>delItem(idx)}>✕</button>
             </div>
           );
         })}
@@ -6228,7 +6228,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
           {moves.map(m=>(
             <div key={m.id} style={{display:'flex',justifyContent:'space-between',fontSize:13,padding:'5px 0',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
               <span>{fmtD(m.datum)} · {BESTAND_MODES[m.typ].label} · {artName(m.article_id)}{dupCount[dupKey(m)]>1&&<span className="badge badge-orange" style={{marginLeft:6}} title="Gleiche Buchung mehrfach am selben Tag – Doppelbuchung? Falls ja, eine löschen.">doppelt?</span>}</span>
-              <span><b>{fmt(m.menge)}</b> <button className="btn btn-secondary btn-sm" style={{marginLeft:6}} onClick={()=>delMove(m)}>✕</button></span>
+              <span><b>{fmt(m.menge)}</b> <button aria-label="Löschen" className="btn btn-secondary btn-sm" style={{marginLeft:6}} onClick={()=>delMove(m)}>✕</button></span>
             </div>
           ))}
         </div>
@@ -6363,7 +6363,7 @@ function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSche
                 {ok?'✓':'⚠'} {e.zeit?new Date(e.zeit).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':''}
                 {e.nachgetragen&&<span style={{marginLeft:6,fontSize:10,fontWeight:700,color:'var(--t-b45309,#b45309)',background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',borderRadius:4,padding:'1px 5px'}}>nachgetragen</span>}
               </span>
-              <button className="btn btn-ghost btn-sm" style={{color:'var(--t-5e6e7f,#5e6e7f)'}} title="Wert korrigieren"
+              <button aria-label="Wert korrigieren" className="btn btn-ghost btn-sm" style={{color:'var(--t-5e6e7f,#5e6e7f)'}} title="Wert korrigieren"
                 onClick={()=>{setEditing(p=>({...p,[dev.id]:true}));setInputs(p=>({...p,[dev.id]:String(e.temp).replace('.',',')}));setNotes(p=>({...p,[dev.id]:e.massnahme||''}));}}>✎</button>
             </div>
             {e.massnahme&&<div style={{fontSize:12,color:'var(--t-991b1b,#991b1b)',marginTop:6}}>↳ {e.massnahme}</div>}
@@ -6538,7 +6538,7 @@ function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSche
           <div className="modal" style={{maxWidth:420}}>
             <div className="modal-header">
               <h3>Messung nachtragen</h3>
-              <button className="btn btn-ghost" onClick={()=>setBackfill(null)}>✕</button>
+              <button aria-label="Schließen" className="btn btn-ghost" onClick={()=>setBackfill(null)}>✕</button>
             </div>
             <div className="modal-body">
               <div style={{fontSize:13,color:'var(--t-374151,#374151)',marginBottom:12}}>
