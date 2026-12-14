@@ -27,7 +27,7 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 | 2.4 | Hinweise führen in gefilterte Listen: „Wareneinsatz zu hoch“ (Chip, Aufgabe) → nur kritische Rezepte; Rezept-Kacheln sind Filter; veraltete Preise → gefilterte Artikel. Offen: Kennzahlen-Kacheln im Dashboard als Filter | 🔨 |
 | 2.5 | Rezepte + Vorprodukte: Suchfeld, Sortierung per Spaltenkopf (gemerkt), fixierter Tabellenkopf (`.tbl-sticky`, overflow:clip), „Output“ → „Ausbeute“ | ✅ |
 | 2.6 | Rezept als Vollansicht (`#/rezepte/ID`, `#/rezepte/neu`): links Stammdaten + Zutaten, rechts mitlaufende Live-Kalkulation (WE % mit Status und Abstand zum Ziel, DB Laden/Uber nach Provision, VK für Ziel-WE, Uber-Preisvorschlag, Top-3-Kostentreiber); Kopfzeile mit Zurück/Abbrechen/Speichern bleibt stehen, ⌘S speichert, Zurück-Taste schließt | ✅ |
-| 2.7 | Artikel: „verwendet in“ (Rezepte/VPs); Bestand: auf Einkaufsliste setzen, Lieferant zeigen | ○ |
+| 2.7 | Artikel-Dialog „Verwendet in“ (Rezepte/VPs mit Menge, Klick öffnet, Wochenbedarf bei hinterlegten Stückzahlen); Bestand zeigt Lieferant + „Auf Einkaufsliste“ bei leer/nachbestellen | ✅ |
 | 2.8 | Allergene: pro Artikel (14 EU-Allergene) pflegen, Rezepte/VPs leiten automatisch ab, Prüfhinweis bei Artikeln ohne Angabe | ○ |
 
 ## Etappe 3 – Automatisierung (braucht Verkaufsdaten)

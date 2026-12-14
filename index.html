@@ -708,7 +708,7 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
   );
 }
 
-function ArticleModal({art, onSave, onClose, suppliers=[], onDelete}) {
+function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[], vps=[], onOpenRecipe, onOpenVP}) {
   const isNew = !art.id;
   const [form, setForm] = useState({...art, varianten: art.varianten||[]});
   const f = (k,v) => setForm(p=>({...p,[k]:v}));
@@ -807,6 +807,38 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete}) {
             })}
             <button className="btn btn-secondary btn-sm" style={{marginTop:4}} onClick={addRow}>+ Lieferant</button>
           </div>
+
+          {!isNew && (()=>{
+            // Verwendet in: Rezepte/VPs mit Menge (in Artikeleinheit) und Wochenbedarf bei hinterlegten Stückzahlen
+            const inArtUnit = z => (z.menge||0)*toBaseMultiplier(z.einheit)/yieldFactor(z);
+            const uses = [
+              ...recipes.filter(r=>(r.zutaten||[]).some(z=>z.art===art.id)).map(r=>({type:'recipe', item:r, name:r.name, archiv:r.archiv,
+                q:(r.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+inArtUnit(z),0), perWeek:r.anzahl||null})),
+              ...vps.filter(v=>(v.zutaten||[]).some(z=>z.art===art.id)).map(v=>({type:'vp', item:v, name:v.name, archiv:v.archiv,
+                q:(v.zutaten||[]).filter(z=>z.art===art.id).reduce((s,z)=>s+inArtUnit(z),0), perWeek:null})),
+            ].sort((a,b)=>(a.archiv?1:0)-(b.archiv?1:0)||a.name.localeCompare(b.name,'de'));
+            if (!uses.length) return <div className="form-row" style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Wird in keinem Rezept oder Vorprodukt verwendet.</div>;
+            const week = uses.filter(u=>!u.archiv&&u.perWeek).reduce((s,u)=>s+u.q*u.perWeek,0);
+            return (
+              <div className="form-row">
+                <label>Verwendet in {uses.filter(u=>!u.archiv).length} {uses.filter(u=>!u.archiv).length===1?'Rezept/Vorprodukt':'Rezepten/Vorprodukten'}</label>
+                <div style={{border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,overflow:'hidden'}}>
+                  {uses.map((u,i)=>{
+                    const go = u.type==='recipe' ? onOpenRecipe : onOpenVP;
+                    return (
+                      <button key={u.type+u.item.id} type="button" disabled={!go} onClick={()=>{onClose();go&&go(u.item);}}
+                        style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:i?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',padding:'8px 10px',cursor:go?'pointer':'default',font:'inherit',color:'inherit',opacity:u.archiv?.5:1,minHeight:40}}>
+                        <span style={{fontSize:11,color:'var(--t-566373,#566373)',width:58,flexShrink:0}}>{u.type==='recipe'?'Rezept':'Vorprodukt'}</span>
+                        <span style={{flex:1,minWidth:0,fontSize:13,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{u.name}{u.archiv?' (archiviert)':''}</span>
+                        <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',whiteSpace:'nowrap'}}>{fmtMenge(u.q, art.e)}{u.type==='recipe'?' / Stück':' / Ansatz'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {week>0&&<div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:6}}>Voraussichtlich ≈ <strong>{fmtMenge(week, art.e)}</strong> pro Woche (bei den hinterlegten Stückzahlen/Woche, ohne Vorprodukte)</div>}
+              </div>
+            );
+          })()}
 
           {!isNew && <div className="form-row" style={{display:'flex',alignItems:'center',gap:8}}>
             <label style={{margin:0,cursor:'pointer'}}>
@@ -966,7 +998,8 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
         onNewArticle={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false})}/>
       {quickEditArt&&<QuickPriceModal art={quickEditArt} onClose={()=>setQuickEditArt(null)}
         onSave={art=>{doSaveArt(art);setQuickEditArt(null);}}/>}
-      {modal&&<ArticleModal art={modal} onSave={saveArt} onClose={()=>setModal(null)} suppliers={suppliers} onDelete={handleDeleteRequest}/>}
+      {modal&&<ArticleModal art={modal} onSave={saveArt} onClose={()=>setModal(null)} suppliers={suppliers} onDelete={handleDeleteRequest}
+        recipes={recipes} vps={vps} onOpenRecipe={onNavigateToRecipe} onOpenVP={onNavigateToVP}/>}
       {archiveWarning&&(
         <div className="modal-overlay">
           <div className="modal" style={{maxWidth:420}}>
@@ -1101,7 +1134,8 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
           </tbody>
         </table>
       </div>
-      {modal && <ArticleModal art={modal} onSave={saveArt} onClose={()=>setModal(null)} suppliers={suppliers} onDelete={handleDeleteRequest}/>}
+      {modal && <ArticleModal art={modal} onSave={saveArt} onClose={()=>setModal(null)} suppliers={suppliers} onDelete={handleDeleteRequest}
+        recipes={recipes} vps={vps} onOpenRecipe={onNavigateToRecipe} onOpenVP={onNavigateToVP}/>}
       {archiveWarning&&(
         <div className="modal-overlay">
           <div className="modal" style={{maxWidth:420}}>
@@ -3394,7 +3428,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
             </tbody>
           </table>
         </div>
-        {editArt&&<ArticleModal art={editArt} suppliers={suppliers}
+        {editArt&&<ArticleModal art={editArt} suppliers={suppliers} recipes={recipes} vps={vps} onOpenRecipe={onNavigateToRecipe} onOpenVP={onNavigateToVP}
           onSave={art=>{onSaveArticle&&onSaveArticle(art);setEditArt(null);}}
           onClose={()=>setEditArt(null)}
         />}
@@ -4683,7 +4717,7 @@ const BESTAND_MODES = {
   ausschuss: {label:'Bruch', hint:'Bruch, Verderb, Fehlproduktion, Personalessen.'},
   verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Uber).'},
 };
-function BestandTab({client, recipes=[], isMobile=false, addToast}) {
+function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, shopping=[], setShopping}) {
   const [rows, setRows]   = useState([]);
   const [recIds, setRecIds] = useState([]);
   const [verk, setVerk]   = useState([]);
@@ -4728,6 +4762,14 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
   const warn = rows.filter(r=>r.status==='LEER'||r.status==='NACHBESTELLEN');
   // Negativer Soll-Bestand ist physikalisch unmöglich → Zählung oder Buchung stimmt nicht
   const isNeg = r => Number(r.soll_bestand) < -0.0001;
+  const artOf = id => articles.find(a=>a.id===id);
+  const onList = id => shopping.some(x=>x.artId===id&&!x.checked);
+  const addToShopping = r => {
+    const a = artOf(r.article_id);
+    if (!setShopping || onList(r.article_id)) return;
+    setShopping(prev=>[...prev,{id:'S'+uid(),raw:a?a.name:r.name,artId:r.article_id,menge:null,einheit:a?.e||null,checked:false,manualSupplier:null}]);
+    addToast&&addToast('success', `${a?a.name:r.name} auf die Einkaufsliste gesetzt`);
+  };
   // Gleiche Buchung (Tag, Artikel, Art, Menge) mehrfach → mögliche Doppelbuchung
   const dupKey = m => [m.datum, m.article_id, m.typ, Number(m.menge)].join('|');
   const dupCount = {}; moves.forEach(m=>{const k=dupKey(m); dupCount[k]=(dupCount[k]||0)+1;}); // kein Hook: steht hinter frühem return
@@ -4782,7 +4824,7 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
         <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
           {rows.map(r=>(
             <div key={r.article_id} className="card" role="button" tabIndex={0} onClick={()=>openSel(r)} onKeyDown={e=>{if(e.key==='Enter')openSel(r);}} style={{padding:16,borderTop:`4px solid ${col(r.status)}`,cursor:'pointer'}}>
-              <div style={{fontSize:14,fontWeight:600,marginBottom:6}}>{r.name}</div>
+              <div style={{fontSize:14,fontWeight:600,marginBottom:6}}>{r.name}{artOf(r.article_id)?.lief&&<span style={{fontWeight:400,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}> · {artOf(r.article_id).lief}</span>}</div>
               <div style={{display:'flex',alignItems:'baseline',gap:8}}>
                 <span style={{fontSize:30,fontWeight:700,color:col(r.status)}}>{fmt(r.soll_bestand)}</span>
                 <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>{r.zaehl_einheit}</span>
@@ -4795,7 +4837,14 @@ function BestandTab({client, recipes=[], isMobile=false, addToast}) {
                 + Eingang {fmt(r.eingaenge)} − Verkauf {fmt(r.verbrauch)} − Bruch {fmt(r.ausschuss)}<br/>
                 Mindestbestand {fmt(r.mindestbestand)}
               </div>
-              <div style={{fontSize:12,fontWeight:600,marginTop:8,color:'var(--t-166534,#166534)'}}>{isNeg(r)?'Antippen für Inventur →':'Antippen zum Korrigieren →'}</div>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:8}}>
+                <span style={{fontSize:12,fontWeight:600,color:'var(--t-166534,#166534)'}}>{isNeg(r)?'Antippen für Inventur →':'Antippen zum Korrigieren →'}</span>
+                {setShopping&&(r.status==='LEER'||r.status==='NACHBESTELLEN')&&!isNeg(r)&&(
+                  onList(r.article_id)
+                    ? <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>✓ auf Einkaufsliste</span>
+                    : <button className="btn btn-secondary btn-sm" onClick={e=>{e.stopPropagation();addToShopping(r);}}>🛒 Auf Einkaufsliste</button>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -5764,7 +5813,7 @@ function App() {
         {tab===8&&<ShoppingTab articles={articles} suppliers={suppliers} isMobile={isMobile} list={shopping} setList={setShoppingSync}/>}
         {tab===9&&<EventTab recipes={recipes} articles={articles} vps={vps} items={eventItems} setItems={setEventItemsSync} evName={evName} setEvName={setEvNameSync} checkedIds={eventChecked} setCheckedIds={setEventCheckedSync} setShopping={setShoppingSync}/>}
         {tab===10&&<HaccpTab devices={haccpDevices} setDevices={setHaccpDevicesSync} schedule={haccpSchedule} setSchedule={setHaccpScheduleSync} log={haccpLog} setLog={setHaccpLog} upsert={upsert} isMobile={isMobile}/>}
-        {tab===11&&<BestandTab client={client} recipes={recipes} isMobile={isMobile} addToast={addToast}/>}
+        {tab===11&&<BestandTab client={client} recipes={recipes} articles={articles} isMobile={isMobile} addToast={addToast} shopping={shopping} setShopping={setShoppingSync}/>}
       </div>
       </div>
       {isMobile&&<MobileNav tab={tab} setTab={setTab}/>}
