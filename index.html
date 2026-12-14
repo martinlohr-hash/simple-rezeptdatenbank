@@ -1410,10 +1410,15 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
   );
 }
 
-function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upsert, del, articles=[], templates=[], deliveryRate=30}) {
+function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pendingFilter=null, onPendingFilterClear, upsert, del, articles=[], templates=[], deliveryRate=30}) {
   const [detail, setDetail] = useState(null);
   const [modal, setModal] = useState(null);
   const [showArchiv, setShowArchiv] = useState(false);
+  const [weFilter, setWeFilter] = useState(null); // null | 'red' | 'yellow' | 'green' – per Klick auf Kachel/Hinweis
+  useEffect(()=>{
+    if (pendingFilter) { setWeFilter(pendingFilter); setShowArchiv(false); onPendingFilterClear&&onPendingFilterClear(); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[pendingFilter]);
 
   useEffect(()=>{
     if (pendingModal !== null) { setModal(pendingModal); onPendingClear&&onPendingClear(); }
@@ -1432,7 +1437,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
     setDetail(null);
   };
 
-  const visibleRecipes = recipes.filter(r=>showArchiv||!r.archiv);
+  const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && (!weFilter || (!r.archiv && ampelWE(r.wePct)===weFilter)));
   const getKat = r => (r.kategorie==='Sandwich'?'Sandwiches':r.kategorie) ||
     (['R001','R002','R003','R004','R005','R006','R007','R008'].includes(r.id) ? 'Sandwiches' :
      ['R009','R010','R011','R012','R013'].includes(r.id) ? 'Getränke' : 'Weitere');
@@ -1446,21 +1451,28 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
     <div className="tab-content">
       <div className="stats-row">
         {[{label:'Rezepte aktiv',v:recipes.filter(r=>!r.archiv).length,c:''},
-          {label:`Wareneinsatz im Ziel (≤ ${weLimits().ok} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='green').length,c:WE_COLOR.green},
-          {label:`Über Ziel (${weLimits().ok}–${weLimits().crit} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='yellow').length,c:WE_COLOR.yellow},
-          {label:`Kritisch (> ${weLimits().crit} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length,c:WE_COLOR.red},
-        ].map(s=>(
-          <div className="stat-card" key={s.label}>
-            <div className="stat-label">{s.label}</div>
-            <div className="stat-value" style={s.c?{color:s.c}:{}}>{s.v}</div>
-          </div>
-        ))}
+          {label:`Wareneinsatz im Ziel (≤ ${weLimits().ok} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='green').length,c:WE_COLOR.green,f:'green'},
+          {label:`Über Ziel (${weLimits().ok}–${weLimits().crit} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='yellow').length,c:WE_COLOR.yellow,f:'yellow'},
+          {label:`Kritisch (> ${weLimits().crit} %)`,v:recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length,c:WE_COLOR.red,f:'red'},
+        ].map(s=>{
+          const active = s.f && weFilter===s.f;
+          const Tag = s.f ? 'button' : 'div';
+          return (
+            <Tag className="stat-card" key={s.label} {...(s.f?{type:'button','aria-pressed':active,title:active?'Filter aufheben':'Nur diese Rezepte zeigen',onClick:()=>setWeFilter(active?null:s.f)}:{})}
+              style={s.f?{textAlign:'left',cursor:'pointer',font:'inherit',color:'inherit',outline:active?`2px solid ${s.c}`:'none',outlineOffset:-2}:{}}>
+              <div className="stat-label">{s.label}</div>
+              <div className="stat-value" style={s.c?{color:s.c}:{}}>{s.v}</div>
+            </Tag>
+          );
+        })}
       </div>
       <div className="toolbar">
         <label style={{display:'flex',alignItems:'center',gap:6,fontSize:13,cursor:'pointer'}}>
           <span className="switch"><input type="checkbox" checked={showArchiv} onChange={e=>setShowArchiv(e.target.checked)}/><span className="slider"></span></span>
           Archiv
         </label>
+        {weFilter&&<button className="chip" onClick={()=>setWeFilter(null)} style={{marginLeft:8}} title="Filter aufheben">
+          Nur: {WE_LABEL[weFilter]} ✕</button>}
         <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>setModal({})}>+ Neues Rezept</button>
       </div>
       {cats.map(cat=>{
@@ -2681,12 +2693,100 @@ function VorlagenTab({templates, setTemplates, articles}) {
 
 // ── DASHBOARD TAB ─────────────────────────────────────────────────────────────
 
-function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+// ── HEUTE: Aufgaben aus allen Modulen ───────────────────────────────────────
+// Liefert [{sev:'red'|'orange'|'gray', title, action, go}] – go wird in der App auf Navigation abgebildet.
+function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180}) {
+  const t = [];
+  bestandRows.forEach(r=>{
+    const soll = Number(r.soll_bestand);
+    if (soll < -0.0001) t.push({sev:'red', title:`${r.name}: Bestand rechnerisch negativ (${fmtNum(soll,2)} ${r.zaehl_einheit||''})`, action:'Nachzählen', go:'bestand'});
+    else if (r.status==='LEER') t.push({sev:'red', title:`${r.name}: rechnerisch aufgebraucht`, action:'Bestand prüfen', go:'bestand'});
+    else if (r.status==='NACHBESTELLEN') t.push({sev:'orange', title:`${r.name} reicht noch ca. ${fmtNum(Math.max(0,r.reichweite_tage||0),1)} Tage`, action:'Nachbestellen', go:'bestand'});
+  });
+  if (haccpOpenCount>0) t.push({sev:'orange', title:`${haccpOpenCount} ${haccpOpenCount===1?'Temperaturkontrolle':'Temperaturkontrollen'} offen`, action:'Erfassen', go:'haccp'});
+  const crit = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
+  if (crit) t.push({sev:'orange', title:`${crit} ${crit===1?'Rezept':'Rezepte'} mit Wareneinsatz über ${weLimits().crit} %`, action:'Kalkulation prüfen', go:'we'});
+  const issues = dataChecks({recipes, vps, articles}).filter(i=>i.sev!=='gray');
+  if (issues.length) t.push({sev:issues.some(i=>i.sev==='red')?'red':'orange', title:`${issues.length} ${issues.length===1?'Hinweis':'Hinweise'} aus der Datenprüfung`, action:'Ansehen', go:'daten'});
+  const stale = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
+  if (stale) t.push({sev:'gray', title:`${stale} Einkaufspreise veraltet`, action:'Aktualisieren', go:'preise'});
+  const order = {red:0, orange:1, gray:2};
+  return t.sort((a,b)=>order[a.sev]-order[b.sev]);
+}
+
+const SEV_DOT = {red:'var(--t-dc2626,#dc2626)', orange:'var(--t-d97706,#d97706)', gray:'var(--t-94a3b8,#94a3b8)'};
+
+function TodayCard({tasks=[], onTask}) {
+  return (
+    <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,padding:'6px 16px',marginBottom:20}}>
+      {tasks.length===0 ? (
+        <div style={{display:'flex',alignItems:'center',gap:10,padding:'14px 0',fontSize:14,color:'var(--t-166534,#166534)',fontWeight:600}}>
+          <span aria-hidden="true">✓</span> Heute ist nichts offen.
+        </div>
+      ) : tasks.map((t,i)=>(
+        <button key={i} onClick={()=>onTask&&onTask(t.go)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:i?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',padding:'10px 0',cursor:'pointer',minHeight:44,color:'inherit',font:'inherit'}}>
+          <span style={{width:9,height:9,borderRadius:'50%',background:SEV_DOT[t.sev],flexShrink:0}} aria-label={t.sev==='red'?'dringend':t.sev==='orange'?'wichtig':'Hinweis'}/>
+          <span style={{flex:1,minWidth:0,fontSize:14,fontWeight:t.sev==='gray'?500:600}}>{t.title}</span>
+          <span style={{fontSize:13,color:'#e85d04',fontWeight:600,flexShrink:0,whiteSpace:'nowrap'}}>{t.action} →</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function DataChecksCard({recipes, vps, articles, onNavigateToRecipe, onNavigateToVP, onEditArticle, onShowUnknownPrices}) {
+  const issues = dataChecks({recipes, vps, articles});
+  if (!issues.length) return null;
+  const open = t => t.type==='recipe' ? onNavigateToRecipe&&onNavigateToRecipe(t.item)
+    : t.type==='vp' ? onNavigateToVP&&onNavigateToVP(t.item)
+    : t.type==='article' ? onEditArticle&&onEditArticle(t.item)
+    : onShowUnknownPrices&&onShowUnknownPrices();
+  return (
+    <div id="datenpruefung" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px',marginBottom:24,scrollMarginTop:70}}>
+      <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Datenprüfung · {issues.length} {issues.length===1?'Hinweis':'Hinweise'}</div>
+      {issues.map((it,i)=>(
+        <button key={i} onClick={()=>open(it.target)} style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:i?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',padding:'8px 0',cursor:'pointer',minHeight:44,color:'inherit',font:'inherit'}}>
+          <span style={{width:8,height:8,borderRadius:'50%',background:SEV_DOT[it.sev],flexShrink:0}}/>
+          <span style={{flex:1,minWidth:0}}>
+            <span style={{fontSize:13,fontWeight:600,display:'block'}}>{it.text}</span>
+            <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{it.hint}</span>
+          </span>
+          <span style={{fontSize:12,color:'var(--t-566373,#566373)',flexShrink:0}}>Öffnen →</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const greeting = (d=new Date()) => { const h=d.getHours(); return h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'; };
+
+function NewMenu({onNewArticle, onNewRecipe, onNewVP}) {
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(()=>{ if(!open) return; const h=e=>{ if(e.key==='Escape') setOpen(false); }; window.addEventListener('keydown',h); return ()=>window.removeEventListener('keydown',h); },[open]);
+  const item = (label, sub, fn) => (
+    <button role="menuitem" onClick={()=>{setOpen(false);fn&&fn();}} style={{display:'block',width:'100%',textAlign:'left',background:'none',border:'none',padding:'10px 14px',cursor:'pointer',font:'inherit',color:'inherit',minHeight:44}}>
+      <div style={{fontSize:14,fontWeight:600}}>{label}</div><div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{sub}</div>
+    </button>);
+  return (
+    <div style={{position:'relative'}}>
+      <button className="btn btn-primary" aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>+ Neu</button>
+      {open&&<>
+        <div onClick={()=>setOpen(false)} style={{position:'fixed',inset:0,zIndex:50}}/>
+        <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 6px)',zIndex:51,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,boxShadow:'0 8px 24px rgba(0,0,0,.12)',minWidth:240,padding:'4px 0'}}>
+          {item('Artikel','Zutat mit Lieferant & Preis',onNewArticle)}
+          {item('Rezept','VK, Wareneinsatz, Deckungsbeitrag',onNewRecipe)}
+          {item('Vorprodukt','Zutaten, Kosten, Preis pro kg',onNewVP)}
+        </div>
+      </>}
+    </div>
+  );
+}
+
+function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
   const [isMobile, setIsMobile] = React.useState(()=>window.innerWidth<768);
   React.useEffect(()=>{const h=()=>setIsMobile(window.innerWidth<768);window.addEventListener('resize',h,{passive:true});return()=>window.removeEventListener('resize',h);},[]);
   const [view, setView] = React.useState('db');
   const [showArchivMargen, setShowArchivMargen] = React.useState(false);
-  const [showRecipeChoice, setShowRecipeChoice] = React.useState(false);
   const [editArt, setEditArt] = React.useState(null);
   const [dismissed, setDismissed] = useLS('simple_savings_dismissed', {});
   const [savingIdx, setSavingIdx] = React.useState(0);
@@ -2802,6 +2902,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
       warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
       onNewArticle={onNewArticle} onNewRecipe={onNewRecipe}
       onEditArticle={onEditArticle} onNavigateToRecipe={onNavigateToRecipe}
+      onNavigateToVP={onNavigateToVP} onShowUnknownPrices={onShowUnknownPrices} todayTasks={todayTasks} onTask={onTask}
       haccpOpenCount={haccpOpenCount} haccpTotal={haccpTotal} onOpenHaccp={onOpenHaccp}
     />
   );
@@ -2820,196 +2921,47 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
 
   return (
     <div className="tab-content">
-      <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:14}}>
-        <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>Dashboard</h2>
-        <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',textAlign:'right'}}>
-          Stand: {heute} · {articles.filter(a=>!a.archiv).length} aktive Artikel
+      <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:12,marginBottom:16}}>
+        <div>
+          <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{greeting()}.</h2>
+          <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:2}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} · Stand {new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</div>
+        </div>
+        <NewMenu onNewArticle={onNewArticle} onNewRecipe={onNewRecipe} onNewVP={onNewVP}/>
+      </div>
+
+      {/* ── Heute zu erledigen ── */}
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Heute zu erledigen</div>
+      <TodayCard tasks={todayTasks} onTask={onTask}/>
+
+      {/* ── Kennzahlen ── */}
+      <div className="stats-row" style={{marginBottom:24}}>
+        <div className="stat-card">
+          <div className="stat-label">Ø Wareneinsatz</div>
+          <div className="stat-value" style={{color:weColorFor(avgWe,SOLL)}}>{fmtPct(avgWe)}</div>
+          <div className="stat-sub">Ziel {SOLL} % · {activeSWRecs.length} Rezepte (7 % MwSt)</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Ø Deckungsbeitrag / Stück</div>
+          <div className="stat-value" style={{color:avgDB>=targetDB?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)'}}>{fmt(avgDB)}</div>
+          <div className="stat-sub">Ziel {fmt(targetDB)}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Deckungsbeitrag / Woche</div>
+          <div className="stat-value">{fmt(totalDB)}</div>
+          <div className="stat-sub">bei hinterlegten Stückzahlen/Woche</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Aktive Artikel</div>
+          <div className="stat-value">{articles.filter(a=>!a.archiv).length}</div>
+          <div className="stat-sub">{staleArts.length} mit älterem Preis</div>
         </div>
       </div>
 
-      {/* ── Welcome / Activity ── */}
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,marginBottom:24}}>
-        <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px'}}>
-          <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Letzte Aktivität</div>
-          {lastChanges.length===0 ? (
-            <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',padding:'8px 0'}}>Noch keine Änderungen aufgezeichnet</div>
-          ) : lastChanges.map((c,i)=>{
-            const isFirst = !(c.altPreis>0);
-            const isUp = c.neuPreis > c.altPreis;
-            const pctChg = isFirst ? 0 : (c.neuPreis-c.altPreis)/c.altPreis*100;
-            const chgColor = isFirst ? 'var(--t-5e6e7f,#5e6e7f)' : isUp ? 'var(--t-dc2626,#dc2626)' : 'var(--t-16a34a,#16a34a)';
-            return (
-              <div key={i} style={{display:'flex',alignItems:'center',gap:8,paddingBottom:i<lastChanges.length-1?8:0,marginBottom:i<lastChanges.length-1?8:0,borderBottom:i<lastChanges.length-1?'1px solid var(--d-f1f5f9,#f1f5f9)':'none'}}>
-                <span style={{fontSize:15,color:chgColor,flexShrink:0,lineHeight:1}}>{isFirst?'＋':isUp?'↑':'↓'}</span>
-                <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:13,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.produkt}</div>
-                  <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>
-                    {isFirst ? <>Erstpreis {fmt(c.neuPreis)}</> : <>{fmt(c.altPreis)} → {fmt(c.neuPreis)}
-                    <span style={{color:chgColor,fontWeight:700,marginLeft:4}}>{isUp?'+':''}{fmtPct(pctChg)}</span></>}
-                  </div>
-                </div>
-                <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',flexShrink:0}}>{relDate(c.datum)}</div>
-              </div>
-            );
-          })}
-        </div>
+      <DataChecksCard recipes={recipes} vps={vps} articles={articles} onNavigateToRecipe={onNavigateToRecipe}
+        onNavigateToVP={onNavigateToVP} onEditArticle={onEditArticle} onShowUnknownPrices={onShowUnknownPrices}/>
 
-        <div style={{background:currentSaving?'var(--b-f0fdf4,#f0fdf4)':'var(--b-f8fafc,#f8fafc)',border:`1px solid ${currentSaving?'var(--d-bbf7d0,#bbf7d0)':'var(--d-e2e8f0,#e2e8f0)'}`,borderRadius:8,padding:'14px 16px'}}>
-          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
-            <div style={{fontSize:11,fontWeight:600,color:currentSaving?'var(--t-166534,#166534)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px'}}>💡 Sparhinweis</div>
-            {visibleOpps.length>1&&(
-              <div style={{display:'flex',alignItems:'center',gap:4}}>
-                <button onClick={()=>setSavingIdx(i=>Math.max(0,i-1))} disabled={clampedIdx===0}
-                  style={{background:'none',border:'none',cursor:clampedIdx===0?'default':'pointer',color:clampedIdx===0?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>‹</button>
-                <span style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>{clampedIdx+1} / {visibleOpps.length}</span>
-                <button onClick={()=>setSavingIdx(i=>Math.min(visibleOpps.length-1,i+1))} disabled={clampedIdx===visibleOpps.length-1}
-                  style={{background:'none',border:'none',cursor:clampedIdx===visibleOpps.length-1?'default':'pointer',color:clampedIdx===visibleOpps.length-1?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>›</button>
-              </div>
-            )}
-          </div>
-          {currentSaving ? (()=>{
-            const vpRefs = currentSaving.recipeRefs.filter(r=>r.isVP);
-            const recRefs = currentSaving.recipeRefs.filter(r=>!r.isVP);
-            const bestRec = recRefs.length ? recRefs.reduce((mx,r)=>r.menge>mx.menge?r:mx,recRefs[0]) : null;
-            const bestVP = vpRefs.length ? vpRefs.reduce((mx,r)=>r.menge>mx.menge?r:mx,vpRefs[0]) : null;
-            let savingVal;
-            if (currentSaving.annualSaving>0) {
-              savingVal = `${fmt(currentSaving.annualSaving)} / Jahr`;
-            } else if (bestRec) {
-              savingVal = `${fmt(currentSaving.deltaPPU*bestRec.menge*100)} bei 100 Stück`;
-            } else if (bestVP) {
-              savingVal = `${fmt(currentSaving.deltaPPU*bestVP.menge)} pro Charge ${bestVP.name}`;
-            } else { savingVal = '—'; }
-            const allNames = currentSaving.recipeRefs.map(r=>r.name+(r.isVP?' (VP)':'')).join(', ');
-            const dismissKey = `${currentSaving.art.id}__${currentSaving.cheapestV.lief}`;
-            return (
-              <div>
-                <div style={{fontSize:13,lineHeight:1.6}}>
-                  Wenn Du bei{' '}
-                  <strong onClick={()=>onEditArticle&&onEditArticle(currentSaving.art)}
-                    style={{cursor:onEditArticle?'pointer':'default',textDecoration:onEditArticle?'underline':'none',textDecorationColor:'var(--d-bbf7d0,#bbf7d0)'}}>{currentSaving.art.name}</strong>
-                  {' '}den Lieferanten auf <strong>{currentSaving.cheapestV.lief}</strong> wechselst, spart das{' '}
-                  <span style={{color:'var(--t-16a34a,#16a34a)',fontWeight:700}}>{savingVal}</span>
-                </div>
-                <div style={{marginTop:6,fontSize:11,color:'var(--t-566373,#566373)'}}>{allNames}</div>
-                <label style={{display:'flex',alignItems:'center',gap:6,marginTop:10,fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',cursor:'pointer'}}>
-                  <input type="checkbox" style={{width:'auto',cursor:'pointer'}} onChange={e=>{
-                    if (e.target.checked) setDismissed(prev=>({...prev,[dismissKey]:now+28*24*3600*1000}));
-                  }}/>
-                  4 Wochen nicht mehr anzeigen
-                </label>
-              </div>
-            );
-          })() : (
-            <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',lineHeight:1.6,padding:'8px 0'}}>Füge alternative Lieferanten zu deinen Artikeln hinzu um Einsparpotenziale zu entdecken</div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Datenprüfung ── */}
-      {(()=>{
-        const issues = dataChecks({recipes, vps, articles});
-        if (!issues.length) return null;
-        const dot = {red:'var(--t-dc2626,#dc2626)', orange:'var(--t-d97706,#d97706)', gray:'var(--t-94a3b8,#94a3b8)'};
-        const open = t => t.type==='recipe' ? onNavigateToRecipe&&onNavigateToRecipe(t.item)
-          : t.type==='vp' ? onNavigateToVP&&onNavigateToVP(t.item)
-          : t.type==='article' ? onEditArticle&&onEditArticle(t.item)
-          : onShowUnknownPrices&&onShowUnknownPrices();
-        return (
-          <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px',marginBottom:24}}>
-            <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Datenprüfung · {issues.length} {issues.length===1?'Hinweis':'Hinweise'}</div>
-            {issues.map((it,i)=>(
-              <button key={i} onClick={()=>open(it.target)} style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:i?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',padding:'8px 0',cursor:'pointer',minHeight:44,color:'inherit'}}>
-                <span style={{width:8,height:8,borderRadius:'50%',background:dot[it.sev],flexShrink:0}}/>
-                <span style={{flex:1,minWidth:0}}>
-                  <span style={{fontSize:13,fontWeight:600,display:'block'}}>{it.text}</span>
-                  <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{it.hint}</span>
-                </span>
-                <span style={{fontSize:12,color:'var(--t-566373,#566373)',flexShrink:0}}>Öffnen →</span>
-              </button>
-            ))}
-          </div>
-        );
-      })()}
-
-      {/* ── Aktionskarten ── */}
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:14,marginBottom:28}}>
-        <button onClick={onNewArticle} style={{
-          background:'var(--b-fff,#fff)',border:'2px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'22px 20px',
-          cursor:'pointer',textAlign:'left',transition:'all .15s',outline:'none',
-        }}
-          onMouseEnter={e=>{e.currentTarget.style.borderColor='#e85d04';e.currentTarget.style.boxShadow='0 4px 16px rgba(232,93,4,.12)';}}
-          onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--d-e2e8f0,#e2e8f0)';e.currentTarget.style.boxShadow='none';}}>
-          <div style={{fontSize:28,marginBottom:10}}>+</div>
-          <div style={{fontSize:16,fontWeight:700,color:'var(--t-1a1a1a,#1a1a1a)',marginBottom:4}}>Artikel anlegen</div>
-          <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Neuen Artikel mit Lieferant & Preis erfassen</div>
-        </button>
-        <button onClick={()=>setShowRecipeChoice(true)} style={{
-          background:'var(--b-fff,#fff)',border:'2px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'22px 20px',
-          cursor:'pointer',textAlign:'left',transition:'all .15s',outline:'none',
-        }}
-          onMouseEnter={e=>{e.currentTarget.style.borderColor='#e85d04';e.currentTarget.style.boxShadow='0 4px 16px rgba(232,93,4,.12)';}}
-          onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--d-e2e8f0,#e2e8f0)';e.currentTarget.style.boxShadow='none';}}>
-          <div style={{fontSize:28,marginBottom:10}}>✎</div>
-          <div style={{fontSize:16,fontWeight:700,color:'var(--t-1a1a1a,#1a1a1a)',marginBottom:4}}>Rezept erstellen</div>
-          <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Neues Rezept oder Vorprodukt anlegen</div>
-        </button>
-        {reviewArt ? (
-          <button onClick={()=>onEditArticle(reviewArt)} style={{
-            background:'var(--b-fffbeb,#fffbeb)',border:'2px solid var(--d-fcd34d,#fcd34d)',borderRadius:12,padding:'22px 20px',
-            cursor:'pointer',textAlign:'left',transition:'all .15s',outline:'none',
-          }}
-            onMouseEnter={e=>{e.currentTarget.style.borderColor='#e85d04';e.currentTarget.style.boxShadow='0 4px 16px rgba(232,93,4,.12)';}}
-            onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--d-fcd34d,#fcd34d)';e.currentTarget.style.boxShadow='none';}}>
-            <div style={{fontSize:28,marginBottom:10}}>⚠</div>
-            <div style={{fontSize:16,fontWeight:700,color:'var(--t-92400e,#92400e)',marginBottom:4,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{reviewArt.name}</div>
-            <div style={{fontSize:12,color:'var(--t-b45309,#b45309)',marginBottom:6}}>
-              Preis seit {Math.floor((now-new Date(newestDatum(reviewArt)))/86400000)} Tagen nicht aktualisiert
-            </div>
-            <div style={{fontSize:11,fontWeight:600,color:'var(--t-d97706,#d97706)'}}>Jetzt überprüfen →</div>
-          </button>
-        ) : (
-          <div style={{background:'var(--b-f0fdf4,#f0fdf4)',border:'2px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:12,padding:'22px 20px'}}>
-            <div style={{fontSize:28,marginBottom:10}}>✓</div>
-            <div style={{fontSize:16,fontWeight:700,color:'var(--t-166534,#166534)',marginBottom:4}}>Preise aktuell</div>
-            <div style={{fontSize:12,color:'var(--t-16a34a,#16a34a)'}}>Alle Artikel innerhalb ihrer Prüfintervalle aktuell</div>
-          </div>
-        )}
-      </div>
-
-      {showRecipeChoice&&(
-        <div className="modal-overlay" onClick={()=>setShowRecipeChoice(false)}>
-          <div className="modal" style={{maxWidth:400}} onClick={e=>e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Was möchtest du erstellen?</h3>
-              <button className="btn btn-ghost" onClick={()=>setShowRecipeChoice(false)}>✕</button>
-            </div>
-            <div className="modal-body" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
-              <button onClick={()=>{setShowRecipeChoice(false);onNewRecipe();}} style={{
-                background:'var(--b-f8fafc,#f8fafc)',border:'2px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,padding:'20px 16px',
-                cursor:'pointer',textAlign:'left',outline:'none',transition:'all .15s',
-              }}
-                onMouseEnter={e=>{e.currentTarget.style.borderColor='#e85d04';}}
-                onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--d-e2e8f0,#e2e8f0)';}}>
-                <div style={{fontSize:24,marginBottom:8}}>🍽</div>
-                <div style={{fontSize:14,fontWeight:700,marginBottom:4}}>Rezept</div>
-                <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>VK, Wareneinsatz, Deckungsbeitrag</div>
-              </button>
-              <button onClick={()=>{setShowRecipeChoice(false);onNewVP();}} style={{
-                background:'var(--b-f8fafc,#f8fafc)',border:'2px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,padding:'20px 16px',
-                cursor:'pointer',textAlign:'left',outline:'none',transition:'all .15s',
-              }}
-                onMouseEnter={e=>{e.currentTarget.style.borderColor='#e85d04';}}
-                onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--d-e2e8f0,#e2e8f0)';}}>
-                <div style={{fontSize:24,marginBottom:8}}>🧪</div>
-                <div style={{fontSize:14,fontWeight:700,marginBottom:4}}>Vorprodukt</div>
-                <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Zutaten, Kosten, Preis/kg</div>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* ── Auswertungen ── */}
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Auswertungen</div>
       <div style={{display:'flex',gap:6,marginBottom:20}}>
         <SubBtn k="db" label="Deckungsbeitrag"/>
         <SubBtn k="margen" label="Wareneinsatz %"/>
@@ -3431,6 +3383,86 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           )}
         </div>
       )}
+
+      {/* ── Letzte Aktivität & Sparhinweis ── */}
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,marginTop:28,marginBottom:8}}>
+        <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px'}}>
+          <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Letzte Aktivität</div>
+          {lastChanges.length===0 ? (
+            <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',padding:'8px 0'}}>Noch keine Änderungen aufgezeichnet</div>
+          ) : lastChanges.map((c,i)=>{
+            const isFirst = !(c.altPreis>0);
+            const isUp = c.neuPreis > c.altPreis;
+            const pctChg = isFirst ? 0 : (c.neuPreis-c.altPreis)/c.altPreis*100;
+            const chgColor = isFirst ? 'var(--t-5e6e7f,#5e6e7f)' : isUp ? 'var(--t-dc2626,#dc2626)' : 'var(--t-16a34a,#16a34a)';
+            return (
+              <div key={i} style={{display:'flex',alignItems:'center',gap:8,paddingBottom:i<lastChanges.length-1?8:0,marginBottom:i<lastChanges.length-1?8:0,borderBottom:i<lastChanges.length-1?'1px solid var(--d-f1f5f9,#f1f5f9)':'none'}}>
+                <span style={{fontSize:15,color:chgColor,flexShrink:0,lineHeight:1}}>{isFirst?'＋':isUp?'↑':'↓'}</span>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:13,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.produkt}</div>
+                  <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>
+                    {isFirst ? <>Erstpreis {fmt(c.neuPreis)}</> : <>{fmt(c.altPreis)} → {fmt(c.neuPreis)}
+                    <span style={{color:chgColor,fontWeight:700,marginLeft:4}}>{isUp?'+':''}{fmtPct(pctChg)}</span></>}
+                  </div>
+                </div>
+                <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',flexShrink:0}}>{relDate(c.datum)}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{background:currentSaving?'var(--b-f0fdf4,#f0fdf4)':'var(--b-f8fafc,#f8fafc)',border:`1px solid ${currentSaving?'var(--d-bbf7d0,#bbf7d0)':'var(--d-e2e8f0,#e2e8f0)'}`,borderRadius:8,padding:'14px 16px'}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
+            <div style={{fontSize:11,fontWeight:600,color:currentSaving?'var(--t-166534,#166534)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px'}}>💡 Sparhinweis</div>
+            {visibleOpps.length>1&&(
+              <div style={{display:'flex',alignItems:'center',gap:4}}>
+                <button onClick={()=>setSavingIdx(i=>Math.max(0,i-1))} disabled={clampedIdx===0}
+                  style={{background:'none',border:'none',cursor:clampedIdx===0?'default':'pointer',color:clampedIdx===0?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>‹</button>
+                <span style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>{clampedIdx+1} / {visibleOpps.length}</span>
+                <button onClick={()=>setSavingIdx(i=>Math.min(visibleOpps.length-1,i+1))} disabled={clampedIdx===visibleOpps.length-1}
+                  style={{background:'none',border:'none',cursor:clampedIdx===visibleOpps.length-1?'default':'pointer',color:clampedIdx===visibleOpps.length-1?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>›</button>
+              </div>
+            )}
+          </div>
+          {currentSaving ? (()=>{
+            const vpRefs = currentSaving.recipeRefs.filter(r=>r.isVP);
+            const recRefs = currentSaving.recipeRefs.filter(r=>!r.isVP);
+            const bestRec = recRefs.length ? recRefs.reduce((mx,r)=>r.menge>mx.menge?r:mx,recRefs[0]) : null;
+            const bestVP = vpRefs.length ? vpRefs.reduce((mx,r)=>r.menge>mx.menge?r:mx,vpRefs[0]) : null;
+            let savingVal;
+            if (currentSaving.annualSaving>0) {
+              savingVal = `${fmt(currentSaving.annualSaving)} / Jahr`;
+            } else if (bestRec) {
+              savingVal = `${fmt(currentSaving.deltaPPU*bestRec.menge*100)} bei 100 Stück`;
+            } else if (bestVP) {
+              savingVal = `${fmt(currentSaving.deltaPPU*bestVP.menge)} pro Charge ${bestVP.name}`;
+            } else { savingVal = '—'; }
+            const allNames = currentSaving.recipeRefs.map(r=>r.name+(r.isVP?' (VP)':'')).join(', ');
+            const dismissKey = `${currentSaving.art.id}__${currentSaving.cheapestV.lief}`;
+            return (
+              <div>
+                <div style={{fontSize:13,lineHeight:1.6}}>
+                  Wenn Du bei{' '}
+                  <strong onClick={()=>onEditArticle&&onEditArticle(currentSaving.art)}
+                    style={{cursor:onEditArticle?'pointer':'default',textDecoration:onEditArticle?'underline':'none',textDecorationColor:'var(--d-bbf7d0,#bbf7d0)'}}>{currentSaving.art.name}</strong>
+                  {' '}den Lieferanten auf <strong>{currentSaving.cheapestV.lief}</strong> wechselst, spart das{' '}
+                  <span style={{color:'var(--t-16a34a,#16a34a)',fontWeight:700}}>{savingVal}</span>
+                </div>
+                <div style={{marginTop:6,fontSize:11,color:'var(--t-566373,#566373)'}}>{allNames}</div>
+                <label style={{display:'flex',alignItems:'center',gap:6,marginTop:10,fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',cursor:'pointer'}}>
+                  <input type="checkbox" style={{width:'auto',cursor:'pointer'}} onChange={e=>{
+                    if (e.target.checked) setDismissed(prev=>({...prev,[dismissKey]:now+28*24*3600*1000}));
+                  }}/>
+                  4 Wochen nicht mehr anzeigen
+                </label>
+              </div>
+            );
+          })() : (
+            <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',lineHeight:1.6,padding:'8px 0'}}>Füge alternative Lieferanten zu deinen Artikeln hinzu um Einsparpotenziale zu entdecken</div>
+          )}
+        </div>
+      </div>
+
     </div>
   );
 }
@@ -3514,7 +3546,7 @@ function MobileNav({tab, setTab}) {
 }
 
 function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertDays, targetWePct=22, targetDB=7,
-  onNewArticle, onNewRecipe, onEditArticle, onNavigateToRecipe, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+  onNewArticle, onNewRecipe, onEditArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
 
   const SOLL = targetWePct;
   const now = Date.now();
@@ -3553,44 +3585,14 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
   return (
     <div style={{padding:'12px 16px 8px'}}>
 
-      {/* Alerts */}
-      {haccpOpenCount>0&&(
-        <div style={{background:'var(--b-eff6ff,#eff6ff)',border:'1px solid var(--d-93c5fd,#93c5fd)',borderRadius:12,padding:'13px 14px',marginBottom:10,display:'flex',alignItems:'center',gap:12}}>
-          <span style={{fontSize:18,flexShrink:0}}>🌡</span>
-          <div style={{flex:1}}>
-            <div style={{fontSize:14,fontWeight:700,color:'var(--t-1e40af,#1e40af)'}}>HACCP: {haccpTotal-haccpOpenCount}/{haccpTotal} Temperaturen erfasst</div>
-            <div style={{fontSize:12,color:'var(--t-1d4ed8,#1d4ed8)',marginTop:1}}>Tägliche Kühlgeräte-Kontrolle noch offen</div>
-          </div>
-          <button onClick={onOpenHaccp}
-            className="btn btn-primary btn-sm" style={{flexShrink:0,fontSize:12,padding:'6px 12px',borderRadius:8}}>
-            Jetzt messen
-          </button>
-        </div>
-      )}
-      {redCount>0&&(
-        <div style={{background:'var(--b-fef2f2,#fef2f2)',border:'1px solid var(--d-fca5a5,#fca5a5)',borderRadius:12,padding:'13px 14px',marginBottom:10,display:'flex',alignItems:'center',gap:12}}>
-          <span style={{fontSize:18,color:'var(--t-dc2626,#dc2626)',flexShrink:0}}>⚠</span>
-          <div style={{flex:1}}>
-            <div style={{fontSize:14,fontWeight:700,color:'var(--t-991b1b,#991b1b)'}}>{redCount} Preise veraltet</div>
-            <div style={{fontSize:12,color:'var(--t-b91c1c,#b91c1c)',marginTop:1}}>Einige Artikel wurden lange nicht aktualisiert</div>
-          </div>
-          <button onClick={()=>mostStale&&onEditArticle&&onEditArticle(mostStale)}
-            className="btn btn-primary btn-sm" style={{flexShrink:0,fontSize:12,padding:'6px 12px',borderRadius:8}}>
-            Jetzt prüfen
-          </button>
-        </div>
-      )}
-      {mostStale&&(
-        <div role="button" tabIndex={0} onClick={()=>onEditArticle&&onEditArticle(mostStale)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onEditArticle&&onEditArticle(mostStale);}}}
-          style={{background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',borderRadius:12,padding:'12px 14px',marginBottom:16,display:'flex',alignItems:'center',gap:12,cursor:'pointer',WebkitTapHighlightColor:'transparent'}}>
-          <span style={{fontSize:18,color:'var(--t-d97706,#d97706)',flexShrink:0}}>⚠</span>
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:14,fontWeight:600,color:'var(--t-92400e,#92400e)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{mostStale.name}</div>
-            <div style={{fontSize:12,color:'var(--t-b45309,#b45309)',marginTop:1}}>{mostStale.days} Tage nicht aktualisiert</div>
-          </div>
-          <span style={{fontSize:13,color:'var(--t-d97706,#d97706)',fontWeight:700,flexShrink:0}}>Öffnen</span>
-        </div>
-      )}
+      <div style={{marginBottom:12}}>
+        <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.3px'}}>{greeting()}.</div>
+        <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</div>
+      </div>
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Heute zu erledigen</div>
+      <TodayCard tasks={todayTasks} onTask={onTask}/>
+      <DataChecksCard recipes={recipes} vps={vps} articles={articles} onNavigateToRecipe={onNavigateToRecipe}
+        onNavigateToVP={onNavigateToVP} onEditArticle={onEditArticle} onShowUnknownPrices={onShowUnknownPrices}/>
 
       {/* Schnellaktionen */}
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Schnellaktionen</div>
@@ -5216,6 +5218,7 @@ function App() {
   const [pendingRecipeModal,  setPendingRecipeModal]  = useState(null);
   const [pendingVPModal,      setPendingVPModal]      = useState(null);
   const [pendingStatusFilter, setPendingStatusFilter] = useState(null);
+  const [pendingRecipeFilter, setPendingRecipeFilter] = useState(null);
   const [toasts, setToasts] = useState([]);
   const addToast = useCallback((type, msg) => {
     const id = Date.now() + Math.random();
@@ -5344,6 +5347,21 @@ function App() {
   const setHaccpDevicesSync = mkSyncSetter(setHaccpDevices, 'haccpDevices');
   const setHaccpScheduleSync = mkSyncSetter(setHaccpSchedule, 'haccpSchedule');
 
+  // ── Bestand fürs Dashboard „Heute“ (beim Öffnen + Rückkehr in die App) ──
+  const [bestandRows, setBestandRows] = useState([]);
+  const refreshBestand = useCallback(async () => {
+    if (!client) return;
+    const {data, error} = await client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status');
+    if (!error) setBestandRows(data||[]);
+  }, [client]);
+  useEffect(()=>{
+    if (tab!==0) return;
+    refreshBestand();
+    const h = () => { if (document.visibilityState==='visible') refreshBestand(); };
+    document.addEventListener('visibilitychange', h);
+    return () => document.removeEventListener('visibilitychange', h);
+  }, [tab, refreshBestand]);
+
   // ── HACCP: beim Öffnen des Tabs (und Rückkehr aufs Handy) frisch laden ──
   const refreshHaccp = useCallback(async () => {
     if (!client) return;
@@ -5468,7 +5486,7 @@ function App() {
           <div className="crumb">{TABS[tab].group&&<>{TABS[tab].group}&nbsp;&nbsp;/&nbsp;&nbsp;</>}<b>{TABS[tab].name}</b></div>
           <div style={{marginLeft:'auto',display:'flex',gap:8,alignItems:'center'}}>
             {haccpOpenCount>0&&<button className="chip chip-orange" onClick={()=>setTab(10)} title="Tägliche Temperaturkontrolle noch unvollständig">🌡 HACCP {haccpDevices.length-haccpOpenCount}/{haccpDevices.length}</button>}
-            {warnCount>0&&<button className="chip chip-red" onClick={()=>setTab(3)} title={`Rezepte mit Wareneinsatz über ${weLimits().crit} %`}>⚠ Wareneinsatz zu hoch: {warnCount}</button>}
+            {warnCount>0&&<button className="chip chip-red" onClick={()=>{setPendingRecipeFilter('red');setTab(3);}} title={`Rezepte mit Wareneinsatz über ${weLimits().crit} %`}>⚠ Wareneinsatz zu hoch: {warnCount}</button>}
             {staleCount>0&&<button className="chip chip-orange" onClick={()=>{setPendingStatusFilter('red');setTab(1);}} title="Artikel mit veraltetem Preis anzeigen">📅 {staleCount} Preise veraltet</button>}
           </div>
         </div>
@@ -5483,6 +5501,14 @@ function App() {
         )}
         {tab===0&&<DashboardTab recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
+          todayTasks={buildTodayTasks({bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays})}
+          onTask={go=>{
+            if (go==='bestand') setTab(11);
+            else if (go==='haccp') setTab(10);
+            else if (go==='we') { setPendingRecipeFilter('red'); setTab(3); }
+            else if (go==='preise') { setPendingStatusFilter('red'); setTab(1); }
+            else if (go==='daten') document.getElementById('datenpruefung')?.scrollIntoView({behavior:'smooth',block:'start'});
+          }}
           onNewArticle={()=>{setPendingModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false});setTab(1);}}
           onNewRecipe={()=>{setPendingRecipeModal({});setTab(3);}}
           onNewVP={()=>{setPendingVPModal({});setTab(4);}}
@@ -5516,7 +5542,7 @@ function App() {
           syncFav={syncFav}
         />}
         {tab===2&&<InvoiceTab articles={articles} setArticles={setArticles} priceLog={priceLog} setPriceLog={setPriceLog} upsert={upsert} suppliers={suppliers} recipes={recipes}/>}
-        {tab===3&&<RecipeTab recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} articles={articles} templates={templates} deliveryRate={deliveryRate}
+        {tab===3&&<RecipeTab recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} pendingFilter={pendingRecipeFilter} onPendingFilterClear={()=>setPendingRecipeFilter(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}
           pendingModal={pendingRecipeModal} onPendingClear={()=>setPendingRecipeModal(null)}
         />}
         {tab===4&&<VPTab vps={vps} setVPs={setVPs} articles={articles} setArticles={setArticles} upsert={upsert}

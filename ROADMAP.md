@@ -22,9 +22,9 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 | # | Punkt | Status |
 |---|---|---|
 | 2.1 | Adresse pro Bereich (`#/rezepte`, `#/haccp` …), Zurück/Vor im Browser, Neuladen bleibt im Bereich, Fenstertitel je Bereich. Direktlinks auf einzelne Rezepte folgen mit dem Rezept-Editor (2.6) | ✅ |
-| 2.2 | Dashboard „Heute“: Aufgabenliste (Bestand, HACCP, Wareneinsatz, Preise, Datenprüfung) oben, Kennzahlen darunter, Sparhinweis kleiner, ein „+ Neu“-Button | ○ |
+| 2.2 | Dashboard „Heute“: Begrüßung + Datum, Aufgabenliste (Bestand, HACCP, Wareneinsatz, Datenprüfung, Preise) mit Direktsprung, 4 Kennzahlen mit Ziel, Datenprüfung, dann Auswertungen; Aktivität/Sparhinweis unten; „+ Neu“-Menü statt großer Kacheln. Handy: gleiche Aufgabenliste + Datenprüfung | ✅ |
 | 2.3 | Globale Suche ⌘K über Rezepte, Artikel, Lieferanten, VPs + Aktionen | ○ |
-| 2.4 | Jeder Hinweis/Chip führt in die gefilterte Liste (z. B. „4 kritisch“ → nur diese Rezepte) | ○ |
+| 2.4 | Hinweise führen in gefilterte Listen: „Wareneinsatz zu hoch“ (Chip, Aufgabe) → nur kritische Rezepte; Rezept-Kacheln sind Filter; veraltete Preise → gefilterte Artikel. Offen: Kennzahlen-Kacheln im Dashboard als Filter | 🔨 |
 | 2.5 | Rezepte + Vorprodukte: Suche, Sortierung, Statusfilter, fixierte Tabellenköpfe (Logik aus Artikel-Tab übernehmen) | ○ |
 | 2.6 | Rezept-Editor als Vollansicht: links Zutaten, rechts mitlaufende Kalkulation; Warnung erklärt Kostentreiber | ○ |
 | 2.7 | Artikel: „verwendet in“ (Rezepte/VPs); Bestand: auf Einkaufsliste setzen, Lieferant zeigen | ○ |
