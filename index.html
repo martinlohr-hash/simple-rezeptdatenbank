@@ -732,6 +732,56 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
   );
 }
 
+// Supabase-Client für Komponenten ohne Prop-Kette (wie WE_CTX/VP_AGE_CTX vom App-Render gesetzt)
+const SB_CTX = { client: null };
+
+// Lagerort direkt im Artikel-Dialog: gleiche Quelle wie im Bestand (bestand_artikel.lagerorte), speichert sofort
+function ArticleLagerort({art}) {
+  const client = SB_CTX.client;
+  const [locs, setLocs] = useState(null);
+  const [sel, setSel]   = useState([]);
+  const [inBestand, setInBestand] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(()=>{
+    if (!client || !art.id) return;
+    let off = false;
+    (async()=>{
+      const [lo, ba] = await Promise.all([
+        client.from('lagerort').select('*').order('reihenfolge'),
+        client.from('bestand_artikel').select('lagerorte,aktiv').eq('article_id', art.id).maybeSingle(),
+      ]);
+      if (off || lo.error) return;
+      setLocs(activeLocs(lo.data||[]));
+      setSel(ba.data?.lagerorte||[]); setInBestand(!!(ba.data && ba.data.aktiv));
+    })();
+    return ()=>{ off = true; };
+  }, [client, art.id]);
+  if (!client || !art.id || !locs || !locs.length) return null;
+  const toggle = async id => {
+    const next = sel.includes(id) ? sel.filter(x=>x!==id) : [...sel, id];
+    setBusy(true);
+    try {
+      if (!inBestand) { await ensureBestandArtikel(client, art, 'über Artikel-Lagerort angelegt'); setInBestand(true); }
+      const r = await client.from('bestand_artikel').update({lagerorte:next}).eq('article_id', art.id);
+      if (r.error) throw r.error;
+      setSel(next);
+    } catch(e) { alert('Lagerort speichern fehlgeschlagen: '+(e.message||e)); }
+    setBusy(false);
+  };
+  return (
+    <div className="form-row"><label>Lagerort <span style={{fontWeight:400,textTransform:'none',color:'var(--t-5e6e7f,#5e6e7f)'}}>· wird sofort gespeichert{!inBestand?' · mit Lagerort wird der Artikel im Bestand geführt':''}</span></label>
+      <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+        {locs.map(l=>{
+          const on = sel.includes(l.id);
+          return <button key={l.id} type="button" disabled={busy} aria-pressed={on} onClick={()=>toggle(l.id)}
+            style={{minHeight:34,padding:'4px 10px',borderRadius:7,border:'1px solid '+(on?'#e85d04':'var(--d-e2e8f0,#e2e8f0)'),background:on?'#e85d04':'transparent',color:on?'#fff':'inherit',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
+            📍 {l.name}</button>;
+        })}
+      </div>
+    </div>
+  );
+}
+
 function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[], vps=[], onOpenRecipe, onOpenVP}) {
   const isNew = !art.id;
   const [form, setForm] = useState({...art, varianten: art.varianten||[]});
@@ -828,6 +878,8 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[],
               </div>
             );
           })()}
+
+          {!isNew && <ArticleLagerort art={art}/>}
 
           {/* ── Lieferanten-Preise ── */}
           <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:12,marginBottom:14}}>
@@ -6485,6 +6537,7 @@ function App() {
     if (!sbUrl||!sbKey) return null;
     try { return window.supabase.createClient(sbUrl,sbKey); } catch { return null; }
   },[sbUrl,sbKey]);
+  SB_CTX.client = client;
 
   // ── Initialload from Supabase ──
   useEffect(()=>{
