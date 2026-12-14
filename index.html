@@ -2693,6 +2693,98 @@ function VorlagenTab({templates, setTemplates, articles}) {
 
 // ── DASHBOARD TAB ─────────────────────────────────────────────────────────────
 
+// ── GLOBALE SUCHE (⌘K) ──────────────────────────────────────────────────────
+const searchNorm = t => (t||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+// Treffer-Score: alle Suchwörter müssen vorkommen; Wortanfang zählt mehr. 0 = kein Treffer.
+function searchScore(text, q) {
+  // Umlaute doppelt prüfen: „käse“ findet man mit „kaese“ und mit „kase“
+  const t1 = searchNorm(text), t2 = (text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+  const words = searchNorm(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return 0;
+  let sc = 0;
+  for (const w of words) {
+    let t = t1, i = t1.indexOf(w);
+    if (i < 0) { t = t2; i = t2.indexOf(w); }
+    if (i < 0) return 0;
+    sc += i===0 ? 3 : /[\s(,\-]/.test(t[i-1]) ? 2 : 1;
+  }
+  return sc;
+}
+
+function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], suppliers=[], onGo}) {
+  const [q, setQ] = React.useState('');
+  const [sel, setSel] = React.useState(0);
+  const inputRef = React.useRef(null);
+  const listRef = React.useRef(null);
+  React.useEffect(()=>{ if (open) { setQ(''); setSel(0); setTimeout(()=>inputRef.current&&inputRef.current.focus(), 0); } },[open]);
+
+  const results = React.useMemo(()=>{
+    const out = [];
+    const add = (score, item) => { if (score>0) out.push({...item, score}); };
+    const nav = TABS.map((t,i)=>({t,i}));
+    if (!q.trim()) {
+      nav.forEach(({t,i})=>out.push({kind:'Bereich', label:t.name, sub:t.group||'', go:{type:'tab', tab:i}, score:0}));
+      return out;
+    }
+    recipes.forEach(r=>{
+      const sc = searchScore(r.name, q); if (!sc) return;
+      const st = r.archiv ? 'archiviert' : `${WE_LABEL[ampelWE(r.wePct)]} · ${fmtPct(r.wePct)} Wareneinsatz`;
+      add(sc+(r.archiv?0:2), {kind:'Rezept', label:r.name, sub:st, go:{type:'recipe', item:r}});
+      if (!r.archiv) add(sc, {kind:'Aktion', label:`${r.name}: Kalkulation bearbeiten`, sub:'Rezept öffnen', go:{type:'recipe', item:r}});
+    });
+    vps.forEach(v=>add(searchScore(v.name, q)+(v.archiv?0:1), {kind:'Vorprodukt', label:v.name, sub:v.archiv?'archiviert':`${fmt(v.preisKg)} / kg`, go:{type:'vp', item:v}}));
+    articles.forEach(a=>{
+      const sc = searchScore(a.name+' '+(a.lief||''), q); if (!sc) return;
+      const sub = `${a.lief||'ohne Lieferant'} · ${fmt(a.ek)} / ${fmtNum(a.g)} ${unitLabel(a.e)}${a.archiv?' · archiviert':''}`;
+      add(sc+(a.archiv?0:2), {kind:'Artikel', label:a.name, sub, go:{type:'article', item:a}});
+      if (!a.archiv) {
+        add(sc, {kind:'Aktion', label:`${a.name}: Einkaufspreis aktualisieren`, sub:'Artikel bearbeiten', go:{type:'article', item:a}});
+        add(sc, {kind:'Aktion', label:`${a.name}: auf die Einkaufsliste`, sub:a.lief||'', go:{type:'shop', item:a}});
+      }
+    });
+    suppliers.forEach(sp=>add(searchScore(sp.name, q), {kind:'Lieferant', label:sp.name, sub:[sp.kdnr&&'KdNr '+sp.kdnr, sp.notizen].filter(Boolean).join(' · '), go:{type:'tab', tab:5}}));
+    nav.forEach(({t,i})=>add(searchScore(t.name+' '+(t.group||''), q)+1, {kind:'Bereich', label:t.name, sub:t.group||'', go:{type:'tab', tab:i}}));
+    const kindOrder = {Rezept:0, Artikel:1, Vorprodukt:2, Lieferant:3, Bereich:4, Aktion:5};
+    return out.sort((a,b)=>b.score-a.score || kindOrder[a.kind]-kindOrder[b.kind] || a.label.localeCompare(b.label,'de')).slice(0,40);
+  },[q, recipes, articles, vps, suppliers]);
+
+  React.useEffect(()=>{ setSel(0); },[q]);
+  React.useEffect(()=>{ const el = listRef.current&&listRef.current.children[sel]; el&&el.scrollIntoView({block:'nearest'}); },[sel]);
+  if (!open) return null;
+  const choose = r => { if (!r) return; onClose(); onGo(r.go); };
+  const onKey = e => {
+    if (e.key==='ArrowDown') { e.preventDefault(); setSel(i=>Math.min(i+1, results.length-1)); }
+    else if (e.key==='ArrowUp') { e.preventDefault(); setSel(i=>Math.max(i-1, 0)); }
+    else if (e.key==='Enter') { e.preventDefault(); choose(results[sel]); }
+    else if (e.key==='Escape') { e.preventDefault(); onClose(); }
+  };
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()} style={{alignItems:'flex-start',paddingTop:'10vh'}}>
+      <div role="dialog" aria-label="Suche" style={{background:'var(--b-fff,#fff)',borderRadius:12,width:'min(620px, calc(100vw - 32px))',boxShadow:'0 20px 50px rgba(0,0,0,.25)',overflow:'hidden'}}>
+        <input ref={inputRef} value={q} onChange={e=>setQ(e.target.value)} onKeyDown={onKey}
+          placeholder="Rezept, Artikel, Lieferant oder Bereich suchen …" aria-label="Suchbegriff"
+          role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-activedescendant={results[sel]?'cmdk-'+sel:undefined}
+          style={{width:'100%',border:'none',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)',padding:'16px 18px',fontSize:17,outline:'none',background:'transparent',color:'inherit'}}/>
+        <div id="cmdk-list" role="listbox" ref={listRef} style={{maxHeight:'55vh',overflowY:'auto',padding:'6px 0'}}>
+          {results.length===0 && <div style={{padding:'18px',fontSize:14,color:'var(--t-5e6e7f,#5e6e7f)'}}>Nichts gefunden.</div>}
+          {results.map((r,i)=>(
+            <div key={i} id={'cmdk-'+i} role="option" aria-selected={i===sel} onMouseEnter={()=>setSel(i)} onClick={()=>choose(r)}
+              style={{display:'flex',alignItems:'center',gap:12,padding:'9px 18px',cursor:'pointer',minHeight:44,background:i===sel?'var(--b-f1f5f9,#f1f5f9)':'transparent'}}>
+              <span style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',width:78,flexShrink:0,textTransform:'uppercase',letterSpacing:'.3px'}}>{r.kind}</span>
+              <span style={{flex:1,minWidth:0}}>
+                <span style={{display:'block',fontSize:14,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.label}</span>
+                {r.sub&&<span style={{display:'block',fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.sub}</span>}
+              </span>
+              {i===sel&&<span style={{fontSize:12,color:'var(--t-94a3b8,#94a3b8)'}}>↵</span>}
+            </div>
+          ))}
+        </div>
+        <div style={{borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)',padding:'8px 18px',fontSize:11,color:'var(--t-94a3b8,#94a3b8)'}}>↑ ↓ auswählen · ↵ öffnen · Esc schließen</div>
+      </div>
+    </div>
+  );
+}
+
 // ── HEUTE: Aufgaben aus allen Modulen ───────────────────────────────────────
 // Liefert [{sev:'red'|'orange'|'gray', title, action, go}] – go wird in der App auf Navigation abgebildet.
 function buildTodayTasks({bestandRows=[], haccpOpenCount=0, recipes=[], articles=[], vps=[], warnDays=90, alertDays=180}) {
@@ -5219,6 +5311,12 @@ function App() {
   const [pendingVPModal,      setPendingVPModal]      = useState(null);
   const [pendingStatusFilter, setPendingStatusFilter] = useState(null);
   const [pendingRecipeFilter, setPendingRecipeFilter] = useState(null);
+  const [showSearch, setShowSearch] = useState(false);
+  useEffect(()=>{
+    const h = e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k') { e.preventDefault(); setShowSearch(o=>!o); } };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  },[]);
   const [toasts, setToasts] = useState([]);
   const addToast = useCallback((type, msg) => {
     const id = Date.now() + Math.random();
@@ -5484,6 +5582,9 @@ function App() {
       {!isMobile&&(
         <div className="topbar">
           <div className="crumb">{TABS[tab].group&&<>{TABS[tab].group}&nbsp;&nbsp;/&nbsp;&nbsp;</>}<b>{TABS[tab].name}</b></div>
+          <button className="chip" onClick={()=>setShowSearch(true)} style={{marginLeft:16,color:'var(--t-5e6e7f,#5e6e7f)',borderColor:'var(--d-e2e8f0,#e2e8f0)',fontWeight:500,minWidth:220,justifyContent:'space-between'}} title="Suche (⌘K)">
+            <span>Suchen …</span><kbd style={{fontFamily:'inherit',fontSize:11,border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:4,padding:'0 5px'}}>⌘K</kbd>
+          </button>
           <div style={{marginLeft:'auto',display:'flex',gap:8,alignItems:'center'}}>
             {haccpOpenCount>0&&<button className="chip chip-orange" onClick={()=>setTab(10)} title="Tägliche Temperaturkontrolle noch unvollständig">🌡 HACCP {haccpDevices.length-haccpOpenCount}/{haccpDevices.length}</button>}
             {warnCount>0&&<button className="chip chip-red" onClick={()=>{setPendingRecipeFilter('red');setTab(3);}} title={`Rezepte mit Wareneinsatz über ${weLimits().crit} %`}>⚠ Wareneinsatz zu hoch: {warnCount}</button>}
@@ -5493,7 +5594,10 @@ function App() {
       )}
       {isMobile&&<MobileHeader
         title={TABS[tab].name}
-        right={<button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:19,padding:'4px 6px',lineHeight:1}} onClick={()=>setShowSettings(true)} title="Einstellungen">⚙</button>}
+        right={<span style={{display:'flex',gap:2}}>
+          <button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:18,padding:'4px 8px',lineHeight:1,minWidth:44,minHeight:44}} onClick={()=>setShowSearch(true)} aria-label="Suchen" title="Suchen">⌕</button>
+          <button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:19,padding:'4px 6px',lineHeight:1,minWidth:44,minHeight:44}} onClick={()=>setShowSettings(true)} aria-label="Einstellungen" title="Einstellungen">⚙</button>
+        </span>}
       />}
       <div className="content">
         {!isMobile&&TABS[tab].sub&&(
@@ -5601,6 +5705,18 @@ function App() {
           }
         }}
       />}
+      <CommandPalette open={showSearch} onClose={()=>setShowSearch(false)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers}
+        onGo={g=>{
+          if (g.type==='tab') setTab(g.tab);
+          else if (g.type==='recipe') { setPendingRecipeModal(g.item); setTab(3); }
+          else if (g.type==='vp') { setPendingVPModal(g.item); setTab(4); }
+          else if (g.type==='article') { setPendingModal(g.item); setTab(1); }
+          else if (g.type==='shop') {
+            const a = g.item;
+            if (shopping.some(x=>x.artId===a.id&&!x.checked)) addToast('success', `${a.name} steht schon auf der Einkaufsliste`);
+            else { setShoppingSync(prev=>[...prev,{id:'S'+uid(),raw:a.name,artId:a.id,menge:null,einheit:a.e||null,checked:false,manualSupplier:null}]); addToast('success', `${a.name} auf die Einkaufsliste gesetzt`); }
+          }
+        }}/>
       <Toasts toasts={toasts} onDismiss={dismissToast}/>
     </div>
   );
