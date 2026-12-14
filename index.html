@@ -5246,6 +5246,27 @@ function InventurPlanForm({client, plan=null, rows=[], articles=[], onClose, onS
 // ── LAGERORTE (B2) ───────────────────────────────────────────────────────────
 // Tabelle lagerort (Reihenfolge = Laufweg), Zuordnung in bestand_artikel.lagerorte (Liste von IDs).
 // Liegt ein Artikel an mehreren Orten, wird je Ort gezählt und summiert; die Aufteilung landet in bestand_bewegung.aufteilung.
+// Zählfeld: Zahl oder kleine Rechnung für Gebinde + Anbruch, z. B. „2×16+5“, „3 x 2,5“, „12-1“. Nur + − × / – kein eval.
+function parseQty(s) {
+  const t = String(s??'').trim().replace(/\s+/g,'').replace(/,/g,'.').replace(/[×xX]/g,'*').replace(/[–−]/g,'-');
+  if (!t || !/^[-+]?[\d.]+([-+*/][\d.]+)*$/.test(t)) return null;
+  let total = 0;
+  for (const term of t.match(/[-+]?[^-+]+/g)) {
+    const sign = term[0]==='-' ? -1 : 1;
+    const parts = term.replace(/^[-+]/,'').split(/([*/])/);
+    let v = parseFloat(parts[0]); if (!isFinite(v)) return null;
+    for (let i=1; i<parts.length; i+=2) { const w = parseFloat(parts[i+1]); if (!isFinite(w)) return null; v = parts[i]==='*' ? v*w : (w ? v/w : NaN); }
+    if (!isFinite(v)) return null;
+    total += sign*v;
+  }
+  return Math.round(total*1e6)/1e6;
+}
+// „+1 Pck“-Knopf: hängt eine ganze Packung an die Eingabe an (Ziffernblock am Handy hat kein + oder ×)
+const addPack = (cur, g) => (String(cur||'').trim() ? String(cur).trim()+'+' : '') + String(g).replace('.',',');
+const isQtyExpr = s => /[-+*/×xX]/.test(String(s||'').trim().replace(/^-/,''));
+// Gebinde-Hinweis fürs Zählen: nur wenn die Zähleinheit der Artikeleinheit entspricht und die Packung > 1 ist
+const packHint = (art, unit) => art && +art.g>1 && unitLabel(art.e)===unitLabel(unit) ? `1 Pck = ${fmtNum(art.g)} ${unitLabel(unit)}` : '';
+
 const activeLocs = (locs=[]) => locs.filter(l=>l.aktiv!==false).sort((a,b)=>(a.reihenfolge||0)-(b.reihenfolge||0));
 const locsOfArticle = (id, artLoc={}, locs=[]) => activeLocs(locs).filter(l=>(artLoc[id]||[]).includes(l.id));
 // Zählmaske in Laufweg-Reihenfolge: [{loc, ids}] – Artikel an mehreren Orten tauchen mehrfach auf, ohne Ort am Ende
@@ -5258,7 +5279,7 @@ function countSections(ids=[], artLoc={}, locs=[], nameOf=id=>id) {
 }
 // Eingaben je Artikel zusammenführen: nur vollständig gezählte Artikel (alle Orte ausgefüllt) werden gespeichert
 function sumCounts(ids=[], vals={}, artLoc={}, locs=[]) {
-  const num = s => { const n = parseFloat(String(s??'').replace(',','.')); return isFinite(n) && n>=0 ? n : null; };
+  const num = s => { const n = parseQty(s); return n!=null && n>=0 ? n : null; };
   const done = [], partial = [];
   ids.forEach(id=>{
     const ls = locsOfArticle(id, artLoc, locs).map(l=>l.id);
@@ -5339,7 +5360,7 @@ function LagerortManager({client, locs=[], rows=[], artLoc={}, onChanged, onClos
 }
 
 // Zählmaske für einen Plan: nach Lagerort (Laufweg), blind, Entwurf bleibt auf dem Gerät, Nachzählen bei Abweichung
-function InventurCount({client, plan, rows=[], locs=[], artLoc={}, isMobile=false, onClose, onSaved, addToast}) {
+function InventurCount({client, plan, rows=[], locs=[], artLoc={}, articles=[], isMobile=false, onClose, onSaved, addToast}) {
   const today = haccpDateStr();
   const [zeit, setZeit]   = useState(plan.zeitpunkt || 'nach');
   const stand = zeit==='vor' ? today : addDays(today, 1);
@@ -5427,16 +5448,20 @@ function InventurCount({client, plan, rows=[], locs=[], artLoc={}, isMobile=fals
                       <div style={{minWidth:0}}>
                         <div style={{fontSize:15,fontWeight:600}}>{saved[id]&&rc==null&&<span style={{color:'var(--t-16a34a,#16a34a)'}} aria-label="gezählt">✓ </span>}{r.name||id}</div>
                         <div style={{fontSize:12,color:partial.includes(id)?'var(--t-b45309,#b45309)':'var(--t-5e6e7f,#5e6e7f)'}}>
-                          {r.zaehl_einheit}{others.length>0 && ` · nur hier, auch in ${others.map(l=>l.name).join(', ')}`}
+                          {r.zaehl_einheit}{packHint(articles.find(a=>a.id===id), r.zaehl_einheit) && ` · ${packHint(articles.find(a=>a.id===id), r.zaehl_einheit)}`}
+                          {others.length>0 && ` · nur hier, auch in ${others.map(l=>l.name).join(', ')}`}
                           {saved[id] && ` · gespeichert ${fmtNum(saved[id].menge)} gesamt`}
                         </div>
                       </div>
                       <div style={{display:'flex',alignItems:'center',gap:6,flexShrink:0}}>
                         <button className="btn btn-ghost btn-sm" onClick={()=>setVals(v=>({...v,[key]:'0'}))} title="Nichts da" aria-label={`${r.name||id} im ${sec.loc.name}: nichts da`}>0</button>
+                        {packHint(articles.find(a=>a.id===id), r.zaehl_einheit) && <button className="btn btn-ghost btn-sm" onClick={()=>setVals(v=>({...v,[key]:addPack(v[key], articles.find(a=>a.id===id).g)}))}
+                          title="Eine ganze Packung dazuzählen" aria-label={`${r.name||id}: eine Packung dazu`}>+1 Pck</button>}
                         <input inputMode="decimal" value={vals[key]||''} aria-label={`${r.name||id} im ${sec.loc.name} gezählt`}
-                          onChange={e=>setVals(v=>({...v,[key]:e.target.value}))} style={{...inp, borderColor:rc!=null||partial.includes(id)?'var(--d-fdba74,#fdba74)':undefined}}/>
+                          onChange={e=>setVals(v=>({...v,[key]:e.target.value}))} style={{...inp, borderColor:rc!=null||partial.includes(id)||(vals[key]&&parseQty(vals[key])==null)?'var(--d-fdba74,#fdba74)':undefined}}/>
                       </div>
                     </div>
+                    {isQtyExpr(vals[key]) && <div style={{fontSize:12,textAlign:'right',color:parseQty(vals[key])==null?'var(--t-b45309,#b45309)':'var(--t-5e6e7f,#5e6e7f)'}}>{parseQty(vals[key])==null?'Rechnung nicht lesbar':`= ${fmtNum(parseQty(vals[key]))} ${r.zaehl_einheit||''}`}</div>}
                     {rc!=null && <div style={{fontSize:12,color:'var(--t-9a3412,#9a3412)',marginTop:4}}>Erste Zählung {fmtNum(rc)} (gesamt) weicht über {fmtNum(plan.toleranz_pct)} % ab – bitte an allen Orten noch einmal zählen.</div>}
                   </div>
                 );
@@ -5508,7 +5533,7 @@ function SpotcheckForm({client, articles=[], recipes=[], initial=null, onClose, 
 }
 
 // Blinde Zählung: Soll bleibt verborgen; weicht die Zählung über die Toleranz ab → einmal nachzählen lassen
-function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], isMobile=false, onClose, onSaved, addToast}) {
+function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], art=null, isMobile=false, onClose, onSaved, addToast}) {
   const today = haccpDateStr();
   const [day, setDay]     = useState(today);
   const [sales, setSales] = useState({});   // recipe_id -> Eingabe (manuell)
@@ -5521,7 +5546,7 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], 
   const recIds = [...new Set(usage.filter(u=>+u.menge>0).map(u=>u.recipe_id))]
     .filter(id=>{ const r=recipes.find(x=>x.id===id); return r && !r.archiv; });
   const recName = id => (recipes.find(r=>r.id===id)||{}).name || id;
-  const num = s => { const n = parseFloat(String(s).replace(',','.')); return isFinite(n) ? n : null; };
+  const num = s => parseQty(s);
 
   useEffect(()=>{
     let off = false;
@@ -5603,6 +5628,7 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], 
             <div key={l.id} style={{display:'flex',alignItems:'center',gap:8,padding:'5px 0'}}>
               <span style={{flex:1,fontSize:14}}>📍 {l.name}</span>
               <button className="btn btn-ghost btn-sm" onClick={()=>setLocVals(v=>({...v,[l.id]:'0'}))} aria-label={`${l.name}: nichts da`}>0</button>
+              {packHint(art, unit) && <button className="btn btn-ghost btn-sm" onClick={()=>setLocVals(v=>({...v,[l.id]:addPack(v[l.id], art.g)}))} aria-label={`${l.name}: eine Packung dazu`}>+1 Pck</button>}
               <input autoFocus={i===0} inputMode="decimal" value={locVals[l.id]||''} onChange={e=>setLocVals(v=>({...v,[l.id]:e.target.value}))} aria-label={`${l.name} gezählt`}
                 style={{...inp,width:110,fontSize:18}}/>
               <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',width:44}}>{unit}</span>
@@ -5613,10 +5639,15 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], 
         {locs.length===1 && <div style={{fontSize:13,marginBottom:4}}>📍 {locs[0].name}</div>}
         <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
           <input autoFocus inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save();}}
-            placeholder="Menge" style={{...inp,flex:1,fontSize:24,padding:'12px 14px'}}/>
+            placeholder={packHint(art, unit)?'z. B. 2×'+fmtNum(art.g)+'+3':'Menge'} style={{...inp,flex:1,fontSize:24,padding:'12px 14px'}}/>
           <span style={{fontSize:14,color:'var(--t-5e6e7f,#5e6e7f)'}}>{unit}</span>
         </div>
-        <button className="btn btn-secondary btn-sm" style={{marginBottom:14}} onClick={()=>setQty('0')}>Nichts mehr da (0)</button>
+        {(packHint(art, unit) || isQtyExpr(qty)) && <div style={{fontSize:12,color:isQtyExpr(qty)&&parseQty(qty)==null?'var(--t-b45309,#b45309)':'var(--t-5e6e7f,#5e6e7f)',marginBottom:8}}>
+          {packHint(art, unit)}{isQtyExpr(qty) && (parseQty(qty)==null ? ' · Rechnung nicht lesbar' : ` · = ${fmtNum(parseQty(qty))} ${unit}`)}</div>}
+        <div style={{display:'flex',gap:6,marginBottom:14}}>
+          <button className="btn btn-secondary btn-sm" onClick={()=>setQty('0')}>Nichts mehr da (0)</button>
+          {packHint(art, unit) && <button className="btn btn-secondary btn-sm" onClick={()=>setQty(q=>addPack(q, art.g))}>+1 Pck ({fmtNum(art.g)} {unitLabel(unit)})</button>}
+        </div>
         </>}
         <div style={{display:'flex',gap:8}}>
           <button className="btn btn-primary" style={{flex:1,padding:12}} disabled={saving||total==null||total<0} onClick={save}>{saving?'Speichere…':first!=null?'Zweite Zählung speichern':'Speichern'}</button>
@@ -5912,7 +5943,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
 
   const recName = id => (recipes.find(r=>r.id===id)||{}).name || id;
   const artName = id => (rows.find(r=>r.article_id===id)||{}).name || id;
-  const num = s => { const n = parseFloat(String(s).replace(',','.')); return isFinite(n) ? n : null; };
+  const num = s => parseQty(s);
   const fmt = n => n==null ? '–' : Number(n).toLocaleString('de-DE',{maximumFractionDigits:2});
   const fmtD = d => d ? d.split('-').reverse().join('.') : '–';
   const col = s => s==='OK' ? 'var(--t-16a34a,#16a34a)' : s==='NACHBESTELLEN' ? '#d97706' : s==='LEER' ? 'var(--t-dc2626,#dc2626)' : 'var(--t-5e6e7f,#5e6e7f)';
@@ -6088,12 +6119,12 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
       {showLocs && <LagerortManager client={client} locs={locs} rows={rows} artLoc={artLoc} addToast={addToast} onChanged={load} onClose={()=>setShowLocs(false)}/>}
       {planForm && <InventurPlanForm key={planForm.id||'neu'} client={client} plan={planForm===true?null:planForm} rows={rows} articles={articles} addToast={addToast}
         onClose={()=>setPlanForm(null)} onSaved={()=>{setPlanForm(null);reload();}}/>}
-      {planCount && <InventurCount key={planCount.id} client={client} plan={planCount} rows={rows} locs={locs} artLoc={artLoc} isMobile={isMobile} addToast={addToast}
+      {planCount && <InventurCount key={planCount.id} client={client} plan={planCount} rows={rows} locs={locs} artLoc={artLoc} articles={articles} isMobile={isMobile} addToast={addToast}
         onClose={()=>setPlanCount(null)} onSaved={reload}/>}
       {scForm && <SpotcheckForm key={scForm.article_id||'neu'} client={client} articles={articles} recipes={recipes} initial={scForm===true?null:scForm} addToast={addToast} onClose={()=>setScForm(false)} onSaved={()=>{setScForm(false);reload();}}/>}
       {scReport && <SpotcheckReport key={scReport.id} client={client} sc={scReport} name={scName(scReport)} unit={scUnit(scReport)} art={articles.find(a=>a.id===scReport.article_id)}
         usage={scUsage(scReport)} recipes={recipes} schedule={schedule} onClose={()=>setScReport(null)}/>}
-      {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes} locs={locsOfArticle(scCount.article_id, artLoc, locs)}
+      {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes} locs={locsOfArticle(scCount.article_id, artLoc, locs)} art={articles.find(a=>a.id===scCount.article_id)}
         isMobile={isMobile} addToast={addToast} onClose={()=>setScCount(null)} onSaved={()=>{setScCount(null);reload();}}/>}
       {loading ? <div className="card" style={{padding:20}}>Lade Bestand…</div> : (
         <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:16}}>
