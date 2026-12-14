@@ -9,7 +9,7 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 | 1.1 | Eine Wareneinsatz-Ampel für alle Ansichten (Ziel aus ⚙, Kritisch = Ziel + 10 Pkt.), Begriffe „Marge“ → „Wareneinsatz“, deutsche Prozentformate | ✅ |
 | 1.2 | Dashboard: archivierte Rezepte raus aus „Bester DB“, ignorierte Preisänderungen nicht als Änderung zeigen, Erstpreis (0 → x) als „Erstpreis“ kennzeichnen | ✅ |
 | 1.3 | Lieferanten werden nicht in Supabase gespeichert (Tabelle leer, Löschen nur lokal) → Sync reparieren. **Erst nachdem das S&T-Passwort aus den Notizen entfernt ist** (Martin macht's) | ⏸ |
-| 1.4 | Datenprüfung: aktive Rezepte mit archivierten/fehlenden Zutaten, doppelte Lieferanten-Varianten, Preise ohne Datum („Unbekannt“), negativer Bestand | ○ |
+| 1.4 | Datenprüfung (`dataChecks`) als Dashboard-Karte: archivierte/fehlende/leere Zutaten, Zutat ohne Preis, Rezept ohne VK, doppelte Lieferanten (außer echte Gebinde-Varianten), Artikel ohne Preisdatum → Status „unbekannt“ im Artikel-Tab. Mobile-Dashboard folgt mit 2.2 | ✅ |
 | 1.5 | Rezepte korrigiert: Pastrami + Big J → Coleslaw-VP + Meerrettichsauce-VP, Flat White ohne Becher (wird gespült), A044 archiviert. Backup in `backups/` | ✅ |
 | 1.6 | Feld `kanal` (Laden / Nur Lieferdienst); DB Uber = VK netto − Provision (auf Brutto) − Wareneinsatz; Spalte „DB Uber“. Classic (Uber) und OG (Laden) bleiben getrennte Produkte | ✅ |
 | 1.7 | Event-Rechner: Wareneinsatz, tatsächlicher Einkaufsbetrag (ganze Gebinde) und Restwert getrennt ausweisen; Gebinde je Lieferant | ○ |

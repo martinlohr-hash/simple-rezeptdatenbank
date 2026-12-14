@@ -279,6 +279,45 @@ function channelDB(r, weEuro, rate) {
   return {laden, liefer, main: isLiefer ? liefer : laden};
 }
 
+// Datenprüfung: findet Fehler, die Kalkulationen verfälschen. Liefert [{sev, text, hint, target}]
+// sev: 'red' = rechnet falsch, 'orange' = wahrscheinlich falsch, 'gray' = unvollständig.
+// target: {type:'recipe'|'vp'|'article'|'unknownPrices', item}
+function dataChecks({recipes=[], vps=[], articles=[]}) {
+  const out = [];
+  const byId = Object.fromEntries(articles.map(a=>[a.id,a]));
+  const checkZutaten = (src, type) => (src.zutaten||[]).forEach(z=>{
+    const art = z.art && byId[z.art];
+    const label = type==='vp' ? 'Vorprodukt' : 'Rezept';
+    if (!z.art) out.push({sev:'red', text:`${src.name}: Zutat „${z.name||'?'}“ ohne Artikel`, hint:`${label} rechnet mit einem leeren Artikel – Artikel auswählen`, target:{type, item:src}});
+    else if (!art) out.push({sev:'red', text:`${src.name}: Artikel „${z.name||z.art}“ existiert nicht mehr`, hint:`${label} – Zutat ersetzen`, target:{type, item:src}});
+    else if (art.archiv) out.push({sev:'red', text:`${src.name}: nutzt archivierten Artikel „${art.name}“`, hint:`${label} – aktiven Artikel oder Vorprodukt wählen`, target:{type, item:src}});
+    else if (!(art.ek>0)) out.push({sev:'orange', text:`${src.name}: „${art.name}“ hat keinen Preis`, hint:'Zutat wird mit 0 € gerechnet', target:{type:'article', item:art}});
+  });
+  recipes.filter(r=>!r.archiv).forEach(r=>{
+    checkZutaten(r,'recipe');
+    if (!(r.vkBrutto>0)) out.push({sev:'orange', text:`${r.name}: kein Verkaufspreis`, hint:'Wareneinsatz und DB lassen sich nicht berechnen', target:{type:'recipe', item:r}});
+  });
+  vps.filter(v=>!v.archiv).forEach(v=>checkZutaten(v,'vp'));
+  const norm = x => (x||'').trim().toLowerCase();
+  articles.filter(a=>!a.archiv).forEach(a=>{
+    const rows = allSuppliers(a).filter(x=>x.lief);
+    const seen = {};
+    rows.forEach(x=>{
+      // gleicher Lieferant mit eigener Gebindegröße = echte Variante, kein Fehler
+      const key = norm(x.lief) + '|' + ((!x.isDefault && x.g>0) ? x.g : a.g);
+      (seen[key] = seen[key] || []).push(x);
+    });
+    Object.values(seen).filter(l=>l.length>1).forEach(l=>{
+      out.push({sev:'orange', text:`${a.name}: ${l[0].lief} doppelt (${l.map(x=>fmt(x.ek)).join(' / ')})`,
+        hint:'Dublette löschen oder bei der Variante die Gebindegröße eintragen', target:{type:'article', item:a}});
+    });
+  });
+  const noDate = articles.filter(a=>!a.archiv&&a.lief!=='SIMPLE'&&!newestDatum(a)&&!(VP_AGE_CTX.map[a.id]?.zutaten||[]).length);
+  if (noDate.length) out.push({sev:'gray', text:`${noDate.length} Artikel ohne Preisdatum`, hint:'Aktualität unbekannt – Preis prüfen und Datum setzen', target:{type:'unknownPrices'}});
+  const order = {red:0, orange:1, gray:2};
+  return out.sort((x,y)=>order[x.sev]-order[y.sev]);
+}
+
 function computeImpact(artId, newArt, allArticles, recipes) {
   const newArts = allArticles.map(a => a.id === artId ? newArt : a);
   return recipes.filter(r => !r.archiv && (r.zutaten||[]).some(z => z.art === artId)).map(r => {
@@ -820,7 +859,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
       if (!showArchiv && a.archiv) return false;
       if (showFav && !a.fav) return false;
       if (statusFilter !== 'all') {
-        const age = bestPriceAge(a, warnDays, alertDays);
+        const age = bestPriceAge(a, warnDays, alertDays) || 'unknown';
         if (age !== statusFilter) return false;
       }
       if (lieferantFilter !== 'all' && (a.lief||'') !== lieferantFilter) return false;
@@ -948,6 +987,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                 <option value="red">Veraltet</option>
                 <option value="yellow">&gt;3 Mon.</option>
                 <option value="green">Aktuell</option>
+                <option value="unknown">Unbekannt</option>
               </select>
             </th><th></th>
           </tr></thead>
@@ -991,14 +1031,15 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
                 </td>
                 <td>
                   {a.datum ? <span style={{color: age==='red'?'var(--t-dc2626,#dc2626)':age==='yellow'?'var(--t-d97706,#d97706)':'var(--t-374151,#374151)', fontSize:12}}>
-                    {a.datum}
+                    {/^\d{4}-\d{2}-\d{2}/.test(a.datum) ? a.datum.slice(0,10).split('-').reverse().join('.') : a.datum}
                   </span> : <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:12}}>—</span>}
                 </td>
                 <td>
                   {a.archiv ? <span className="badge badge-gray">Archiv</span> :
                     age === 'red' ? <span className="ampel red"><span className="dot"/>veraltet</span> :
                     age === 'yellow' ? <span className="ampel yellow"><span className="dot"/>&gt;3 Mon.</span> :
-                    <span className="ampel green"><span className="dot"/>aktuell</span>
+                    age === 'green' ? <span className="ampel green"><span className="dot"/>aktuell</span> :
+                    <span className="ampel" style={{color:'var(--t-5e6e7f,#5e6e7f)'}} title="Kein Preisdatum hinterlegt"><span className="dot" style={{background:'var(--t-94a3b8,#94a3b8)'}}/>unbekannt</span>
                   }
                 </td>
                 <td style={{display:'flex',gap:2}} onClick={e=>e.stopPropagation()}>
@@ -2608,7 +2649,7 @@ function VorlagenTab({templates, setTemplates, articles}) {
 
 // ── DASHBOARD TAB ─────────────────────────────────────────────────────────────
 
-function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
   const [isMobile, setIsMobile] = React.useState(()=>window.innerWidth<768);
   React.useEffect(()=>{const h=()=>setIsMobile(window.innerWidth<768);window.addEventListener('resize',h,{passive:true});return()=>window.removeEventListener('resize',h);},[]);
   const [view, setView] = React.useState('db');
@@ -2832,6 +2873,32 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           )}
         </div>
       </div>
+
+      {/* ── Datenprüfung ── */}
+      {(()=>{
+        const issues = dataChecks({recipes, vps, articles});
+        if (!issues.length) return null;
+        const dot = {red:'var(--t-dc2626,#dc2626)', orange:'var(--t-d97706,#d97706)', gray:'var(--t-94a3b8,#94a3b8)'};
+        const open = t => t.type==='recipe' ? onNavigateToRecipe&&onNavigateToRecipe(t.item)
+          : t.type==='vp' ? onNavigateToVP&&onNavigateToVP(t.item)
+          : t.type==='article' ? onEditArticle&&onEditArticle(t.item)
+          : onShowUnknownPrices&&onShowUnknownPrices();
+        return (
+          <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px',marginBottom:24}}>
+            <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Datenprüfung · {issues.length} {issues.length===1?'Hinweis':'Hinweise'}</div>
+            {issues.map((it,i)=>(
+              <button key={i} onClick={()=>open(it.target)} style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:i?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',padding:'8px 0',cursor:'pointer',minHeight:44,color:'inherit'}}>
+                <span style={{width:8,height:8,borderRadius:'50%',background:dot[it.sev],flexShrink:0}}/>
+                <span style={{flex:1,minWidth:0}}>
+                  <span style={{fontSize:13,fontWeight:600,display:'block'}}>{it.text}</span>
+                  <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{it.hint}</span>
+                </span>
+                <span style={{fontSize:12,color:'var(--t-566373,#566373)',flexShrink:0}}>Öffnen →</span>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* ── Aktionskarten ── */}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:14,marginBottom:28}}>
@@ -5312,6 +5379,8 @@ function App() {
           onNewVP={()=>{setPendingVPModal({});setTab(4);}}
           onNavigateToRecipe={r=>{setPendingRecipeModal(r);setTab(3);}}
           onEditArticle={art=>{setPendingModal(art);setTab(1);}}
+          onNavigateToVP={vp=>{setPendingVPModal(vp);setTab(4);}}
+          onShowUnknownPrices={()=>{setPendingStatusFilter('unknown');setTab(1);}}
           onSaveArticle={art=>{
             const existing = articles.find(a=>a.id===art.id);
             if (existing && existing.ek !== art.ek) {
