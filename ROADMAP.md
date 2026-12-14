@@ -6,8 +6,8 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 
 | # | Punkt | Status |
 |---|---|---|
-| 1.1 | Eine Wareneinsatz-Ampel für alle Ansichten (Ziel aus ⚙, Kritisch = Ziel + 10 Pkt.), Begriffe „Marge“ → „Wareneinsatz“, deutsche Prozentformate | 🔨 |
-| 1.2 | Dashboard: archivierte Rezepte raus aus „Bester DB“, ignorierte Preisänderungen nicht als Änderung zeigen, Erstpreis (0 → x) als „Erstpreis“ kennzeichnen | 🔨 |
+| 1.1 | Eine Wareneinsatz-Ampel für alle Ansichten (Ziel aus ⚙, Kritisch = Ziel + 10 Pkt.), Begriffe „Marge“ → „Wareneinsatz“, deutsche Prozentformate | ✅ |
+| 1.2 | Dashboard: archivierte Rezepte raus aus „Bester DB“, ignorierte Preisänderungen nicht als Änderung zeigen, Erstpreis (0 → x) als „Erstpreis“ kennzeichnen | ✅ |
 | 1.3 | Lieferanten werden nicht in Supabase gespeichert (Tabelle leer, Löschen nur lokal) → Sync reparieren. **Erst nachdem das S&T-Passwort aus den Notizen entfernt ist** | ⏸ |
 | 1.4 | Datenprüfung: aktive Rezepte mit archivierten/fehlenden Zutaten, doppelte Lieferanten-Varianten, Preise ohne Datum („Unbekannt“), negativer Bestand | ○ |
 | 1.5 | Korrektur Rezepte: Pastrami + Big J nutzen archivierten Coleslaw (A015), Flat White archivierten Becher (A006), Big J nutzt Meerrettichsauce A044 statt VP10 | ⏸ |
