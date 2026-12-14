@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS recipes (
   kategorie   TEXT,
   personen    INTEGER,
   ernaehrung  TEXT DEFAULT 'Omnivore',
+  kanal       TEXT DEFAULT 'laden',
   created_at  TIMESTAMPTZ DEFAULT NOW(),
   updated_at  TIMESTAMPTZ DEFAULT NOW()
 );

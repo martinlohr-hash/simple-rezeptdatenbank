@@ -267,6 +267,18 @@ function calcWEWithArts(recipe, arts) {
   }, 0);
 }
 
+// Deckungsbeitrag pro Kanal. Provision wird auf den Brutto-VK berechnet (so rechnen Uber & Co. ab);
+// die USt auf die Provisionsrechnung ist Vorsteuer und daher nicht enthalten.
+// kanal 'liefer' = Rezept wird nur über Lieferdienst verkauft, vkBrutto ist dann der Lieferpreis.
+function channelDB(r, weEuro, rate) {
+  const f = 1 + (r.mwst||7)/100;
+  const isLiefer = r.kanal === 'liefer';
+  const laden = !isLiefer && r.vkBrutto > 0 ? r.vkBrutto/f - weEuro : null;
+  const lieferVK = isLiefer ? r.vkBrutto : r.vkUber;
+  const liefer = lieferVK > 0 ? lieferVK/f - lieferVK*(rate||0)/100 - weEuro : null;
+  return {laden, liefer, main: isLiefer ? liefer : laden};
+}
+
 function computeImpact(artId, newArt, allArticles, recipes) {
   const newArts = allArticles.map(a => a.id === artId ? newArt : a);
   return recipes.filter(r => !r.archiv && (r.zutaten||[]).some(z => z.art === artId)).map(r => {
@@ -1092,7 +1104,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
 function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], deliveryRate=30}) {
   const isNew = !recipe.id;
   const [form, setForm] = useState({
-    name:'', vkBrutto:0, vkUber:'', weEuro:0, mwst:7, anzahl:'', brot:'', archiv:false, zutaten:[], kategorie:'Sandwiches', personen:'', ernaehrung:'Omnivore', ...recipe,
+    name:'', vkBrutto:0, vkUber:'', weEuro:0, mwst:7, anzahl:'', brot:'', archiv:false, zutaten:[], kategorie:'Sandwiches', personen:'', ernaehrung:'Omnivore', kanal:'laden', ...recipe,
   });
   const f = (k,v) => setForm(p=>({...p,[k]:v}));
 
@@ -1115,14 +1127,16 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
   const mwstFactor = 1 + form.mwst/100;
   const vkNetto = form.vkBrutto > 0 ? form.vkBrutto / mwstFactor : 0;
   const wePct = vkNetto > 0 ? (weEuro / vkNetto * 100) : 0;
-  const dbNetto = vkNetto - weEuro;
+  const isLiefer = form.kanal === 'liefer';
+  const dbNetto = channelDB({...form, vkBrutto:parseFloat(form.vkBrutto)||0, vkUber:parseFloat(form.vkUber)||0, mwst:parseInt(form.mwst)}, weEuro, deliveryRate).main ?? 0;
   const suggestedDeliveryVK = form.vkBrutto > 0 ? form.vkBrutto / (1 - deliveryRate/100) : 0;
 
   const save = () => onSave({
     ...form,
     id: form.id || ('R'+uid()),
     vkBrutto: parseFloat(form.vkBrutto)||0,
-    vkUber: form.vkUber ? parseFloat(form.vkUber) : null,
+    vkUber: isLiefer ? null : (form.vkUber ? parseFloat(form.vkUber) : null),
+    kanal: form.kanal || 'laden',
     weEuro: parseFloat(weEuro.toFixed(4)),
     wePct: parseFloat(wePct.toFixed(2)),
     dbNetto: parseFloat(dbNetto.toFixed(4)),
@@ -1162,12 +1176,18 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
             </select>
           </div>
           <div className="form-grid">
-            <div className="form-row"><label>VK Brutto Instore</label>
+            <div className="form-row"><label>Verkaufskanal</label>
+              <select value={form.kanal||'laden'} onChange={e=>f('kanal',e.target.value)}>
+                <option value="laden">Laden (optional zusätzlich Uber)</option>
+                <option value="liefer">Nur Lieferdienst</option>
+              </select>
+            </div>
+            <div className="form-row"><label>{isLiefer?'VK Brutto Lieferdienst':'VK Brutto Laden'}</label>
               <input type="number" value={form.vkBrutto||''} onChange={e=>f('vkBrutto',e.target.value)} step="0.10" placeholder="0,00"/>
             </div>
-            <div className="form-row"><label>VK Brutto Uber (optional)</label>
+            {!isLiefer&&<div className="form-row"><label>VK Brutto Uber (optional)</label>
               <input type="number" value={form.vkUber||''} onChange={e=>f('vkUber',e.target.value)} step="0.10" placeholder="—"/>
-            </div>
+            </div>}
           </div>
           <div className="form-grid">
             <div className="form-row"><label>MwSt.</label>
@@ -1285,10 +1305,10 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
               </div>
               <div>
                 <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>WE %</div>
-                <div style={{fontSize:19,fontWeight:700,color:wePct<=28?'#4ade80':wePct<=38?'#fb923c':'#f87171'}}>{wePct.toFixed(1)}%</div>
+                <div style={{fontSize:19,fontWeight:700,color:{green:'#4ade80',yellow:'#fb923c',red:'#f87171'}[ampelWE(wePct)]}}>{fmtPct(wePct)}</div>
               </div>
               <div>
-                <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>DB Netto</div>
+                <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>{isLiefer?`DB / Stück nach ${deliveryRate} % Provision`:'DB / Stück'}</div>
                 <div style={{fontSize:19,fontWeight:700}}>{fmt(dbNetto)}</div>
               </div>
               <div>
@@ -1328,7 +1348,8 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[pendingModal]);
 
-  const saveRecipe = (r) => {
+  const saveRecipe = (rIn) => {
+    const {dbUber, ...r} = rIn; // abgeleitete Live-Werte nicht speichern
     setRecipes(prev=>prev.find(x=>x.id===r.id)?prev.map(x=>x.id===r.id?r:x):[...prev,r]);
     upsert&&upsert('recipes',r);
     setModal(null);
@@ -1380,7 +1401,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
               <table>
                 <thead><tr>
                   <th>Rezept</th>{cat.kat==='Catering'&&<th>Personen</th>}<th>VK Laden</th><th>VK Uber</th>
-                  <th title="Wareneinsatz in Euro pro Stück">WE €</th><th title="Wareneinsatz in % vom Netto-Verkaufspreis">WE %</th><th title="Deckungsbeitrag pro Stück: VK netto − Wareneinsatz">DB / Stück</th><th>MwSt</th><th>Wareneinsatz</th><th></th>
+                  <th title="Wareneinsatz in Euro pro Stück">WE €</th><th title="Wareneinsatz in % vom Netto-Verkaufspreis">WE %</th><th title="Deckungsbeitrag pro Stück: VK netto − Wareneinsatz (bei reinen Lieferdienst-Rezepten nach Provision)">DB / Stück</th><th title="Deckungsbeitrag über Uber: VK Uber netto − Provision − Wareneinsatz">DB Uber</th><th>MwSt</th><th>Wareneinsatz</th><th></th>
                 </tr></thead>
                 <tbody>
                 {recs.map(r=>{
@@ -1389,11 +1410,12 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
                     <tr key={r.id} style={r.archiv?{opacity:.45}:{}}>
                       <td>{r.ernaehrung&&r.ernaehrung!=='Omnivore'&&<span title={r.ernaehrung} style={{marginRight:5}}>{ERNAEHRUNG_ICON[r.ernaehrung]}</span>}<strong style={{cursor:'pointer',textDecoration:'underline',textDecorationColor:'var(--d-e2e8f0,#e2e8f0)'}} onClick={()=>setDetail(r)}>{r.name}</strong></td>
                       {cat.kat==='Catering'&&<td>{r.personen ? r.personen+' Pers.' : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>}
-                      <td>{fmt(r.vkBrutto)}</td>
-                      <td>{r.vkUber ? fmt(r.vkUber) : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
+                      <td>{r.kanal==='liefer' ? <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span> : fmt(r.vkBrutto)}</td>
+                      <td>{r.kanal==='liefer' ? fmt(r.vkBrutto) : r.vkUber ? fmt(r.vkUber) : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                       <td>{fmt(r.weEuro)}</td>
                       <td style={{fontFamily:'monospace'}}>{fmtPct(r.wePct)}</td>
-                      <td style={{fontFamily:'monospace',fontWeight:600}}>{fmt(r.dbNetto)}</td>
+                      <td style={{fontFamily:'monospace',fontWeight:600}}>{r.kanal==='liefer' ? <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span> : fmt(r.dbNetto)}</td>
+                      <td style={{fontFamily:'monospace',fontWeight:600}}>{r.dbUber!=null ? fmt(r.dbUber) : <span style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>—</span>}</td>
                       <td><span className="badge badge-gray">{r.mwst}%</span></td>
                       <td>
                         <span className={`ampel ${a}`}><span className="dot"/>
@@ -1422,10 +1444,12 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, upse
             </div>
             <div className="modal-body">
               <div className="form-grid" style={{marginBottom:16}}>
-                {[['VK Instore',fmt(detail.vkBrutto)],
-                  ['VK Uber',detail.vkUber?fmt(detail.vkUber):'—'],
+                {[['Kanal',detail.kanal==='liefer'?'Nur Lieferdienst':'Laden'],
+                  ['VK Laden',detail.kanal==='liefer'?'—':fmt(detail.vkBrutto)],
+                  ['VK Uber',detail.kanal==='liefer'?fmt(detail.vkBrutto):detail.vkUber?fmt(detail.vkUber):'—'],
                   ['Wareneinsatz',fmt(detail.weEuro)+' ('+fmtPct(detail.wePct)+')'],
-                  ['DB Netto',fmt(detail.dbNetto)],
+                  ['DB / Stück Laden',detail.kanal==='liefer'?'—':fmt(detail.dbNetto)],
+                  ['DB / Stück Uber',detail.dbUber!=null?fmt(detail.dbUber):'—'],
                   ['MwSt.',detail.mwst+'%'],
                   ...(detail.personen ? [['Macht satt',detail.personen+' Personen']] : []),
                   ['Ernährungsform',(ERNAEHRUNG_ICON[detail.ernaehrung]||'')+' '+(detail.ernaehrung||'Omnivore')],
@@ -2294,6 +2318,7 @@ ALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS personen INTEGER;
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS ernaehrung TEXT DEFAULT 'Omnivore';
+ALTER TABLE recipes ADD COLUMN IF NOT EXISTS kanal TEXT DEFAULT 'laden';
 ALTER TABLE vorprodukte ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;
 CREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, data JSONB DEFAULT '{}'::jsonb);
 ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
@@ -2306,7 +2331,7 @@ CREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL,
 ALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);
 GRANT ALL ON haccp_log TO anon;`}</code>
-              <button onClick={()=>navigator.clipboard.writeText(`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kat TEXT DEFAULT 'Food';\nALTER TABLE articles ADD COLUMN IF NOT EXISTS fav BOOLEAN DEFAULT FALSE;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS zutaten JSONB DEFAULT '[]';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS personen INTEGER;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS ernaehrung TEXT DEFAULT 'Omnivore';\nALTER TABLE vorprodukte ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nCREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, data JSONB DEFAULT '{}'::jsonb);\nALTER TABLE settings ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON settings FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON settings TO anon;\nCREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL, geraet TEXT NOT NULL, temp NUMERIC NOT NULL, zeit TEXT, nachgetragen BOOLEAN DEFAULT FALSE, massnahme TEXT DEFAULT '', created_at TIMESTAMPTZ DEFAULT now());\nALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON haccp_log TO anon;`)}
+              <button onClick={()=>navigator.clipboard.writeText(`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kat TEXT DEFAULT 'Food';\nALTER TABLE articles ADD COLUMN IF NOT EXISTS fav BOOLEAN DEFAULT FALSE;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS zutaten JSONB DEFAULT '[]';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS personen INTEGER;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS ernaehrung TEXT DEFAULT 'Omnivore';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kanal TEXT DEFAULT 'laden';\nALTER TABLE vorprodukte ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nCREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, data JSONB DEFAULT '{}'::jsonb);\nALTER TABLE settings ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON settings FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON settings TO anon;\nCREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL, geraet TEXT NOT NULL, temp NUMERIC NOT NULL, zeit TEXT, nachgetragen BOOLEAN DEFAULT FALSE, massnahme TEXT DEFAULT '', created_at TIMESTAMPTZ DEFAULT now());\nALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON haccp_log TO anon;`)}
                 style={{position:'absolute',top:8,right:8,background:'#333',border:'none',color:'#999',borderRadius:5,padding:'3px 8px',fontSize:11,cursor:'pointer'}}>
                 Kopieren
               </button>
@@ -5002,15 +5027,18 @@ function App() {
   const [vps,        setVPs]        = useLS('simple_vps',        VPS_SEED);
   const [priceLog,   setPriceLog]   = useLS('simple_pricelog',   []);
   const [suppliers,  setSuppliers]  = useLS('simple_suppliers',  SUPPLIERS_SEED);
-  // WE/%/DB live aus aktuellen Artikelpreisen + Schwund ableiten (gespeicherte Werte sind nur Snapshot)
-  const recipes = useMemo(()=>rawRecipes.map(r=>{
-    if (!r.zutaten || !r.zutaten.length) return r;
-    const weEuro = calcWEWithArts(r, articles);
-    const vkNetto = r.vkBrutto > 0 ? r.vkBrutto / (1 + (r.mwst||7)/100) : 0;
-    return {...r, weEuro, wePct: vkNetto>0 ? weEuro/vkNetto*100 : 0, dbNetto: vkNetto-weEuro};
-  }), [rawRecipes, articles]);
-  const [templates,  setTemplates]  = useLS('simple_templates',  TEMPLATES_SEED);
   const [deliveryRate, setDeliveryRate] = useLS('simple_delivery_rate', 30);
+  // WE/%/DB live aus aktuellen Artikelpreisen + Schwund ableiten (gespeicherte Werte sind nur Snapshot).
+  // dbNetto = DB im Hauptkanal (bei Lieferdienst-Rezepten nach Provision), dbUber = DB über Lieferdienst.
+  const recipes = useMemo(()=>rawRecipes.map(r=>{
+    const hasZ = r.zutaten && r.zutaten.length;
+    const weEuro = hasZ ? calcWEWithArts(r, articles) : (r.weEuro||0);
+    const vkNetto = r.vkBrutto > 0 ? r.vkBrutto / (1 + (r.mwst||7)/100) : 0;
+    const db = channelDB(r, weEuro, deliveryRate);
+    return {...r, weEuro, wePct: vkNetto>0 ? weEuro/vkNetto*100 : (r.wePct||0),
+      dbNetto: db.main ?? (r.dbNetto||0), dbUber: db.liefer};
+  }), [rawRecipes, articles, deliveryRate]);
+  const [templates,  setTemplates]  = useLS('simple_templates',  TEMPLATES_SEED);
   const [warnDays,  setWarnDays]  = useLS('simple_warn_days',  90);
   const [alertDays, setAlertDays] = useLS('simple_alert_days', 180);
   const [targetWePct, setTargetWePct] = useLS('simple_target_we', 22);
@@ -5067,7 +5095,7 @@ function App() {
         if (a.data.length===0) {
           await Promise.all([
             client.from('articles').upsert(articles),
-            client.from('recipes').upsert(recipes),
+            client.from('recipes').upsert(rawRecipes),
             client.from('vorprodukte').upsert(vps),
             client.from('suppliers').upsert(suppliers),
           ]);
@@ -5339,7 +5367,7 @@ function App() {
         onSeedDb={async()=>{
           await Promise.all([
             client.from('articles').upsert(articles),
-            client.from('recipes').upsert(recipes),
+            client.from('recipes').upsert(rawRecipes),
             client.from('vorprodukte').upsert(vps),
             client.from('suppliers').upsert(suppliers),
           ]);

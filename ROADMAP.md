@@ -8,10 +8,10 @@ Status: ✅ erledigt · 🔨 in Arbeit · ⏸ wartet auf Entscheidung · ○ off
 |---|---|---|
 | 1.1 | Eine Wareneinsatz-Ampel für alle Ansichten (Ziel aus ⚙, Kritisch = Ziel + 10 Pkt.), Begriffe „Marge“ → „Wareneinsatz“, deutsche Prozentformate | ✅ |
 | 1.2 | Dashboard: archivierte Rezepte raus aus „Bester DB“, ignorierte Preisänderungen nicht als Änderung zeigen, Erstpreis (0 → x) als „Erstpreis“ kennzeichnen | ✅ |
-| 1.3 | Lieferanten werden nicht in Supabase gespeichert (Tabelle leer, Löschen nur lokal) → Sync reparieren. **Erst nachdem das S&T-Passwort aus den Notizen entfernt ist** | ⏸ |
+| 1.3 | Lieferanten werden nicht in Supabase gespeichert (Tabelle leer, Löschen nur lokal) → Sync reparieren. **Erst nachdem das S&T-Passwort aus den Notizen entfernt ist** (Martin macht's) | ⏸ |
 | 1.4 | Datenprüfung: aktive Rezepte mit archivierten/fehlenden Zutaten, doppelte Lieferanten-Varianten, Preise ohne Datum („Unbekannt“), negativer Bestand | ○ |
-| 1.5 | Korrektur Rezepte: Pastrami + Big J nutzen archivierten Coleslaw (A015), Flat White archivierten Becher (A006), Big J nutzt Meerrettichsauce A044 statt VP10 | ⏸ |
-| 1.6 | Lieferkanal-Rechnung: DB Uber = VK Uber netto − Provision − Wareneinsatz. Doppelte „(Uber)“-Rezepte (R015U) auflösen | ⏸ |
+| 1.5 | Rezepte korrigiert: Pastrami + Big J → Coleslaw-VP + Meerrettichsauce-VP, Flat White ohne Becher (wird gespült), A044 archiviert. Backup in `backups/` | ✅ |
+| 1.6 | Feld `kanal` (Laden / Nur Lieferdienst); DB Uber = VK netto − Provision (auf Brutto) − Wareneinsatz; Spalte „DB Uber“. Classic (Uber) und OG (Laden) bleiben getrennte Produkte | ✅ |
 | 1.7 | Event-Rechner: Wareneinsatz, tatsächlicher Einkaufsbetrag (ganze Gebinde) und Restwert getrennt ausweisen; Gebinde je Lieferant | ○ |
 | 1.8 | Anzeige: Rezeptmengen in g/ml statt 0,11 kg, Einheiten-Schreibweisen vereinheitlichen (KG/kg, St/St./Stk/Kst), deutsche Datums-/Zahlenformate überall | ○ |
 | 1.9 | HACCP: gerätespezifische Platzhalter, Erinnerung erst ab Öffnungszeit | ○ |
