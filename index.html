@@ -5065,8 +5065,9 @@ function weeklyArticleValue(recipes=[], articles=[]) {
   return val;
 }
 
-// € je Zähleinheit – nur wenn die Zähleinheit der Artikeleinheit entspricht (St = Stück = Stk), sonst unbekannt
-const ppuForCount = (art, unit) => art && unitLabel(art.e)===unitLabel(unit) ? pricePerUnit(art) : null;
+// € je Zähleinheit: gleiche Einheit (St = Stück = Stk) → Artikelpreis; Dose/Packung → Preis × faktor (bestand_artikel.faktor)
+const ppuForCount = (art, unit, faktor) => !art ? null : unitLabel(art.e)===unitLabel(unit) ? pricePerUnit(art)
+  : (+faktor>0 ? pricePerUnit(art)*(+faktor) : null);
 
 const SC_SUGGEST_TOL = 10;      // % Abweichung, ab der eine Zählung auffällig ist
 const SC_SUGGEST_STALE = 21;    // Tage ohne Zählung
@@ -5096,7 +5097,7 @@ function spotcheckSuggestions({rows=[], moves=[], sales=[], usage=[], spots=[], 
     const lastIv = iv[iv.length-1];
     if (lastIv && lastIv.pct!=null && Math.abs(lastIv.pct) > SC_SUGGEST_TOL) {
       const art = articles.find(a=>a.id===id);
-      const ppu = ppuForCount(art, unit); const eur = ppu!=null ? lastIv.diff*ppu : null;
+      const ppu = ppuForCount(art, unit, r.faktor); const eur = ppu!=null ? lastIv.diff*ppu : null;
       add(id, lastIv.diff>0?'red':'orange', `Letzte Zählung: ${fmtNum(Math.abs(lastIv.pct),0)} % ${lastIv.diff>0?'mehr':'weniger'} verbraucht als laut Rezept${eur!=null&&Math.abs(eur)>=1?` (≈ ${fmtNum(Math.abs(eur),0)} €)`:''}`);
     }
     // 2. Bestand rechnerisch negativ
@@ -5659,7 +5660,7 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], 
 }
 
 // Abschlussbericht: Ist- gegen Soll-Verbrauch zwischen je zwei Zählungen, Abweichung in Menge und €
-function SpotcheckReport({client, sc, name, unit, art, usage=[], recipes=[], schedule, onClose}) {
+function SpotcheckReport({client, sc, name, unit, faktor, art, usage=[], recipes=[], schedule, onClose}) {
   const [data, setData] = useState(null);
   const [err, setErr]   = useState('');
   const end = scEnd(sc), last = addDays(end, 1);
@@ -5679,7 +5680,7 @@ function SpotcheckReport({client, sc, name, unit, art, usage=[], recipes=[], sch
   },[sc.id]);
 
   const perRec = {}; usage.forEach(u=>{ perRec[u.recipe_id] = (perRec[u.recipe_id]||0) + (+u.menge||0); });
-  const ppu = ppuForCount(art, unit);
+  const ppu = ppuForCount(art, unit, faktor);
   const fmtQ = q => fmtNum(q, 3)+' '+unit;
   const fmtE = e => e==null ? '' : (e<0?'−':'')+Math.abs(e).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
   const fmtD = d => d.split('-').reverse().slice(0,2).join('.')+'.';
@@ -5759,7 +5760,7 @@ function stockLossReport({rows=[], moves=[], sales=[], usage=[], articles=[], sc
     const inPeriod = iv.filter(x=>x.to >= from);
     const t = inPeriod.reduce((s,x)=>({soll:s.soll+x.soll, ist:s.ist+x.ist, stk:s.stk+x.stk, bruch:s.bruch+x.bruch, open:s.open+x.open, cmp:s.cmp+(x.pct!=null?1:0)}),{soll:0,ist:0,stk:0,bruch:0,open:0,cmp:0});
     const art = articles.find(a=>a.id===id);
-    const ppu = ppuForCount(art, r.zaehl_einheit);
+    const ppu = ppuForCount(art, r.zaehl_einheit, r.faktor);
     const diff = t.soll>0 ? t.ist - t.soll : null;
     return {id, name:r.name, unit:r.zaehl_einheit, iv:inPeriod, ...t, diff, pct: diff!=null ? diff/t.soll*100 : null,
       eur: diff!=null && ppu!=null ? diff*ppu : null, bruchEur: ppu!=null ? t.bruch*ppu : null};
@@ -5837,7 +5838,7 @@ function StockLossReport({client, rows=[], articles=[], usage=[], schedule, onCl
       </div>
       <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:10,lineHeight:1.6}}>
         Soll = Verkäufe × Rezeptmenge · Ist = Zählung vorher + Wareneingang − Bruch − Zählung nachher. Grün = innerhalb 10 %.
-        {noEur>0 && ` Bei ${noEur} Artikel(n) fehlt der €-Wert, weil in einer anderen Einheit gezählt wird als eingekauft (z. B. Dose, Packung).`}
+        {noEur>0 && ` Bei ${noEur} Artikel(n) fehlt der €-Wert, weil für die Zähleinheit kein Umrechnungsfaktor zur Einkaufseinheit hinterlegt ist.`}
         <div>Mehrverbrauch hat oft einfache Gründe: Portionierung, Schnittverlust, nicht gebuchter Bruch oder Personalessen, Rezeptur nicht aktuell. Minderverbrauch: Verkäufe oder Wareneingang nicht vollständig erfasst.</div>
       </div>
     </>;
@@ -6122,7 +6123,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
       {planCount && <InventurCount key={planCount.id} client={client} plan={planCount} rows={rows} locs={locs} artLoc={artLoc} articles={articles} isMobile={isMobile} addToast={addToast}
         onClose={()=>setPlanCount(null)} onSaved={reload}/>}
       {scForm && <SpotcheckForm key={scForm.article_id||'neu'} client={client} articles={articles} recipes={recipes} initial={scForm===true?null:scForm} addToast={addToast} onClose={()=>setScForm(false)} onSaved={()=>{setScForm(false);reload();}}/>}
-      {scReport && <SpotcheckReport key={scReport.id} client={client} sc={scReport} name={scName(scReport)} unit={scUnit(scReport)} art={articles.find(a=>a.id===scReport.article_id)}
+      {scReport && <SpotcheckReport key={scReport.id} client={client} sc={scReport} name={scName(scReport)} unit={scUnit(scReport)} faktor={(rows.find(r=>r.article_id===scReport.article_id)||{}).faktor} art={articles.find(a=>a.id===scReport.article_id)}
         usage={scUsage(scReport)} recipes={recipes} schedule={schedule} onClose={()=>setScReport(null)}/>}
       {scCount && <SpotcheckCount key={scCount.id} client={client} sc={scCount} name={scName(scCount)} unit={scUnit(scCount)} usage={scUsage(scCount)} recipes={recipes} locs={locsOfArticle(scCount.article_id, artLoc, locs)} art={articles.find(a=>a.id===scCount.article_id)}
         isMobile={isMobile} addToast={addToast} onClose={()=>setScCount(null)} onSaved={()=>{setScCount(null);reload();}}/>}
@@ -6932,7 +6933,7 @@ function App() {
     if (!client) return;
     const since = addDays(haccpDateStr(), -70);
     const [b, sp, sm, hm, hv, u, ig, ip] = await Promise.all([
-      client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status,inventur_datum'),
+      client.from('bestand_aktuell').select('article_id,name,zaehl_einheit,soll_bestand,reichweite_tage,status,inventur_datum,faktor'),
       client.from('spotcheck').select('*'),
       client.from('bestand_bewegung').select('datum,spotcheck_id').not('spotcheck_id','is',null).gte('datum', haccpDateStr()),
       client.from('bestand_bewegung').select('*').gte('datum', since).order('datum').order('created_at'),

@@ -64,4 +64,7 @@ Plan und offene Entscheidungen: siehe `BESTANDSKONTROLLE.md`. Lightspeed-Vollanb
 - ✅ B3 Inventurpläne (14.12.): wöchentlich/2-wöchentlich/monatlich, Aufgabe in „Heute“, blinde Zählmaske mit Zwischenspeichern + Nachzählen
 - ✅ B2 Lagerorte (14.12.): in der App pflegbar, Zählmaske nach Laufweg, mehrere Orte je Artikel summiert, Entwurf bleibt auf dem Gerät
 - ✅ B6 Auswertung „Ungeklärter Warenverbrauch“ (14.12.): Soll/Ist/€ je Artikel, 14/30/90 Tage, nach € sortiert
-- ○ B1 Rest (rezept_verbrauch ablösen), Gebinde/Anbruch-Eingabe, Rezept-Ist-Wareneinsatz
+- ✅ B1 Rest (14.12.): Soll-Verbrauch nur noch aus Rezepten (inkl. Vorprodukt-Ebene, Faktor Dose/Packung), rezept_verbrauch archiviert
+- ✅ Gebinde beim Zählen (14.12.): „+1 Pck“ und Rechnungen wie 2×16+5
+- ✅ Datensicherung (14.12.): Export/Import JSON in ⚙
+- ○ Faktor/mitgezählte Artikel in der App pflegen, Rezept-Ist-Wareneinsatz

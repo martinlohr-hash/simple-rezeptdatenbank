@@ -216,3 +216,9 @@ CREATE POLICY "allow_all" ON lagerort FOR ALL USING (true) WITH CHECK (true);
 GRANT ALL ON lagerort TO anon;
 ALTER TABLE bestand_artikel  ADD COLUMN IF NOT EXISTS lagerorte  JSONB NOT NULL DEFAULT '[]'::jsonb;  -- Liste von lagerort.id
 ALTER TABLE bestand_bewegung ADD COLUMN IF NOT EXISTS aufteilung JSONB;                               -- {lagerortId: Menge} bei mehreren Orten
+
+-- B1 (14.12.2026): Soll-Verbrauch nur noch aus recipes.zutaten. rezept_verbrauch bleibt als Archiv, wird nicht mehr gelesen.
+ALTER TABLE bestand_artikel ADD COLUMN IF NOT EXISTS faktor NUMERIC NOT NULL DEFAULT 1 CHECK (faktor > 0);   -- Basiseinheit je Zähleinheit (Dose = 2,65 kg)
+ALTER TABLE bestand_artikel ADD COLUMN IF NOT EXISTS auch_artikel JSONB NOT NULL DEFAULT '[]'::jsonb;       -- mitgezählte Artikel-IDs
+-- View rezept_artikel_verbrauch: direkte Zutat + eine Ebene Vorprodukt ('AV'||vp.id), inkl. auch_artikel, ÷ faktor
+-- (vollständige Definition: Supabase-Migration „rezept_artikel_verbrauch_aus_rezepten“); bestand_aktuell liefert faktor mit.

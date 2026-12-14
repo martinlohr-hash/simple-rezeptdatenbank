@@ -116,3 +116,11 @@ Martin: Lagerorte in der App pflegbar; Start: Tresen, Servicekühlschrank, Küch
 - `ppuForCount()`: € nur, wenn Zähleinheit = Artikeleinheit (St/Stück/Stk gleichgesetzt – vorher fehlte dadurch der €-Wert beim Baguette). Dose/Packung → kein € (kommt mit B1 bzw. Gebinde-Umrechnung).
 - Test mit echten Daten 14.12.: Baguette +5,4 % (≈ 1,51 €), Frikadellen +0,4 %.
 - Noch nicht: „Rezept laut Kalkulation vs. tatsächlich“ (tatsächlicher Wareneinsatz je Rezept) – sinnvoll, sobald mehrere Zutaten eines Rezepts gezählt werden.
+
+## Umgesetzt: B1 Rest – eine Quelle für den Soll-Verbrauch (14.12.2026)
+
+- `bestand_artikel.faktor` (Artikel-Basiseinheit je Zähleinheit: Sica-Dose = 2,65 kg, Frikadellen-Packung = 1 kg) und `auch_artikel` (mitgezählt: AXFRIK01 zählt AXFRIK02 mit).
+- View `rezept_artikel_verbrauch` rechnet nur noch aus `recipes.zutaten`: direkte Zutat + eine Ebene Vorprodukt (Sica steckt im Tomatensugo-VP), Schwund, ÷ faktor. Vor dem Umschalten geprüft: alle 6 alten Werte identisch (0,5 / 0,3333 Baguette, 0,1 / 0,08 Frikadellen, 0,0296 Sica).
+- `rezept_verbrauch` bleibt als Archiv (Tabellenkommentar), wird nicht mehr gelesen.
+- €-Werte jetzt auch für Dose/Packung (`ppuForCount` × faktor). Frikadellen werden mit dem Preis der Mini-Frikadellen bewertet (Mischung) – leicht zu hoch.
+- Offen: faktor/auch_artikel in der App bearbeitbar machen (bisher nur per SQL; für neue Artikel ist faktor 1 + Artikeleinheit richtig).
