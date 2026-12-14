@@ -2469,6 +2469,116 @@ function PriceLogTab({priceLog, setPriceLog}) {
 
 // ── SETTINGS MODAL ───────────────────────────────────────────────────────────
 
+// ── DATENSICHERUNG ───────────────────────────────────────────────────────────
+// Export: alle Tabellen dieser App als JSON-Datei (+ lokale Ansichtsdaten wie Vorlagen, ohne Zugangsdaten).
+// Import: nur ergänzen/aktualisieren (Upsert), nie löschen; Reihenfolge wegen Fremdschlüsseln.
+const BACKUP_TABLES = ['lagerort','suppliers','articles','vorprodukte','recipes','price_log','settings','haccp_log',
+  'bestand_artikel','spotcheck','inventurplan','spotcheck_ignoriert','rezept_verbrauch','verkauf','bestand_bewegung',
+  'artikel_zuordnung','preis_vorschlaege'];
+const BACKUP_LOCAL_SKIP = /^(sb_|sk_)/;   // Zugangsdaten nie in die Datei
+async function fetchAllRows(client, table) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const {data, error} = await client.from(table).select('*').range(from, from + 999);
+    if (error) throw error;
+    out.push(...(data||[]));
+    if (!data || data.length < 1000) return out;
+  }
+}
+
+function DataBackup() {
+  const client = SB_CTX.client;
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg]   = useState('');
+  const [pending, setPending] = useState(null);   // eingelesene Datei vor dem Einspielen
+  const fileRef = useRef(null);
+  if (!client) return null;
+
+  const doExport = async () => {
+    setBusy('export'); setMsg('');
+    try {
+      const tables = {}, skipped = [];
+      for (const t of BACKUP_TABLES) {
+        try { tables[t] = await fetchAllRows(client, t); } catch(e) { skipped.push(t); }
+      }
+      const local = {};
+      try { for (let i=0; i<localStorage.length; i++) { const k = localStorage.key(i);
+        if (k && k.startsWith('simple_') && !BACKUP_LOCAL_SKIP.test(k)) local[k] = localStorage.getItem(k); } } catch(e) {}
+      const file = {app:'simple-kitchen-os', version:1, exportedAt:new Date().toISOString(), tables, local};
+      const blob = new Blob([JSON.stringify(file)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `kitchen-os-sicherung-${haccpDateStr()}.json`; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+      const n = Object.values(tables).reduce((s,r)=>s+r.length,0);
+      setMsg(`✓ ${n.toLocaleString('de-DE')} Datensätze aus ${Object.keys(tables).length} Tabellen gesichert${skipped.length?` (nicht vorhanden: ${skipped.join(', ')})`:''}.`);
+    } catch(e) { setMsg('Fehler beim Sichern: '+(e.message||e)); }
+    setBusy('');
+  };
+
+  const readFile = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.app!=='simple-kitchen-os' || !j.tables) throw new Error('Das ist keine Kitchen-OS-Sicherung.');
+      setPending({name:f.name, data:j}); setMsg('');
+    } catch(err) { setMsg('Datei nicht lesbar: '+(err.message||err)); }
+  };
+
+  const doImport = async () => {
+    const j = pending.data;
+    setBusy('import'); setMsg('');
+    const res = [];
+    try {
+      for (const t of BACKUP_TABLES) {
+        const rows = j.tables[t]; if (!rows || !rows.length) continue;
+        if (t==='bestand_bewegung') {
+          // id wird von der DB vergeben → nur fehlende Buchungen ergänzen (Abgleich über Inhalt)
+          const have = await fetchAllRows(client, t);
+          const key = m => [m.datum, m.article_id, m.typ, Number(m.menge), m.created_at].join('|');
+          const known = new Set(have.map(key));
+          const add = rows.filter(m=>!known.has(key(m))).map(({id, ...rest})=>rest);
+          for (let i=0; i<add.length; i+=500) { const r = await client.from(t).insert(add.slice(i,i+500)); if (r.error) throw new Error(`${t}: ${r.error.message}`); }
+          res.push(`${t}: ${add.length} ergänzt`);
+          continue;
+        }
+        for (let i=0; i<rows.length; i+=500) {
+          const r = await client.from(t).upsert(rows.slice(i,i+500));
+          if (r.error) throw new Error(`${t}: ${r.error.message}`);
+        }
+        res.push(`${t}: ${rows.length}`);
+      }
+      setMsg(`✓ Eingespielt (nichts gelöscht). ${res.join(' · ')}. Bitte die Seite neu laden.`);
+      setPending(null);
+    } catch(e) { setMsg(`Abgebrochen bei ${e.message||e}. Bereits eingespielt: ${res.join(' · ')||'nichts'}.`); }
+    setBusy('');
+  };
+
+  return (
+    <div style={{marginBottom:20}}>
+      <div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',textTransform:'uppercase',letterSpacing:'.4px',marginBottom:6}}>Datensicherung</div>
+      <div style={{fontSize:12,color:'var(--t-566373,#566373)',marginBottom:10}}>Alle Daten (Artikel, Rezepte, Vorprodukte, Lieferanten, Preise, HACCP, Bestand …) als Datei sichern. Zugangsdaten sind nicht enthalten.</div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        <button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={doExport}>{busy==='export'?'Sichere…':'⬇ Sicherung herunterladen'}</button>
+        <button className="btn btn-ghost btn-sm" disabled={!!busy} onClick={()=>fileRef.current&&fileRef.current.click()}>Sicherung einspielen …</button>
+        <input ref={fileRef} type="file" accept="application/json,.json" onChange={readFile} style={{display:'none'}}/>
+      </div>
+      {pending && (
+        <div style={{marginTop:10,padding:'10px 12px',border:'1px solid var(--d-fed7aa,#fed7aa)',background:'var(--b-fff7ed,#fff7ed)',borderRadius:8,fontSize:12,lineHeight:1.6}}>
+          <b>{pending.name}</b> vom {new Date(pending.data.exportedAt).toLocaleString('de-DE')}:<br/>
+          {Object.entries(pending.data.tables).filter(([,r])=>r.length).map(([t,r])=>`${t} ${r.length}`).join(' · ')}<br/>
+          Gleiche Einträge werden mit dem Stand aus der Datei überschrieben, fehlende ergänzt. Gelöscht wird nichts.
+          <div style={{display:'flex',gap:8,marginTop:8}}>
+            <button className="btn btn-primary btn-sm" disabled={!!busy} onClick={doImport}>{busy==='import'?'Spiele ein…':'Jetzt einspielen'}</button>
+            <button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={()=>setPending(null)}>Abbrechen</button>
+          </div>
+        </div>
+      )}
+      {msg && <div style={{marginTop:8,fontSize:12,color:msg.startsWith('✓')?'var(--t-166534,#166534)':'var(--t-dc2626,#dc2626)'}}>{msg}</div>}
+    </div>
+  );
+}
+
 function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onSeedMissing, isConnected, syncError, deliveryRate, setDeliveryRate, warnDays, setWarnDays, alertDays, setAlertDays, targetWePct, setTargetWePct, targetDB, setTargetDB}) {
   const [url, setUrl] = useState(sbUrl);
   const [key, setKey] = useState(sbKey);
@@ -2586,6 +2696,8 @@ function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onS
           <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:20}}>Pro Artikel einzeln überschreibbar (z.B. Tagespreis = 1 Tag).</div>
 
           <hr style={{border:'none',borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',margin:'0 0 16px'}}/>
+
+          <DataBackup/>
 
           {/* Erweitert: Datenbank & Migration */}
           <details>
