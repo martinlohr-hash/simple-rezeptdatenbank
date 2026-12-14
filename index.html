@@ -4230,13 +4230,17 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
     const rows = Object.entries(acc).map(([id,qty])=>{
       const art = articles.find(a=>a.id===id) || {id,name:id,e:'',g:0,ek:0,lief:''};
       const lief = (art.lief||'').toLowerCase()==='simple' ? 'SIMPLE' : (art.lief||'— ohne Lieferant');
-      return {art, qty, cost: pricePerUnit(art)*qty, lief};
+      // cost = anteiliger Wareneinsatz; buy = tatsächlicher Einkauf in ganzen Gebinden (SIMPLE = selbst hergestellt → anteilig)
+      const packs = lief==='SIMPLE' ? null : gebindePacks(art, qty);
+      const cost = pricePerUnit(art)*qty;
+      return {art, qty, cost, packs, buy: packs!=null ? packs*(art.ek||0) : cost, lief};
     });
     const total = rows.reduce((s,r)=>s+r.cost,0);
+    const buyTotal = rows.reduce((s,r)=>s+r.buy,0);
     const vpList = Object.entries(vpAcc).map(([id,qty])=>({vp:vps.find(v=>v.id===id),qty}))
       .filter(x=>x.vp).sort((a,b)=>b.qty-a.qty);
     const rawList = Object.values(rawAcc);
-    return {rows, total, vpList, rawList};
+    return {rows, total, buyTotal, vpList, rawList};
   }, [items, explode, articles, vps, recipes, vpForArt]);
 
   const grouped = useMemo(()=>{
@@ -4258,7 +4262,9 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
   const checkedSet = new Set(checkedIds);
   const toggleCheck = id => setCheckedIds(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
   const flatRows = useMemo(()=>[...result.rows].sort((a,b)=>a.art.name.localeCompare(b.art.name,'de')), [result.rows]);
-  const openTotal    = result.rows.reduce((s,r)=>checkedSet.has(r.art.id)?s:s+r.cost,0);
+  const openRows     = result.rows.filter(r=>!checkedSet.has(r.art.id));
+  const openBuy      = openRows.reduce((s,r)=>s+r.buy,0);
+  const openCost     = openRows.reduce((s,r)=>s+r.cost,0);
   const checkedCount = result.rows.filter(r=>checkedSet.has(r.art.id)).length;
   const pushToShopping = () => {
     const newItems = result.rows.filter(r=>!checkedSet.has(r.art.id)).map(r=>({id:'S'+uid(), raw:r.art.name, artId:r.art.id,
@@ -4268,7 +4274,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
   };
   const renderRow = (r, showLief) => {
     const done = checkedSet.has(r.art.id);
-    const p = gebindePacks(r.art, r.qty);
+    const p = r.packs;
     return (
       <tr key={r.art.id} style={{cursor:'pointer',opacity:done?0.4:1}} onClick={()=>toggleCheck(r.art.id)}>
         <td style={{width:30,paddingRight:0}}>
@@ -4278,7 +4284,8 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
         {showLief && <td style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>{liefLabel(r.lief)}</td>}
         <td style={{textAlign:'right',fontWeight:600,whiteSpace:'nowrap'}}>{fmtNeed(r.art,r.qty)}</td>
         <td style={{textAlign:'right',color:'var(--t-5e6e7f,#5e6e7f)',whiteSpace:'nowrap'}}>{p!=null?`${p}× ${r.art.g} ${r.art.e}`:'—'}</td>
-        <td style={{textAlign:'right',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums'}}>{fmt(r.cost)}</td>
+        <td style={{textAlign:'right',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',color:'var(--t-5e6e7f,#5e6e7f)'}}>{fmt(r.cost)}</td>
+        <td style={{textAlign:'right',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',fontWeight:600}} title={r.buy-r.cost>0.005?`Restmenge im Wert von ${fmt(r.buy-r.cost)}`:undefined}>{fmt(r.buy)}</td>
       </tr>
     );
   };
@@ -4288,7 +4295,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
     t += items.filter(i=>Number(i.qty)).map(i=>{const r=recipes.find(x=>x.id===i.recipeId);return `${i.qty}× ${r?r.name:'?'}`;}).join('\n')+'\n\n';
     grouped.forEach(([lief,rows])=>{
       t += '— '+liefLabel(lief)+' —\n';
-      rows.forEach(r=>{ const p=gebindePacks(r.art,r.qty); t += `• ${r.art.name}: ${fmtNeed(r.art,r.qty)}`+(p!=null?`  (≈ ${p}× ${r.art.g} ${r.art.e})`:'')+'\n'; });
+      rows.forEach(r=>{ const p=r.packs; t += `• ${r.art.name}: ${fmtNeed(r.art,r.qty)}`+(p!=null?`  (≈ ${p}× ${r.art.g} ${r.art.e})`:'')+'\n'; });
       t += '\n';
     });
     if (result.vpList.length) {
@@ -4296,7 +4303,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
       result.vpList.forEach(({vp,qty})=>{ t += `• ${vp.name}: ${qty.toFixed(2).replace('.',',')} kg\n`; });
       t += '\n';
     }
-    t += `Wareneinsatz gesamt: ${fmt(result.total)}`;
+    t += `Einkauf (ganze Gebinde): ${fmt(result.buyTotal)}\nWareneinsatz (Verbrauch): ${fmt(result.total)}\nRestmengen danach: ${fmt(result.buyTotal-result.total)}`;
     return t;
   };
   const copy = async () => {
@@ -4354,8 +4361,8 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
           <div className="stats-row">
             <div className="stat-card"><div className="stat-label">Portionen</div><div className="stat-value">{totalPortions}</div><div className="stat-sub">{items.filter(i=>Number(i.qty)).length} Gerichte</div></div>
             <div className="stat-card"><div className="stat-label">Positionen offen</div><div className="stat-value">{result.rows.length-checkedCount}<span style={{fontSize:15,color:'var(--t-94a3b8,#94a3b8)',fontWeight:600}}> / {result.rows.length}</span></div><div className="stat-sub">{checkedCount} abgehakt</div></div>
-            <div className="stat-card"><div className="stat-label">Wareneinsatz gesamt</div><div className="stat-value">{fmt(result.total)}</div><div className="stat-sub">{totalPortions>0?fmt(result.total/totalPortions)+' / Portion':''}</div></div>
-            <div className="stat-card" style={{borderColor:'var(--d-fed7aa,#fed7aa)',background:'var(--b-fff7ed,#fff7ed)'}}><div className="stat-label" style={{color:'var(--t-c2410c,#c2410c)'}}>Noch einkaufen</div><div className="stat-value" style={{color:'#e85d04'}}>{fmt(openTotal)}</div><div className="stat-sub">{checkedCount>0?fmt(result.total-openTotal)+' bereits vorhanden':'noch nichts abgehakt'}</div></div>
+            <div className="stat-card"><div className="stat-label" title="Anteiliger Verbrauch – das, was das Event kalkulatorisch kostet">Wareneinsatz (Verbrauch)</div><div className="stat-value">{fmt(result.total)}</div><div className="stat-sub">{totalPortions>0?fmt(result.total/totalPortions)+' / Portion':''}</div></div>
+            <div className="stat-card" style={{borderColor:'var(--d-fed7aa,#fed7aa)',background:'var(--b-fff7ed,#fff7ed)'}}><div className="stat-label" style={{color:'var(--t-c2410c,#c2410c)'}}>Noch einkaufen</div><div className="stat-value" style={{color:'#e85d04'}}>{fmt(openBuy)}</div><div className="stat-sub" title="Ganze Gebinde kosten mehr als der anteilige Verbrauch">ganze Gebinde · Rest danach {fmt(Math.max(0,openBuy-openCost))}</div></div>
           </div>
 
           <div className="toolbar" style={{justifyContent:'space-between',marginBottom:12}}>
@@ -4379,17 +4386,18 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
                 {view==='art' && <th>Händler</th>}
                 <th style={{textAlign:'right'}}>Benötigt</th>
                 <th style={{textAlign:'right'}}>Kaufen</th>
-                <th style={{textAlign:'right'}}>Kosten</th>
+                <th style={{textAlign:'right'}} title="Anteiliger Verbrauch">Wareneinsatz</th>
+                <th style={{textAlign:'right'}} title="Ganze Gebinde zum Standardpreis">Einkauf</th>
               </tr></thead>
               <tbody>
                 {view==='art'
                   ? flatRows.map(r=>renderRow(r,true))
                   : grouped.map(([lief,rows])=>{
-                      const sub = rows.reduce((s,r)=>s+r.cost,0);
+                      const sub = rows.reduce((s,r)=>s+r.buy,0);
                       return (
                         <React.Fragment key={lief}>
                           <tr style={{background:'var(--b-f8fafc,#f8fafc)'}}>
-                            <td colSpan={5} style={{padding:'7px 12px'}}>
+                            <td colSpan={6} style={{padding:'7px 12px'}}>
                               <span style={{fontWeight:700,fontSize:12,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-475569,#475569)'}}>{liefLabel(lief)}</span>
                               <span className="badge badge-gray" style={{marginLeft:8}}>{rows.length}</span>
                               <span style={{float:'right',fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)'}}>{fmt(sub)}</span>
