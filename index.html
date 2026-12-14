@@ -234,6 +234,32 @@ input:checked+.slider:before{transform:translateX(16px)}
 .msearch-field input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:inherit;font:inherit;font-size:17px;padding:0;height:100%}
 .msearch-field input::-webkit-search-cancel-button{display:none}
 .msearch-field input:focus,.msearch-field input:focus-visible{outline:none;box-shadow:none;border:none}
+/* Lieferanten-Karteikarte als Overlay: Liste dahinter unscharf, blättern mit ‹ › */
+.sup-ov{position:fixed;inset:0;z-index:240;display:flex;align-items:center;justify-content:center;padding:28px}
+.sup-ov-scrim{position:absolute;inset:0;background:rgba(15,15,20,.28);-webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%);animation:supFade .22s ease-out}
+.sup-panel{position:relative;width:min(1120px,100%);max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;background:var(--b-f3f4f6,#f3f4f6);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.32),0 0 0 .5px var(--glass-edge);animation:supIn .3s cubic-bezier(.2,.8,.2,1)}
+.sup-panel-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-bottom:.5px solid var(--glass-edge)}
+.sup-nav{display:flex;align-items:center;gap:2px;background:var(--glass-on);border-radius:999px;padding:2px}
+.sup-nav button{width:40px;height:40px;border-radius:50%;border:none;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .12s}
+.sup-nav button:hover:not(:disabled){background:var(--b-fff,#fff)}
+.sup-nav button:active:not(:disabled){transform:scale(.9)}
+.sup-nav button:disabled{opacity:.3;cursor:default}
+.sup-body{padding:16px 20px 24px}
+.sup-body.flip-next{animation:supFlipNext .26s cubic-bezier(.2,.8,.2,1)}
+.sup-body.flip-prev{animation:supFlipPrev .26s cubic-bezier(.2,.8,.2,1)}
+.sup-panel .rp-aside{position:static}
+@keyframes supFade{from{opacity:0}to{opacity:1}}
+@keyframes supIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes supFlipNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes supFlipPrev{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@media(max-width:767px){
+  .sup-ov{align-items:flex-end;padding:calc(10px + env(safe-area-inset-top,0px)) 0 0}
+  .sup-panel{max-height:100%;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  @keyframes supIn{from{transform:translateY(40%)}to{transform:none}}
+  .sup-body{padding:12px 12px 24px}
+}
+@media(prefers-reduced-transparency:reduce){.sup-ov-scrim{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,15,20,.5)}.sup-panel-head{background:var(--b-fff,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.sup-panel,.sup-ov-scrim,.sup-body.flip-next,.sup-body.flip-prev{animation:none}}
 /* Zurück wischen: Seite folgt dem Finger, vorheriger Bildschirm liegt darunter */
 .swipe-under{position:fixed;inset:0;z-index:150;overflow:hidden;pointer-events:none;background:var(--b-f3f4f6,#f3f4f6)}
 .swipe-under-dim{position:absolute;inset:0;background:#000;pointer-events:none}
@@ -3072,13 +3098,14 @@ const supLink = (sup, text='') => {
 };
 const BESTELLWEG_LABEL = {online:'Online-Shop', email:'E-Mail', whatsapp:'WhatsApp', telefon:'Telefon', laden:'Selbst abholen'};
 
-function SupplierCard({sup, onBack, onEdit, articles=[], recipes=[], priceLog=[], shopping=[], bestandRows=[], client=null,
+function SupplierCard({sup, onBack, onEdit, onPrev, onNext, pos='', flip='', articles=[], recipes=[], priceLog=[], shopping=[], bestandRows=[], client=null,
   warnDays=90, alertDays=180, onOpenArticle, onOpenRecipe, addToast, isMobile=false}) {
   const name = (sup.name||'').trim(), lc = name.toLowerCase();
   const isHim = l => (l||'').trim().toLowerCase()===lc;
   const now = new Date();
   const next = nextDeliveries(sup, now, 3);
   const [moves, setMoves] = useState(null);
+  const swipeRef = useRef(null);
   useEffect(()=>{ let on = true;
     if (!client || !name) { setMoves([]); return; }
     client.from('bestand_bewegung').select('datum,article_id,menge,quelle,notiz').eq('typ','eingang').ilike('quelle', `%${name}%`)
@@ -3135,21 +3162,33 @@ function SupplierCard({sup, onBack, onEdit, articles=[], recipes=[], priceLog=[]
   const days = (sup.liefertage||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));
 
   return (
-    <div className="tab-content">
-      <div className="rp-head" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',...(isMobile?{position:'static',padding:'8px 12px'}:{})}}>
-        <button className="btn btn-ghost" onClick={onBack} aria-label="Zurück zu den Lieferanten" style={{minWidth:44}}><NavIcon type="chevron"/></button>
+    <div className="sup-ov" role="dialog" aria-modal="true" aria-label={`Lieferant ${name}`}>
+      <div className="sup-ov-scrim" onClick={onBack}/>
+      <div className="sup-panel" onTouchStart={e=>{ const t=e.touches[0]; swipeRef.current={x:t.clientX,y:t.clientY,t:e.timeStamp}; }}
+        onTouchEnd={e=>{ const st=swipeRef.current; swipeRef.current=null; if(!st) return; const t=e.changedTouches[0];
+          const dx=t.clientX-st.x, dy=t.clientY-st.y, fast=Math.abs(dx)/Math.max(1,e.timeStamp-st.t)>0.4;
+          // waagerecht wischen blättert (Wisch nach links = nächster), senkrechtes Scrollen bleibt unberührt
+          if (Math.abs(dx)>Math.abs(dy)*1.6 && (Math.abs(dx)>70 || (fast && Math.abs(dx)>35))) { if (dx<0) onNext&&onNext(); else onPrev&&onPrev(); } }}>
+      <div className="sup-panel-head">
+        <button className="btn btn-ghost" onClick={onBack} aria-label="Schließen" style={{minWidth:44,minHeight:44,borderRadius:999,fontSize:18}}>✕</button>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:isMobile?20:24,fontWeight:700,letterSpacing:'-.4px'}}>{name}</div>
-          <div style={muted}>{[sup.kdnr&&`Kundennr. ${sup.kdnr}`, sup.bestellweg&&BESTELLWEG_LABEL[sup.bestellweg], `${arts.length} Artikel`].filter(Boolean).join(' · ')}</div>
+          <div style={{fontSize:isMobile?18:22,fontWeight:700,letterSpacing:'-.4px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{name}</div>
+          <div style={{...muted,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{[sup.kdnr&&`Kundennr. ${sup.kdnr}`, sup.bestellweg&&BESTELLWEG_LABEL[sup.bestellweg], `${arts.length} Artikel`].filter(Boolean).join(' · ')}</div>
         </div>
-        <span style={{display:'flex',gap:6,flexWrap:'wrap',...(isMobile?{width:'100%'}:{})}} className="sup-actions">
+        {pos && <span style={{...muted,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap'}}>{pos}</span>}
+        <div className="sup-nav" role="group" aria-label="Blättern">
+          <button onClick={onPrev} disabled={!onPrev} aria-label="Vorheriger Lieferant"><NavIcon type="chevron" size={20}/></button>
+          <button onClick={onNext} disabled={!onNext} aria-label="Nächster Lieferant"><NavIcon type="chevron" size={20} flip/></button>
+        </div>
+      </div>
+      <div key={sup.id} className={`sup-body${flip?' flip-'+flip:''}`}>
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:12}} className="sup-actions">
           {link && <a className="btn btn-secondary" style={{textDecoration:'none'}} href={supLink(sup).href} target={link.blank?'_blank':undefined} rel="noreferrer">{link.label}</a>}
           {isUrl && <a className="btn btn-secondary" style={{textDecoration:'none'}} href={sup.url} target="_blank" rel="noreferrer">Shop ↗</a>}
           <button className="btn btn-primary" onClick={onEdit}>Bearbeiten</button>
-        </span>
       </div>
 
-      <div className="rp-grid sup-grid" style={{marginTop:14,...(isMobile?{padding:'0 12px'}:{})}}>
+      <div className="rp-grid sup-grid">
         <div>
           {/* Kennzahlen */}
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:14}}>
@@ -3249,6 +3288,8 @@ function SupplierCard({sup, onBack, onEdit, articles=[], recipes=[], priceLog=[]
           </div>}
         </aside>
       </div>
+      </div>
+      </div>
     </div>
   );
 }
@@ -3258,7 +3299,7 @@ function SupplierTab({suppliers, setSuppliers, upsert, del, isMobile=false, pend
   const supIdFromHash = () => { const m = /^#\/lieferanten\/([^/?#]+)/.exec(window.location.hash); return m ? decodeURIComponent(m[1]) : null; };
   const [detailId, setDetailId] = useState(supIdFromHash);
   const openCard = sp => {
-    setDetailId(sp.id);
+    setFlip(''); setDetailId(sp.id);
     const target = '#/lieferanten/' + encodeURIComponent(sp.id);
     if (window.location.hash !== target) history.pushState({supplierPage:true}, '', window.location.pathname+window.location.search+target);
   };
@@ -3296,11 +3337,31 @@ function SupplierTab({suppliers, setSuppliers, upsert, del, isMobile=false, pend
 
   const isUrl = url => url&&(url.startsWith('http://')||url.startsWith('https://'));
 
+  // Blättern in der Reihenfolge der (gefilterten) Liste – ersetzt den Verlaufseintrag, Zurück schließt die Karte
   const detail = detailId ? suppliers.find(x=>x.id===detailId) : null;
-  if (detail) return (<>
-    <SupplierCard key={detail.id} sup={detail} onBack={closeCard} onEdit={()=>setModal(detail)} isMobile={isMobile} {...cardProps}/>
-    {modal!==null&&<SupplierModal sup={modal} onSave={saveSup} onClose={()=>setModal(null)}/>}
-  </>);
+  const order = detail && filtered.some(x=>x.id===detail.id) ? filtered : [...suppliers].sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  const idx = detail ? order.findIndex(x=>x.id===detail.id) : -1;
+  const [flip, setFlip] = useState('');
+  const flipTo = (sp, dir) => {
+    if (!sp) return;
+    setFlip(dir); setDetailId(sp.id);
+    history.replaceState(history.state, '', window.location.pathname+window.location.search+'#/lieferanten/'+encodeURIComponent(sp.id));
+  };
+  const prevSup = idx>0 ? order[idx-1] : null, nextSup = idx>=0 && idx<order.length-1 ? order[idx+1] : null;
+  const navRef = useRef({}); navRef.current = {prevSup, nextSup, close:closeCard, modalOpen:modal!==null};
+  useEffect(()=>{
+    if (!detailId) return;
+    const prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    const h = e => {
+      const n = navRef.current; if (n.modalOpen || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')) return;
+      if (e.key==='ArrowLeft' && n.prevSup) { e.preventDefault(); flipTo(n.prevSup,'prev'); }
+      else if (e.key==='ArrowRight' && n.nextSup) { e.preventDefault(); flipTo(n.nextSup,'next'); }
+      else if (e.key==='Escape') { e.preventDefault(); n.close(); }
+    };
+    window.addEventListener('keydown', h);
+    return () => { window.removeEventListener('keydown', h); document.body.style.overflow = prevOverflow; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[!!detailId]);
 
   return (
     <div className="tab-content">
@@ -3357,6 +3418,9 @@ function SupplierTab({suppliers, setSuppliers, upsert, del, isMobile=false, pend
         </table>
       </div>
       )}
+      {detail && <SupplierCard sup={detail} onBack={closeCard} onEdit={()=>setModal(detail)} isMobile={isMobile} flip={flip}
+        onPrev={prevSup?()=>flipTo(prevSup,'prev'):null} onNext={nextSup?()=>flipTo(nextSup,'next'):null}
+        pos={order.length>1?`${idx+1} / ${order.length}`:''} {...cardProps}/>}
       {modal!==null&&<SupplierModal sup={modal} onSave={saveSup} onClose={()=>setModal(null)}/>}
       {delConfirm&&(
         <div className="modal-overlay" onClick={()=>setDelConfirm(null)}>
