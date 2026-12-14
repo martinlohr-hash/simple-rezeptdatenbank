@@ -63,4 +63,5 @@ Plan und offene Entscheidungen: siehe `BESTANDSKONTROLLE.md`. Lightspeed-Vollanb
 - ✅ B5 Spotcheck-Vorschläge (14.12.): Abweichung, negativer Bestand, Korrekturen, lange nicht gezählt, Stichprobe nach Warenwert; „Nicht jetzt“ 14 Tage
 - ✅ B3 Inventurpläne (14.12.): wöchentlich/2-wöchentlich/monatlich, Aufgabe in „Heute“, blinde Zählmaske mit Zwischenspeichern + Nachzählen
 - ✅ B2 Lagerorte (14.12.): in der App pflegbar, Zählmaske nach Laufweg, mehrere Orte je Artikel summiert, Entwurf bleibt auf dem Gerät
-- ○ B1 Rest (rezept_verbrauch ablösen), B6 Auswertung „Ungeklärter Warenverbrauch“, Gebinde/Anbruch-Eingabe
+- ✅ B6 Auswertung „Ungeklärter Warenverbrauch“ (14.12.): Soll/Ist/€ je Artikel, 14/30/90 Tage, nach € sortiert
+- ○ B1 Rest (rezept_verbrauch ablösen), Gebinde/Anbruch-Eingabe, Rezept-Ist-Wareneinsatz

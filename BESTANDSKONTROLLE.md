@@ -36,7 +36,7 @@ Später / nicht jetzt:
 | B3 ✅ | **Inventurpläne** (umgesetzt 14.12., s. u.) (mehrere, je Warengruppe/Artikelauswahl: Intervall, Wochentag, vor Öffnung/nach Ladenschluss) → Aufgabe im Dashboard „Heute“ wie HACCP. | regelmäßige Zählung |
 | B4 ✅ | **Spotchecks** (umgesetzt 14.12., s. u.) (Artikel, Start, Dauer, Frequenz Öffnungstage, Toleranz) → tägliche Aufgabe, endet automatisch, Abschlussbericht. Auswertung Ist-Verbrauch/Tag; Soll/Ist + € sobald Verkaufszahlen da sind. | gezielte Prüfung |
 | B5 ✅ | **Empfehlungen** (umgesetzt 14.12., s. u.) (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
-| B6 | **Auswertung** „Ungeklärter Warenverbrauch“ (Soll/Ist/Differenz/€, nach € sortiert), Rezept „laut Kalkulation vs. tatsächlich“. Formulierungen ohne Schuldzuweisung („prüfe Portionierung, Schnittverlust, Bruch, Rezeptur“). | Kostenkontrolle |
+| B6 ✅ | **Auswertung** (umgesetzt 14.12., s. u.) „Ungeklärter Warenverbrauch“ (Soll/Ist/Differenz/€, nach € sortiert), Rezept „laut Kalkulation vs. tatsächlich“. Formulierungen ohne Schuldzuweisung („prüfe Portionierung, Schnittverlust, Bruch, Rezeptur“). | Kostenkontrolle |
 
 ## Entscheidungen, die Martin vor B1 treffen muss
 
@@ -107,3 +107,12 @@ Martin: Lagerorte in der App pflegbar; Start: Tresen, Servicekühlschrank, Küch
 - Entwurf der Eingaben bleibt pro Plan + Stichtag auf dem Gerät (localStorage `simple_count_<plan>_<stichtag>`), auch nach Schließen.
 - Spotcheck-Zählung: bei mehreren Orten ein Feld je Ort + Summe.
 - Noch nicht: Gebinde ± / Anbruch-Eingabe, eigener Vollbild-Modus (die Zählmaske ist am Handy ein Blatt mit 94 % Höhe).
+
+## Umgesetzt: B6 Auswertung „Ungeklärter Warenverbrauch“ (14.12.2026)
+
+- Bestand → „📊 Auswertung“: je Bestandsartikel Verkauft, Soll, Ist, Differenz (Menge, %), € für 14/30/90 Tage; sortiert nach |€|, dann |%|. Zeile aufklappbar → einzelne Zeiträume zwischen Zählungen.
+- Kacheln: Mehrverbrauch €, Minderverbrauch €, gebuchter Bruch € (bekannt, nicht ungeklärt).
+- `stockLossReport()` nutzt `stockIntervals()` – identisch mit Spotcheck-Bericht und Vorschlägen. Zeitraum zählt, wenn das Intervallende im Zeitraum liegt; 60 Tage Vorlauf für die Ausgangszählung.
+- `ppuForCount()`: € nur, wenn Zähleinheit = Artikeleinheit (St/Stück/Stk gleichgesetzt – vorher fehlte dadurch der €-Wert beim Baguette). Dose/Packung → kein € (kommt mit B1 bzw. Gebinde-Umrechnung).
+- Test mit echten Daten 14.12.: Baguette +5,4 % (≈ 1,51 €), Frikadellen +0,4 %.
+- Noch nicht: „Rezept laut Kalkulation vs. tatsächlich“ (tatsächlicher Wareneinsatz je Rezept) – sinnvoll, sobald mehrere Zutaten eines Rezepts gezählt werden.

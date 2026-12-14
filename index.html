@@ -4953,6 +4953,9 @@ function weeklyArticleValue(recipes=[], articles=[]) {
   return val;
 }
 
+// € je Zähleinheit – nur wenn die Zähleinheit der Artikeleinheit entspricht (St = Stück = Stk), sonst unbekannt
+const ppuForCount = (art, unit) => art && unitLabel(art.e)===unitLabel(unit) ? pricePerUnit(art) : null;
+
 const SC_SUGGEST_TOL = 10;      // % Abweichung, ab der eine Zählung auffällig ist
 const SC_SUGGEST_STALE = 21;    // Tage ohne Zählung
 const SC_SUGGEST_PAUSE = 56;    // Stichprobe: Artikel, die so lange keinen Spotcheck hatten
@@ -4981,7 +4984,7 @@ function spotcheckSuggestions({rows=[], moves=[], sales=[], usage=[], spots=[], 
     const lastIv = iv[iv.length-1];
     if (lastIv && lastIv.pct!=null && Math.abs(lastIv.pct) > SC_SUGGEST_TOL) {
       const art = articles.find(a=>a.id===id);
-      const eur = art && unitLabel(art.e)===unit ? lastIv.diff*pricePerUnit(art) : null;
+      const ppu = ppuForCount(art, unit); const eur = ppu!=null ? lastIv.diff*ppu : null;
       add(id, lastIv.diff>0?'red':'orange', `Letzte Zählung: ${fmtNum(Math.abs(lastIv.pct),0)} % ${lastIv.diff>0?'mehr':'weniger'} verbraucht als laut Rezept${eur!=null&&Math.abs(eur)>=1?` (≈ ${fmtNum(Math.abs(eur),0)} €)`:''}`);
     }
     // 2. Bestand rechnerisch negativ
@@ -5533,7 +5536,7 @@ function SpotcheckReport({client, sc, name, unit, art, usage=[], recipes=[], sch
   },[sc.id]);
 
   const perRec = {}; usage.forEach(u=>{ perRec[u.recipe_id] = (perRec[u.recipe_id]||0) + (+u.menge||0); });
-  const ppu = art && unitLabel(art.e)===unit ? pricePerUnit(art) : null;   // € je Zähleinheit, nur wenn Einheit passt
+  const ppu = ppuForCount(art, unit);
   const fmtQ = q => fmtNum(q, 3)+' '+unit;
   const fmtE = e => e==null ? '' : (e<0?'−':'')+Math.abs(e).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
   const fmtD = d => d.split('-').reverse().slice(0,2).join('.')+'.';
@@ -5603,6 +5606,114 @@ function SpotcheckReport({client, sc, name, unit, art, usage=[], recipes=[], sch
   );
 }
 
+// ── AUSWERTUNG „UNGEKLÄRTER WARENVERBRAUCH“ (B6) ─────────────────────────────
+// Je Bestandsartikel: Soll (Verkäufe × Rezept) gegen Ist (Zählungen) im Zeitraum, sortiert nach €. Gleiche Rechnung wie Spotcheck-Bericht.
+function stockLossReport({rows=[], moves=[], sales=[], usage=[], articles=[], schedule, from}) {
+  return rows.map(r=>{
+    const id = r.article_id;
+    const perRec = {}; usage.filter(u=>u.article_id===id).forEach(u=>{ perRec[u.recipe_id]=(perRec[u.recipe_id]||0)+(+u.menge||0); });
+    const {rows:iv} = stockIntervals(moves.filter(m=>m.article_id===id), sales, perRec, schedule);
+    const inPeriod = iv.filter(x=>x.to >= from);
+    const t = inPeriod.reduce((s,x)=>({soll:s.soll+x.soll, ist:s.ist+x.ist, stk:s.stk+x.stk, bruch:s.bruch+x.bruch, open:s.open+x.open, cmp:s.cmp+(x.pct!=null?1:0)}),{soll:0,ist:0,stk:0,bruch:0,open:0,cmp:0});
+    const art = articles.find(a=>a.id===id);
+    const ppu = ppuForCount(art, r.zaehl_einheit);
+    const diff = t.soll>0 ? t.ist - t.soll : null;
+    return {id, name:r.name, unit:r.zaehl_einheit, iv:inPeriod, ...t, diff, pct: diff!=null ? diff/t.soll*100 : null,
+      eur: diff!=null && ppu!=null ? diff*ppu : null, bruchEur: ppu!=null ? t.bruch*ppu : null};
+  }).filter(x=>x.iv.length).sort((a,b)=>
+    (b.eur!=null)-(a.eur!=null) || Math.abs(b.eur||0)-Math.abs(a.eur||0) || Math.abs(b.pct||0)-Math.abs(a.pct||0));
+}
+
+function StockLossReport({client, rows=[], articles=[], usage=[], schedule, onClose}) {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState(null);
+  const [err, setErr]   = useState('');
+  const [open, setOpen] = useState({});
+  const today = haccpDateStr(), from = addDays(today, -days);
+  useEffect(()=>{
+    let off = false; setData(null);
+    (async()=>{
+      try {
+        // 60 Tage Vorlauf, damit es vor Zeitraumbeginn eine Ausgangszählung gibt
+        const since = addDays(from, -60);
+        const [m, v] = await Promise.all([
+          client.from('bestand_bewegung').select('*').gte('datum', since).order('datum').order('created_at'),
+          client.from('verkauf').select('*').gte('datum', since),
+        ]);
+        if (m.error || v.error) throw (m.error||v.error);
+        if (!off) setData({moves:m.data||[], sales:effectiveSales(v.data||[])});
+      } catch(e) { if (!off) setErr(e.message||String(e)); }
+    })();
+    return ()=>{ off = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, days]);
+  const fmtQ = (q,u) => fmtNum(q,3)+' '+u;
+  const fmtE = e => e==null ? '–' : (e<0?'−':e>0?'+':'')+Math.abs(e).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+  const fmtD = d => d.split('-').reverse().slice(0,2).join('.')+'.';
+  let body = <div style={{padding:12}}>Lade Auswertung…</div>;
+  if (err) body = <div style={{padding:12,color:'var(--t-dc2626,#dc2626)'}}>Fehler: {err}</div>;
+  else if (data) {
+    const list = stockLossReport({rows, moves:data.moves, sales:data.sales, usage, articles, schedule, from});
+    const mehr = list.filter(x=>x.eur>0).reduce((s,x)=>s+x.eur,0);
+    const weniger = list.filter(x=>x.eur<0).reduce((s,x)=>s+x.eur,0);
+    const bruch = list.reduce((s,x)=>s+(x.bruchEur||0),0);
+    const noEur = list.filter(x=>x.diff!=null && x.eur==null).length;
+    const th = {textAlign:'right',padding:'6px 8px',fontSize:11,textTransform:'uppercase',letterSpacing:'.3px',color:'var(--t-566373,#566373)',whiteSpace:'nowrap'};
+    const td = {textAlign:'right',padding:'7px 8px',fontSize:13,whiteSpace:'nowrap'};
+    const col = x => x.pct==null ? 'inherit' : Math.abs(x.pct)<=10 ? 'var(--t-16a34a,#16a34a)' : x.diff>0 ? 'var(--t-dc2626,#dc2626)' : 'var(--t-d97706,#d97706)';
+    body = list.length===0 ? (
+      <div style={{fontSize:14,padding:'8px 0',lineHeight:1.6}}>Noch keine Auswertung möglich – dafür braucht ein Artikel mindestens zwei Zählungen, von denen die zweite im Zeitraum liegt. Tipp: Inventurplan anlegen oder Spotcheck starten.</div>
+    ) : <>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:14}}>
+        <div className="stat-card"><div className="stat-label">Mehrverbrauch</div><div className="stat-value" style={{color:mehr>0?'var(--t-dc2626,#dc2626)':'inherit'}}>{fmtE(mehr)}</div><div className="stat-sub">mehr als laut Rezept</div></div>
+        <div className="stat-card"><div className="stat-label">Minderverbrauch</div><div className="stat-value" style={{color:weniger<0?'var(--t-d97706,#d97706)':'inherit'}}>{fmtE(weniger)}</div><div className="stat-sub">weniger als laut Rezept</div></div>
+        <div className="stat-card"><div className="stat-label">Gebuchter Bruch</div><div className="stat-value">{fmtE(bruch)}</div><div className="stat-sub">bekannt, nicht ungeklärt</div></div>
+      </div>
+      <div style={{overflowX:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse'}}>
+          <thead><tr><th style={{...th,textAlign:'left'}}>Artikel</th><th style={th}>Verkauft</th><th style={th}>Soll</th><th style={th}>Ist</th><th style={th}>Differenz</th><th style={th}>€</th></tr></thead>
+          <tbody>{list.map(x=><React.Fragment key={x.id}>
+            <tr style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',cursor:'pointer'}} onClick={()=>setOpen(o=>({...o,[x.id]:!o[x.id]}))}>
+              <td style={{...td,textAlign:'left',whiteSpace:'normal'}}><span aria-hidden="true" style={{color:'var(--t-94a3b8,#94a3b8)'}}>{open[x.id]?'▾':'▸'} </span>{x.name}
+                <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>{x.iv.length} {x.iv.length===1?'Zeitraum':'Zeiträume'} · {x.open} Öffnungstage</div></td>
+              <td style={td}>{x.stk} Stk</td>
+              <td style={td}>{x.soll>0?fmtQ(x.soll,x.unit):'–'}</td>
+              <td style={td}>{fmtQ(x.ist,x.unit)}</td>
+              <td style={{...td,fontWeight:600,color:col(x)}}>{x.diff==null?'kein Verkauf erfasst':`${x.diff>=0?'+':''}${fmtNum(x.diff,3)} (${x.pct>=0?'+':''}${fmtNum(x.pct,0)} %)`}</td>
+              <td style={{...td,fontWeight:600,color:col(x)}}>{fmtE(x.eur)}</td>
+            </tr>
+            {open[x.id] && x.iv.map((r,i)=>(
+              <tr key={i} style={{background:'var(--b-f8fafc,#f8fafc)'}}>
+                <td style={{...td,textAlign:'left',paddingLeft:24,fontSize:12}}>{r.from===r.to?fmtD(r.to):`${fmtD(r.from)}–${fmtD(r.to)}`}{r.nach&&<span className="badge badge-orange" style={{marginLeft:6}}>nachgezählt</span>}</td>
+                <td style={{...td,fontSize:12}}>{r.stk}</td><td style={{...td,fontSize:12}}>{r.soll>0?fmtNum(r.soll,3):'–'}</td>
+                <td style={{...td,fontSize:12}}>{fmtNum(r.ist,3)}{r.bruch>0&&` (+${fmtNum(r.bruch,3)} Bruch)`}</td>
+                <td style={{...td,fontSize:12}}>{r.pct==null?'–':`${r.diff>=0?'+':''}${fmtNum(r.diff,3)} (${r.pct>=0?'+':''}${fmtNum(r.pct,0)} %)`}</td><td style={td}></td>
+              </tr>))}
+          </React.Fragment>)}</tbody>
+        </table>
+      </div>
+      <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:10,lineHeight:1.6}}>
+        Soll = Verkäufe × Rezeptmenge · Ist = Zählung vorher + Wareneingang − Bruch − Zählung nachher. Grün = innerhalb 10 %.
+        {noEur>0 && ` Bei ${noEur} Artikel(n) fehlt der €-Wert, weil in einer anderen Einheit gezählt wird als eingekauft (z. B. Dose, Packung).`}
+        <div>Mehrverbrauch hat oft einfache Gründe: Portionierung, Schnittverlust, nicht gebuchter Bruch oder Personalessen, Rezeptur nicht aktuell. Minderverbrauch: Verkäufe oder Wareneingang nicht vollständig erfasst.</div>
+      </div>
+    </>;
+  }
+  return (
+    <div className="card" style={{padding:16,marginBottom:16}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:10}}>
+        <div><div style={{fontWeight:700,fontSize:16}}>Ungeklärter Warenverbrauch</div>
+          <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Zählungen gegen Kalkulation · {fmtD(from)}–{fmtD(today)}</div></div>
+        <span style={{display:'flex',gap:6}}>
+          {[14,30,90].map(d=><button key={d} className={days===d?'btn btn-primary btn-sm':'btn btn-secondary btn-sm'} onClick={()=>setDays(d)}>{d} Tage</button>)}
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Auswertung schließen">✕</button>
+        </span>
+      </div>
+      {body}
+    </div>
+  );
+}
+
 const BESTAND_MODES = {
   inventur:  {label:'Inventur', hint:'Gezählten Bestand eintragen (morgens vor Lieferung und Service).'},
   eingang:   {label:'Wareneingang', hint:'Gelieferte Menge eintragen.'},
@@ -5638,6 +5749,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
   const [locs, setLocs] = useState([]);
   const [artLoc, setArtLoc] = useState({});   // article_id -> [lagerort-IDs]
   const [showLocs, setShowLocs] = useState(false);
+  const [showLoss, setShowLoss] = useState(false);
 
   const load = useCallback(async()=>{
     if(!client){ setLoading(false); return; }
@@ -5770,6 +5882,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
       <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginBottom:14,padding:isMobile?'0 4px':0}}>
         <h2 style={{fontSize:isMobile?20:28,fontWeight:700,letterSpacing:'-.5px'}}>📦 Bestand · Pilot</h2>
         <span style={{display:'flex',gap:6}}>
+          <button className={showLoss?'btn btn-primary btn-sm':'btn btn-secondary btn-sm'} onClick={()=>setShowLoss(v=>!v)}>📊 Auswertung</button>
           <button className="btn btn-secondary btn-sm" onClick={()=>setShowLocs(v=>!v)}>📍 Lagerorte</button>
           <button className="btn btn-secondary btn-sm" onClick={load}>Aktualisieren</button>
         </span>
@@ -5859,6 +5972,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
           })}
         </div>
       )}
+      {showLoss && <StockLossReport client={client} rows={rows} articles={articles} usage={usage} schedule={schedule} onClose={()=>setShowLoss(false)}/>}
       {showLocs && <LagerortManager client={client} locs={locs} rows={rows} artLoc={artLoc} addToast={addToast} onChanged={load} onClose={()=>setShowLocs(false)}/>}
       {planForm && <InventurPlanForm key={planForm.id||'neu'} client={client} plan={planForm===true?null:planForm} rows={rows} articles={articles} addToast={addToast}
         onClose={()=>setPlanForm(null)} onSaved={()=>{setPlanForm(null);reload();}}/>}
