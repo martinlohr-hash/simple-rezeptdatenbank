@@ -61,4 +61,5 @@ Plan und offene Entscheidungen: siehe `BESTANDSKONTROLLE.md`. Lightspeed-Vollanb
 
 - ✅ B4 Spotchecks (14.12.): anlegen, tägliche Aufgabe, blinde Zählung mit Nachzählen, Verkäufe abends eintippen, Bericht Soll/Ist/€
 - ✅ B5 Spotcheck-Vorschläge (14.12.): Abweichung, negativer Bestand, Korrekturen, lange nicht gezählt, Stichprobe nach Warenwert; „Nicht jetzt“ 14 Tage
-- ○ B3 Inventurpläne, B2 Zählmodus mit Lagerorten, B1 Rest (rezept_verbrauch ablösen)
+- ✅ B3 Inventurpläne (14.12.): wöchentlich/2-wöchentlich/monatlich, Aufgabe in „Heute“, blinde Zählmaske mit Zwischenspeichern + Nachzählen
+- ○ B2 Zählmodus mit Lagerorten, B1 Rest (rezept_verbrauch ablösen)

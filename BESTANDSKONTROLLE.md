@@ -33,7 +33,7 @@ Später / nicht jetzt:
 |---|---|---|
 | B1 | **Fundament.** `bestand_artikel` erweitern: Lagerorte (mehrere), Zähleinheit + Gebindegröße, angebrochen erlaubt, Toleranz % und €, Mindestbestand, Zählintervall, für Spotchecks freigegeben. Tabelle `lagerorte` (Name, Reihenfolge). Soll-Verbrauch aus `recipes.zutaten` statt `rezept_verbrauch`. Zählungen als Sitzung (`zaehlung`: Art, Start/Ende, Status) + Positionen. | saubere Rechenbasis |
 | B2 | **Handy-Zählmodus** (eigene Vollbild-Ansicht wie `#temp`): nach Lagerort sortiert, große Felder, Packungen ± und Anbruch, automatische Umrechnung, blind, Plausibilitätsprüfung → „bitte noch einmal zählen“ (Sollwert bleibt verborgen), Zwischenspeichern + Fortsetzen, „nicht vorhanden“ ≠ „übersprungen“. | Zählen in < 2 Min |
-| B3 | **Inventurpläne** (mehrere, je Warengruppe/Artikelauswahl: Intervall, Wochentag, vor Öffnung/nach Ladenschluss) → Aufgabe im Dashboard „Heute“ wie HACCP. | regelmäßige Zählung |
+| B3 ✅ | **Inventurpläne** (umgesetzt 14.12., s. u.) (mehrere, je Warengruppe/Artikelauswahl: Intervall, Wochentag, vor Öffnung/nach Ladenschluss) → Aufgabe im Dashboard „Heute“ wie HACCP. | regelmäßige Zählung |
 | B4 ✅ | **Spotchecks** (umgesetzt 14.12., s. u.) (Artikel, Start, Dauer, Frequenz Öffnungstage, Toleranz) → tägliche Aufgabe, endet automatisch, Abschlussbericht. Auswertung Ist-Verbrauch/Tag; Soll/Ist + € sobald Verkaufszahlen da sind. | gezielte Prüfung |
 | B5 ✅ | **Empfehlungen** (umgesetzt 14.12., s. u.) (Differenz > Toleranz, ungeklärter Verlust > X €, negativer Soll, wiederholte Korrekturen, neuer Lieferant/Rezeptänderung, lange nicht gezählt) + gewichtete Zufallsstichprobe (Cycle Counting, Wert × Umschlag). Nur Vorschlag, Start per Klick. | Auffälligkeiten finden |
 | B6 | **Auswertung** „Ungeklärter Warenverbrauch“ (Soll/Ist/Differenz/€, nach € sortiert), Rezept „laut Kalkulation vs. tatsächlich“. Formulierungen ohne Schuldzuweisung („prüfe Portionierung, Schnittverlust, Bruch, Rezeptur“). | Kostenkontrolle |
@@ -87,3 +87,12 @@ Entscheidungen Martin: Verkaufszahlen werden beim Zählen abends mit eingetippt 
 „Heute“: rot/orange einzeln, graue als eine Sammelzeile.
 
 Noch nicht: „neuer Lieferant / Rezept geändert“ (braucht Rezeptversionen 3.6 bzw. Lieferantenhistorie).
+
+## Umgesetzt: B3 Inventurpläne (14.12.2026)
+
+- Tabelle `inventurplan`: Name, Artikel (`[]` = alle aktiven Bestandsartikel), Rhythmus jede Woche / alle 2 Wochen (Anker = Anlagetag) / monatlich (erster gewählter Wochentag), Wochentag, vor Öffnung oder nach Ladenschluss, Toleranz. Löschen = `aktiv=false`.
+- Termin erledigt, wenn jeder Artikel eine Inventur mit Stichtag ≥ Stichtag des Termins hat (Spotcheck-Zählungen zählen mit). Offen bleibt ein Termin 14 Tage, danach verfällt er still.
+- „Heute“: überfällig rot, heute fällig orange („nach Ladenschluss“ erst ab 16 Uhr, vorher grau); Klick öffnet die Zählmaske.
+- Zählmaske: alle Artikel des Plans, blind, „0“-Knopf, Zwischenspeichern (gespeicherte bleiben ✓ und können ersetzt werden), Nachzählen bei Abweichung über Toleranz, Buchung `quelle='inventurplan'`.
+- Artikel, die noch nicht im Bestand sind, werden beim Speichern des Plans angelegt (`ensureBestandArtikel`, gemeinsam mit Spotchecks).
+- Sortierung vorerst alphabetisch – Laufweg nach Lagerort kommt mit B2.

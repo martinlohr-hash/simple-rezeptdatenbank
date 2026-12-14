@@ -185,3 +185,20 @@ CREATE TABLE IF NOT EXISTS spotcheck_ignoriert (
 ALTER TABLE spotcheck_ignoriert ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "allow_all" ON spotcheck_ignoriert FOR ALL USING (true) WITH CHECK (true);
 GRANT ALL ON spotcheck_ignoriert TO anon;
+
+-- Inventurpläne (B3): regelmäßige Zählung ausgewählter Bestandsartikel
+CREATE TABLE IF NOT EXISTS inventurplan (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  artikel      JSONB NOT NULL DEFAULT '[]'::jsonb,   -- [] = alle aktiven Bestandsartikel
+  rhythmus     TEXT NOT NULL DEFAULT 'woche' CHECK (rhythmus IN ('woche','2wochen','monat')),
+  wochentag    INTEGER NOT NULL DEFAULT 0 CHECK (wochentag BETWEEN 0 AND 6),   -- 0 = So
+  zeitpunkt    TEXT NOT NULL DEFAULT 'nach' CHECK (zeitpunkt IN ('vor','nach')),
+  toleranz_pct NUMERIC NOT NULL DEFAULT 10 CHECK (toleranz_pct >= 0),
+  start        DATE NOT NULL DEFAULT CURRENT_DATE,
+  aktiv        BOOLEAN NOT NULL DEFAULT true,
+  created_at   TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE inventurplan ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow_all" ON inventurplan FOR ALL USING (true) WITH CHECK (true);
+GRANT ALL ON inventurplan TO anon;
