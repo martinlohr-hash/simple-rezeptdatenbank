@@ -1,0 +1,6 @@
+# Nur App-Dateien hochladen – config.js (Zugangsdaten), backups/, Doku bleiben lokal
+/*
+!index.html
+!brand
+!config.example.js
+!vercel.json
