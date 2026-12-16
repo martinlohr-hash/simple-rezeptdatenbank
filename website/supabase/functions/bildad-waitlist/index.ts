@@ -8,6 +8,8 @@ const CONSENT_TEXT =
   "Ich möchte per E-Mail über Bildad informiert und dazu kontaktiert werden. Ich kann meine Einwilligung jederzeit widerrufen.";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1 });
 
+const campaignCode = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(value) ? value : null;
+
 const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : null);
 const cors = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && ALLOWED.has(origin) ? origin : SITE,
@@ -31,7 +33,7 @@ async function sendConfirm(email: string, token: string) {
     text:
       `Hallo,\n\ndu hast dich auf getbildad.com für die Bildad-Warteliste eingetragen.\n` +
       `Bitte bestätige deine E-Mail-Adresse mit diesem Link:\n\n${link}\n\n` +
-      `Wenn du dich nicht eingetragen hast, ignoriere diese Mail einfach. Dann speichern wir nichts dauerhaft.\n\n` +
+      `Wir schalten jeden Tag neue Zugänge frei. Nach deiner Freischaltung startest du mit drei Rechnungen und ein paar vorhandenen Rezepten.\n\nWenn du dich nicht eingetragen hast, ignoriere diese Mail einfach.\n\n` +
       `Viele Grüße\nBildad\n\nBildad ist eine Marke der Simple Sandwich Hamburg GmbH · Weidenallee 24a · 20357 Hamburg\n${SITE}/impressum · ${SITE}/datenschutz`,
   });
 }
@@ -63,20 +65,26 @@ Deno.serve(async (req) => {
   const businessType = pick(b.businessType, ["restaurant", "qsr", "other"]);
   const country = pick(b.country, ["DE", "AT", "CH"]);
   const role = pick(b.role, ["owner", "kitchen", "operations", "other"]);
+  const source = campaignCode(b.utm_source);
+  const medium = campaignCode(b.utm_medium);
+  const campaign = campaignCode(b.utm_campaign);
 
   // Unbestätigte Einträge nach 30 Tagen löschen
   await sql`delete from bildad.waitlist where confirmed_at is null and created_at < now() - interval '30 days'`;
 
   const rows = await sql`
-    insert into bildad.waitlist (email, business_type, country, role, consent_version, consent_text)
-    values (${email}, ${businessType}, ${country}, ${role}, ${CONSENT_VERSION}, ${CONSENT_TEXT})
+    insert into bildad.waitlist (email, business_type, country, role, consent_version, consent_text, utm_source, utm_medium, utm_campaign)
+    values (${email}, ${businessType}, ${country}, ${role}, ${CONSENT_VERSION}, ${CONSENT_TEXT}, ${source}, ${medium}, ${campaign})
     on conflict (email) do update set
       business_type = coalesce(excluded.business_type, bildad.waitlist.business_type),
       country = coalesce(excluded.country, bildad.waitlist.country),
-      role = coalesce(excluded.role, bildad.waitlist.role)
+      role = coalesce(excluded.role, bildad.waitlist.role),
+      utm_source = coalesce(bildad.waitlist.utm_source, excluded.utm_source),
+      utm_medium = coalesce(bildad.waitlist.utm_medium, excluded.utm_medium),
+      utm_campaign = coalesce(bildad.waitlist.utm_campaign, excluded.utm_campaign)
     returning confirm_token, confirmed_at, confirm_sent_at`;
   const row = rows[0];
-  if (row.confirmed_at) return json({ ok: true }, 200, origin);
+  if (row.confirmed_at) return json({ ok: true, already_confirmed: true }, 200, origin);
   // höchstens eine Bestätigungsmail pro 10 Minuten und Adresse
   if (row.confirm_sent_at && Date.now() - new Date(row.confirm_sent_at).getTime() < 10 * 60 * 1000)
     return json({ ok: true }, 200, origin);

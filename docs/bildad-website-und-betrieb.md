@@ -15,7 +15,7 @@ Stand: 16.12.2026 (Admin-Dashboard ergänzt). Diese Datei sammelt alles, was run
 
 - Domain **getbildad.com**, gekauft bei Vercel (Team „martin-lohr-s-projects“, Auto-Renew an). `www` leitet per 308 auf die Apex-Domain.
 - Vercel-Projekt `bildad-landing` (statisch, kein Build, kein Git-Anschluss). Deploys bisher per Vercel-MCP mit Inline-Dateien.
-- Geplant: App unter **https://app.getbildad.com** (noch nicht angelegt).
+- App live unter **https://app.getbildad.com** (eigenes Vercel-Projekt `bildad-app`).
 - DNS liegt bei Vercel: MX smtp.google.com, SPF `include:_spf.google.com`, DKIM `google._domainkey`, DMARC `p=none`, Google-Verifizierungs-TXT.
 
 ## Website (Ordner `website/` in diesem Repo)
@@ -45,7 +45,7 @@ Alle Preise netto zzgl. MwSt., pro Monat.
 | Tarif | Monatlich | Jährlich (−20 %) | Enthalten |
 |---|---|---|---|
 | Basic | 39,90 € | 31,92 € | 1 Nutzer, 50 Rechnungsscans/Monat, unbegrenzt Zutaten, Vorprodukte, Rezepte, Margenalarm, Preisschild-Check, Rechnungen per Foto/E-Mail |
-| Pro (hervorgehoben) | 59,90 € | 47,92 € | Alles aus Basic, bis 5 Teammitglieder, Rechtemanagement, Archiv, 300 Scans/Monat, Soll-Ist-Vergleich |
+| Pro (hervorgehoben) | 59,90 € | 47,92 € | Alles aus Basic, bis 5 Teammitglieder, Rechtemanagement, Archiv, 300 Scans/Monat, Soll-Ist-Vergleich, HACCP-Temperaturkontrollen |
 | Multistore | Pro + 29,90 € pro weiterem Outlet | + 23,92 € | je Outlet 5 Teammitglieder und 300 Scans |
 
 - **Wartelisten-Vorteil:** Wer über die Warteliste kommt, zahlt dauerhaft den Jahrespreis, auch bei monatlicher Abrechnung.
@@ -90,6 +90,22 @@ Alle Preise netto zzgl. MwSt., pro Monat.
 
 ## Offene Punkte
 
-- app.getbildad.com in Vercel anlegen, sobald die App gehostet wird.
+- Einen vollständigen Anmelde-/Bestätigungsdurchlauf mit freigegebener Testadresse prüfen.
 - Lösch-Job für unbestätigte Wartelisten-Einträge (30 Tage).
 - Freigabe des CD-Manuals und der zwei Preis-Annahmen durch Martin.
+
+## Website-Umbau zum Werbestart (16.12.2026)
+
+- `docs/bildad-website-betrieb` bis Commit `39fe670` vor dem Umbau per Fast-forward nach `main` übernommen. Admin-Dashboard und Impressum bleiben erhalten.
+- Botschaft laut Martin: Warteliste offen, täglich neue Zugänge. Nach Freischaltung drei Rechnungen und ein paar vorhandene Rezepte hochladen; Bildad beginnt, Artikel, Kalkulationen und Dashboard aufzubauen.
+- Echte App-Screenshots mit fiktiven, gekennzeichneten Daten in `website/media/`: Dashboard, Rezept, Artikel und HACCP am Handy. Die Produktions-App und echte Betriebsdaten wurden dafür nicht verändert. Reproduzierbare lokale Vorschau: `scripts/build-website-preview.py`; diese Vorschau niemals deployen.
+- Galerie mit Tastaturbedienung und Bildvergrößerung. Preisregler, Mehrkostenrechner und Espresso-Beispiel bleiben erhalten. Herkunft aus Simple Sandwich, FAQ und tägliche Freischaltung ergänzt.
+- Wartelistenformular einstufig: nur E-Mail und unveränderte Einwilligung (`waitlist-2026-12-16-v3`). Betriebsart/Land/Rolle werden nicht mehr abgefragt. Bereits bestätigte Adressen bekommen einen zutreffenden Hinweis.
+- Quellenkennungen `utm_source`, `utm_medium`, `utm_campaign` werden ohne Cookies oder Browser-Speicher in internen Links weitergereicht und beim Eintrag gespeichert. Nur Kennungen aus Buchstaben, Zahlen, `_` und `-`, maximal 80 Zeichen; keine Klick-IDs, E-Mail-Adressen oder freien Referrer-URLs. Erste vorhandene Quellenangabe bleibt erhalten.
+- Migration mit Martins ausdrücklicher Freigabe ausgeführt. Vorherige Sicherung: `bildad.waitlist_backup_20261216_attribution`, RLS aktiv und kein Zugriff für `anon`, `authenticated` oder `PUBLIC`. Bei der Prüfung hatten Sicherung und Live-Tabelle jeweils drei Einträge.
+- Admin-Dashboard bietet eine Kampagnenauswertung mit Anmeldungen, aktiven Bestätigungen und Einladungen. Die bisherigen Login- und Einladungsabläufe bleiben erhalten. „Eingeladen“ ist kein Beleg für eine tatsächliche App-Nutzung.
+- Funktionen veröffentlicht: `bildad-waitlist` Version 5 (wie bisher öffentlich für das Formular), `bildad-admin` Version 2 (weiterhin JWT und bestehende Admin-Prüfung). Keine Secrets im Website-Paket.
+- Linkvorschau `website/media/bildad-social.jpg` (1200 × 630), Open Graph, Twitter und kanonische URL ergänzt; Datenschutztext an die tatsächlich erhobenen Angaben angepasst.
+- Vorbereiten des vollständigen öffentlichen Deploy-Pakets: `python3 scripts/prepare-website-deploy.py`. Danach im ausgegebenen Verzeichnis `vercel deploy --prod --yes`. Das Paket enthält ausdrücklich `/admin`, `/preise`, `/impressum` und alle öffentlichen Assets; `supabase/` und `auth-mails/` bleiben lokal. Nicht aus dem Repo-Root deployen (das ist die App-Konfiguration).
+- Live-Deployment: `dpl_3KeutuWjRvgg5mTzYJqQnzXA7yC8`, Alias `https://getbildad.com`.
+- Validiert: neun isolierte Tests (acht zur Anmeldefunktion, einer zur Admin-Kampagnenauswertung); Galerie, Vergrößerung/Escape, Preislinks mit Quellenkennungen, Formularfehler und Erfolgszustand auf lokaler Test-API; Desktop und 390-px-Ansicht; Links, Assets, JavaScript. Live-API ohne Einwilligung liefert 400, Preflight 204, Admin ohne Anmeldung 401. Keine echten Testmails ohne gesonderte Freigabe verschickt.
