@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     if (req.method === "GET") {
       const rows = await sql`
         select w.id, w.email, w.business_type, w.country, w.role, w.created_at, w.confirmed_at,
-               w.unsubscribed_at, w.invited_at, w.invite_error, b.name as betrieb_name
+               w.unsubscribed_at, w.invited_at, w.invite_error, w.utm_source, w.utm_medium, w.utm_campaign, b.name as betrieb_name
         from bildad.waitlist w left join public.betrieb b on b.id = w.invited_betrieb_id
         order by w.created_at desc`;
       return json({ rows, me: user.email });

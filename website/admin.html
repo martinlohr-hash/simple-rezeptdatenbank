@@ -37,7 +37,7 @@ footer{display:flex;flex-wrap:wrap;gap:20px;padding:24px 0 40px;border-top:1px s
 <section id="dash" hidden>
  <h1>Warteliste</h1>
  <div class="stats"><div class="stat"><b id="s-all">0</b><span>Einträge gesamt</span></div><div class="stat"><b id="s-ok">0</b><span>bestätigt, wartet auf Einladung</span></div><div class="stat"><b id="s-inv">0</b><span>eingeladen</span></div><div class="stat"><b id="s-wait">0</b><span>noch unbestätigt</span></div></div>
- <div class="tabs" id="tabs"><button data-f="ok" class="on">Bereit zum Einladen</button><button data-f="inv">Eingeladen</button><button data-f="wait">Unbestätigt</button><button data-f="all">Alle</button><button class="ghost" id="reload" style="margin-left:auto;border-radius:10px">Aktualisieren</button></div>
+ <details class="card" style="margin-bottom:20px"><summary style="cursor:pointer;font-weight:700">Kampagnenauswertung</summary><p class="muted">Anmeldungen, aktive Bestätigungen und Einladungen nach Kampagnenherkunft. Bestehende Einträge ohne Kennung erscheinen unter „Direkt / unbekannt“.</p><div style="overflow-x:auto"><table><thead><tr><th>Quelle</th><th>Medium</th><th>Kampagne</th><th>Anmeldungen</th><th>Bestätigt</th><th>Eingeladen</th></tr></thead><tbody id="campaigns"></tbody></table></div></details><div class="tabs" id="tabs"><button data-f="ok" class="on">Bereit zum Einladen</button><button data-f="inv">Eingeladen</button><button data-f="wait">Unbestätigt</button><button data-f="all">Alle</button><button class="ghost" id="reload" style="margin-left:auto;border-radius:10px">Aktualisieren</button></div>
  <p class="msg" id="msg"></p>
  <table><thead><tr><th>E-Mail</th><th>Angemeldet</th><th>Betriebsart</th><th>Rolle</th><th>Land</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="rows"></tbody></table>
  <p class="muted" id="empty" hidden style="margin-top:14px">Keine Einträge in dieser Ansicht.</p>
@@ -98,6 +98,18 @@ function render() {
   const c = { all: rows.length, ok: 0, inv: 0, wait: 0, off: 0 };
   rows.forEach((r) => c[status(r)]++);
   $("s-all").textContent = c.all; $("s-ok").textContent = c.ok; $("s-inv").textContent = c.inv; $("s-wait").textContent = c.wait;
+  const campaigns = new Map();
+  rows.forEach(r => {
+    const key = JSON.stringify([r.utm_source || 'Direkt / unbekannt', r.utm_medium || '–', r.utm_campaign || '–']);
+    const group = campaigns.get(key) || {labels: JSON.parse(key), total: 0, confirmed: 0, invited: 0};
+    group.total++;
+    if (r.confirmed_at && !r.unsubscribed_at) group.confirmed++;
+    if (r.invited_at && !r.unsubscribed_at) group.invited++;
+    campaigns.set(key, group);
+  });
+  $("campaigns").innerHTML = [...campaigns.values()].sort((a,b) => b.total-a.total).map(g =>
+    `<tr>${g.labels.map(label => `<td>${esc(label)}</td>`).join('')}<td>${g.total}</td><td>${g.confirmed}</td><td>${g.invited}</td></tr>`
+  ).join('');
   const list = rows.filter((r) => filter === "all" || status(r) === filter);
   $("empty").hidden = list.length > 0;
   $("rows").innerHTML = list.map((r) => {

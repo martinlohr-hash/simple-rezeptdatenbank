@@ -56,3 +56,18 @@ Migrationen dazu: `migrations/2026-12-16_mandanten_phase_a.sql` (Betriebe, Schl�
 - „Heute zu erledigen“ sind Chips: „Erledigt“ und „Morgen erinnern“ blenden bis Mitternacht aus, synchronisiert über `settings.today_snooze`.
 - Vorlagen liegen in `settings.templates`, nicht mehr nur im Browser.
 - Schemaänderungen an der Live-Datenbank nur mit ausdrücklicher Freigabe; vorher Sicherung.
+
+## Website / Preisseite (16.12.2026)
+
+- Website-Quellen aus dem Checkout `docs/bildad-website-betrieb` hier übernommen: `website/`, Betriebsdoku unter `docs/bildad-website-und-betrieb.md`.
+- Preisseite: HACCP-Temperaturkontrollen ab Pro und in Multistore; Espresso-Überschrift bleibt. Wartelistenpreis vorausgewählt, Tarifvorteile und FAQ ergänzt, reguläre Monats-/Jahrespreise weiter vergleichbar.
+- Die Zuordnung von HACCP zu Pro ist zunächst auf der Website umgesetzt; keine technische Tarifbeschränkung der App hinzugefügt.
+- Landingpage separat als Vercel-Projekt `bildad-landing` veröffentlichen. Niemals die App-Konfiguration im Repo-Root dafür verwenden. `website/auth-mails/` und `website/supabase/` nicht veröffentlichen.
+- Überarbeitung live auf `https://getbildad.com/preise` veröffentlicht und geprüft (Vercel-Deployment `dpl_BdwVQadQC4z7ixjMErSRFqEevj6X`).
+
+## Website-Umbau zum Werbestart (16.12.2026)
+
+- Website-Dokuzweig einschließlich Admin-Dashboard nach `main` übernommen. Aktuelle Quelle liegt in `website/`.
+- Live: echte App-Galerie mit Beispieldaten, Einstieg mit drei Rechnungen und vorhandenen Rezepten, tägliche Freischaltungen, einstufiges Wartelistenformular, Herkunft/FAQ und Linkvorschau. Espresso-Beispiel bleibt.
+- Kampagnenfelder nach Freigabe und RLS-geschützter Sicherung ergänzt. Kampagnenauswertung im bestehenden Admin-Dashboard. Funktionen aktualisiert; App-Zugriffsregeln unverändert.
+- Details, Prüfungen und sicherer Deploy-Ablauf in `docs/bildad-website-und-betrieb.md`; Deploy-Paket über `scripts/prepare-website-deploy.py` erstellen.
