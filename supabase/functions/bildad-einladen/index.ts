@@ -30,6 +30,9 @@ Deno.serve(async (req) => {
       .order('aktiv', { ascending: false }).order('created_at').limit(1).maybeSingle();
     if (!m || m.rolle !== 'inhaber') return json({ error: 'Nur Inhaber können Personen einladen.' }, 403);
     const betriebId: string = m.betrieb_id;
+    // Teammitglieder ab Pro-Plan (Anzeige in der App ist nur Komfort, hier wird es durchgesetzt)
+    const { data: b } = await admin.from('betrieb').select('plan').eq('id', betriebId).maybeSingle();
+    if (!b || !['pro', 'business'].includes(b.plan)) return json({ error: 'Teammitglieder einladen ist für Pro-Pläne und darüber verfügbar.' }, 403);
 
     let userId: string | undefined;
     let message = `Einladung an ${email} verschickt.`;
