@@ -24,16 +24,20 @@ Stand: 16.12.2026. Diese Datei sammelt alles, was rund um die App eingerichtet w
 
 | Datei | Zweck |
 |---|---|
-| `index.html` | Landingpage inkl. Preissektion (`#preise`) und Wartelisten-Formular (`#warteliste`) |
+| `index.html` | Landingpage mit kurzem Preis-Teaser (`#preise`, verlinkt auf /preise) und Wartelisten-Formular (`#warteliste`) |
+| `preise.html` | Unterseite /preise: Tarifkarten mit Umschalter Monatlich/Jährlich und Vergleichstabelle (Tarife als Spalten, Funktionen als Zeilen) |
+| `sitemap.xml`, `robots.txt` | Sitemap mit /, /preise, /impressum, /datenschutz; robots verweist darauf. Neue Seiten hier eintragen. |
 | `impressum.html`, `datenschutz.html` | Rechtstexte (index,follow) |
 | `bestaetigt.html`, `link-ungueltig.html` | Zielseiten des Bestätigungslinks (noindex) |
 | `Bildad-Logo/` | Logo und App-Icon (Favicon) |
 | `mail/bildad-logo.png` | Logo für Mails, live unter https://getbildad.com/mail/bildad-logo.png |
 | `vercel.json` | `{"cleanUrls":true}` |
 
-Hinweis: Das gesamte Seiten-JS ist ein Inline-Script am Ende von `index.html`. Ein Syntaxfehler dort legt auch das Formular lahm. Nach Änderungen das Script prüfen (z. B. `node --check`).
+Hinweis: Das gesamte Seiten-JS ist jeweils ein Inline-Script am Ende von `index.html` bzw. `preise.html`. Ein Syntaxfehler dort legt auch das Formular lahm. Nach Änderungen das Script prüfen (z. B. `node --check`).
 
 ## Preise (Stand 16.12., von Martin festgelegt)
+
+Live als eigene Seite https://getbildad.com/preise (Martins Wunsch: eigene Unterseite für die Sitemap, Vergleichstabelle mit gut sichtbaren Haken statt langer Listen pro Karte).
 
 Alle Preise netto zzgl. MwSt., pro Monat.
 
