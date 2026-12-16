@@ -116,3 +116,48 @@ Alle Preise netto zzgl. MwSt., pro Monat.
 - Bilder vorläufig aus `website/media/app-artikel.jpg`, `app-rezept.jpg` und `app-dashboard.jpg`; Martin sucht die endgültigen Bilder noch aus. Austausch in den drei `.workflow-visual`-Elementen in `website/index.html`.
 - Umsetzung ohne zusätzliche Bibliothek in `landing.css` und `landing.js`; Tastatur wechselt ohne Bewegung, reduzierte Bewegung nutzt nur eine kurze Überblendung.
 - Browserprüfung: 1440, 1024, 768, 390 und 320 px; Scrollen vorwärts/rückwärts, Klicks, Tastatur, reduzierte Bewegung, kein horizontaler Überlauf und keine JavaScript-Fehler.
+
+
+## Designkorrekturen nach Impeccable- und Apple-Prüfung (16.12.2026)
+
+- Hero erklärt zuerst den finanziellen Nutzen. Die echte Rezeptkalkulation zeigt einen lesbaren Ausschnitt mit Wareneinsatz, Deckungsbeitrag und Kostentreibern; das vollständige Bild bleibt erreichbar. Die mobile Rezeptvorschau nutzt denselben Ausschnitt.
+- Bilddialog mit umschaltbarer Detail- und Gesamtansicht; mobil öffnet die Detailansicht mit scrollbar sichtbaren Inhalten. Native Dialogsteuerung, Escape und Fokus-Rückkehr bleiben erhalten.
+- Der Drei-Schritte-Abschnitt ist kompakt und per Klick/Tastatur auswählbar. Kein künstlich verlängerter Scrollbereich und kein automatisches Scrollen beim Auswählen eines Schrittes mehr.
+- Navigation der Preisseite: „App ansehen“ verweist auf `/#app`. Nicht enthaltene Funktionen sind in der Kontrastfarbe `muted` markiert.
+- Mehrkostenrechner: sichtbare Grenzwerte je Feld, konkrete feldbezogene Fehler, `aria-invalid` und zugeordnete Beschreibungen; Fokusindikator an der umgebenden Eingabefläche. Pfeil am Produktlink bleibt beim letzten Wort.
+- Geprüft: JavaScript-Syntax; lokale Links, Anker und Assets; 1440-, 390- und 320-px-Ansichten ohne horizontalen Seitenüberlauf; Rechner mit gültigen, außerhalb der Grenzen liegenden und gebrochenen Eingaben; Tabs mit Pfeil-/End-Taste, Schrittwahl, Bildzoom/Gesamtansicht/Escape/Fokus-Rückkehr; Anmeldefehler und Erfolg ausschließlich auf isolierter lokaler Test-API mit `example.invalid`-Adressen.
+
+- Mit ausdrücklicher Freigabe veröffentlicht: `dpl_7WcvcqWFP6x9PbnLTEZQSvYo8Sq1`, Production-Alias `https://getbildad.com`. Live bestätigt: neuer Einstieg und lesbarer Kalkulationsausschnitt, Bilddialog, feldbezogene Rechnerfehler sowie korrigierter Produktlink und kontrastreiche Ausschlussmarkierungen auf `/preise`.
+
+
+### Korrektur der Screenshot-Darstellung auf Martins Wunsch (16.12.2026)
+
+- Vollständiges Dashboard im Hero wiederhergestellt, ohne Beschnitt und mit voller Breite der Bildspalte. Auch die mobile Rezeptvorschau zeigt wieder den vollständigen Screenshot.
+- Der Bilddialog beginnt auf allen Bildschirmgrößen mit der Gesamtansicht; „Details vergrößern“ ist optional. Keine automatisch beschnittene Ansicht mehr.
+
+
+### Ursprüngliches Zoom- und Scrollverhalten wiederhergestellt (16.12.2026)
+
+- Auf Martins ausdrücklichen Hinweis: zusätzlicher Button „Details vergrößern“, zweite Zoomstufe und Hinweiszeile entfernt. Der Screenshot-Klick öffnet wieder direkt den ursprünglichen Bilddialog mit Schließen/Escape.
+- Ursprünglichen Scrolleffekt in „Wie funktioniert es?“ vollständig aus der vorherigen Version wiederhergestellt: fixierte Schritte, Bildwechsel und aktiver Punkt beim Vorwärts-/Rückwärtsscrollen; Klick- und Tastaturauswahl bleiben wie zuvor.
+
+
+### Versuch: randfüllende Bilder im Scrollabschnitt (16.12.2026)
+
+- Auf Martins Wunsch füllen die Screenshots die gesamte rechte Bildfläche von `#ablauf`, ohne Innenabstand und große Bildunterschrift. `object-fit: cover` mit je Ansicht gewähltem Fokus; der Ausschnitt gilt ausschließlich für diesen Abschnitt, nicht für den Hero oder die Galerie.
+- Folgebild kommt vollständig von unten und gleitet über das vorherige Bild. Feste Ebenenreihenfolge und durchgehend deckende Bilder verhindern Lücken; Rückwärtsscrollen legt das vorherige Bild wieder frei. CSS-Transform über 450 ms mit bestehender starker Ease-out-Kurve, bei Unterbrechung wird vom aktuellen Zustand weiter animiert.
+- Bestehendes Sticky-/Scrollverhalten, Klick- und Tastaturauswahl erhalten. Reduzierte Bewegung verwendet eine kurze Überblendung statt Verschiebung. Beispieldaten-Hinweis liegt klein über dem Bild; die Beschreibungen bleiben für assistive Technik erhalten.
+- Lokal geprüft: 1440 × 1000 und 390 × 844, Vorwärts-/Rückwärtsscrollen, Bildwechsel, deckende Ebenen und deckungsgleiche Bild-/Fenstermaße ohne seitlichen Seitenüberlauf.
+
+
+## Gestraffte Landingpage und Ladeoptimierung (16.12.2026)
+
+- Startseite: Hero → bestehender Scrollabschnitt mit randfüllendem Bildwechsel → Preisregler → kompakte Herkunft/Preiszeile → drei Einstiegs-FAQ → Wartelistenformular mit „Du kochst. Bildad rechnet.“. Große Galerie, zweiter Rechner, ausführliche Herkunft, große Preisvorschau, wiederholte Einstiegsschritte und zusätzliche Abschluss-CTA sind ausgelagert bzw. zusammengeführt.
+- Neue indexierbare Unterseite `/funktionen`: alle vier originalen App-Ansichten, Bildvergrößerung, ausführliche Herkunft und technische FAQ. Sitemap und Navigation ergänzt. Alte Anker `#app`, `#preise`, `#ueber-bildad` bleiben auf der Startseite sinnvoll erreichbar.
+- Monatsrechner jetzt unter `/preise#mehrkosten`; Preisregler bleibt auf der Startseite unter `#beispiel`, mit direktem Hinweis zum Deckungsbeitrag. Tarifdaten unverändert.
+- Vollständige Screenshots unverändert im Inhalt, zusätzlich WebP mit 720/1080/1440 px bzw. 390 px für HACCP; responsive Auswahl, feste Abmessungen, frühe Priorität für das Hero-Bild und natives Lazy Loading unterhalb des Einstiegs. Original-JPEGs bleiben für Archiv/Linkkompatibilität erhalten.
+- Pro Seite nur benötigte CSS-Selektoren und JavaScript. Keine neue Bibliothek, keine Webfonts oder externen Laufzeitdienste. Skripte laden mit `defer`; unnötige erzwungene Layout-Neuberechnungen beim Preisregler entfernt.
+- CSS/JS unter `/assets/` und WebP unter `/media/optimized/` haben Inhalts-Hashes; für diese Pfade gilt ein Jahr immutable Browser-Cache. HTML bleibt separat aktualisierbar. Kampagnenkennungen werden auch über `/funktionen` weitergereicht.
+- Bearbeitbare Quellen in `website/`; `python3 scripts/build-website-assets.py` baut die referenzierten Hash-Dateien neu und entfernt pro Route ungenutzte CSS-Selektoren. `--images` erneuert die Bildvarianten mit cwebp (Qualität 85). `prepare-website-deploy.py` führt den Asset-Build automatisch aus und nimmt `/assets` mit ins öffentliche Paket auf.
+- Gemessen im gleichen Browserfenster 1280 × 720: Scrollhöhe von 8.000 auf 4.642 px (rund 42 % kürzer), DOM von 340 auf 218 Elementen. HTML von 22.133 auf 13.619 Byte. Dashboard-JPEG 119.921 Byte, WebP-Varianten 24.438 / 41.610 / 69.882 Byte. Diese Angaben beschreiben Umfang/Ladegewicht, keine garantierte Ladezeit bei Nutzern. Google PageSpeed-Vergleich war wegen HTTP 429 nicht verfügbar.
+- Lokal geprüft: Seiten bei 1280, 390 und 320 px; Scrollbildwechsel; Preisregler; Galerie-Tastatur und Bilddialog/Escape; Monatsrechner mit gültigen und ungültigen Werten; Tarifumschalter; Kampagnen-Linkweitergabe und Anmeldung ausschließlich auf isolierter Test-API. Statische Prüfung von Links, Ankern, Assets, eindeutigen IDs und JavaScript aller drei Seiten.

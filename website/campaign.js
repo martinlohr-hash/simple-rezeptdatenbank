@@ -11,7 +11,7 @@
   if (!Object.keys(campaign).length) return;
   document.querySelectorAll('a[href]').forEach(link => {
     const target = new URL(link.getAttribute('href'), location.href);
-    if (target.origin !== location.origin || !['/', '/preise', '/preise.html'].includes(target.pathname)) return;
+    if (target.origin !== location.origin || !['/', '/preise', '/preise.html', '/funktionen', '/funktionen.html'].includes(target.pathname)) return;
     for (const [key, value] of Object.entries(campaign)) target.searchParams.set(key, value);
     link.href = target.pathname + target.search + target.hash;
   });
