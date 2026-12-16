@@ -42,6 +42,9 @@ Deno.serve(async (req) => {
       line_items: [{ price: price.id, quantity: standorte }],
       subscription_data: { metadata: { betrieb_id: betrieb.id } },
       automatic_tax: { enabled: true },
+      // Die GmbH verkauft selbst (Rechnung mit eigener USt-IdNr.), nicht Stripe/Link als Händler – unabhängig von der Konto-Voreinstellung.
+      // Parameter fehlt in den SDK-Typen von stripe@18.5, die API (basil) kennt ihn
+      ...({ managed_payments: { enabled: false } } as {}),
       tax_id_collection: { enabled: true },
       billing_address_collection: 'required',
       customer_update: { address: 'auto', name: 'auto' },
