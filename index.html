@@ -253,6 +253,11 @@ input:checked+.slider:before{transform:translateX(16px)}
 .msearch-field input::-webkit-search-cancel-button{display:none}
 .msearch-field input:focus,.msearch-field input:focus-visible{outline:none;box-shadow:none;border:none}
 /* Lieferanten-Karteikarte als Overlay: Liste dahinter unscharf, blättern mit ‹ › */
+.auth-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 20px;background:var(--paper)}
+.auth-card{width:min(420px,100%);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 24px}
+.auth-card .form-row input{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border:1px solid var(--control-line);border-radius:10px;background:#fff;color:var(--ink)}
+.auth-card .form-row input:focus{outline:3px solid var(--brand);outline-offset:2px;box-shadow:none}
+.auth-link{background:none;border:none;font:inherit;font-size:15px;font-weight:700;color:var(--brand);text-decoration:underline;text-underline-offset:4px;cursor:pointer;margin-top:16px;min-height:44px}
 .today-chip{display:flex;align-items:stretch;background:var(--b-fff,#fff);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .today-chip-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:none;font:inherit;color:inherit;padding:10px 14px;cursor:pointer;min-height:56px}
 .today-chip-act{flex-shrink:0;width:48px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-left:1px solid var(--line);color:var(--muted);cursor:pointer}
@@ -2874,7 +2879,8 @@ function DataBackup({bare=false}={}) {
     const res = [];
     try {
       for (const t of BACKUP_TABLES) {
-        const rows = j.tables[t]; if (!rows || !rows.length) continue;
+        // betrieb_id aus der Datei weglassen → die DB setzt den eigenen Betrieb (Sicherung lässt sich in jeden Betrieb einspielen)
+        const rows = (j.tables[t]||[]).map(({betrieb_id, ...r})=>r); if (!rows.length) continue;
         if (t==='bestand_bewegung' || t==='recipe_versions') {
           // id wird von der DB vergeben → nur fehlende Einträge ergänzen (Abgleich über Inhalt)
           const have = await fetchAllRows(client, t);
@@ -2923,45 +2929,7 @@ function DataBackup({bare=false}={}) {
   );
 }
 
-function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onSeedMissing, isConnected, syncError, deliveryRate, setDeliveryRate, warnDays, setWarnDays, alertDays, setAlertDays, targetWePct, setTargetWePct, targetDB, setTargetDB}) {
-  const [url, setUrl] = useState(sbUrl);
-  const [key, setKey] = useState(sbKey);
-  const [showKey, setShowKey] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [testMsg, setTestMsg] = useState('');
-  const [seeding, setSeeding] = useState(false);
-  const [seeding2, setSeeding2] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
-
-  const copyConnectLink = () => {
-    const d = {sbUrl, sbKey, warnDays, alertDays};
-    const hash = btoa(JSON.stringify(d));
-    const link = `${window.location.origin}${window.location.pathname}#connect=${hash}`;
-    navigator.clipboard.writeText(link).then(()=>{setLinkCopied(true);setTimeout(()=>setLinkCopied(false),2500);});
-  };
-
-  const test = async () => {
-    if (!url||!key) return;
-    setTesting(true); setTestMsg('');
-    try {
-      const c = window.supabase.createClient(url.trim(), key.trim());
-      const {error} = await c.from('articles').select('count').limit(1);
-      if (error) throw error;
-      setTestMsg('✓ Verbindung erfolgreich!');
-    } catch(e) { setTestMsg('✗ '+e.message); }
-    setTesting(false);
-  };
-
-  const save = () => { setSbUrl(url.trim()); setSbKey(key.trim()); onClose(); window.location.reload(); };
-  const autoSave = () => { if (url.trim() && key.trim() && (url.trim()!==sbUrl || key.trim()!==sbKey)) save(); };
-
-  const seed = async () => {
-    setSeeding(true);
-    try { await onSeedDb(); setTestMsg('✓ Daten hochgeladen!'); }
-    catch(e) { setTestMsg('✗ '+e.message); }
-    setSeeding(false);
-  };
-
+function SettingsModal({account, onClose, isConnected, syncError, deliveryRate, setDeliveryRate, warnDays, setWarnDays, alertDays, setAlertDays, targetWePct, setTargetWePct, targetDB, setTargetDB}) {
   return (
     <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
       <div className="modal">
@@ -2973,18 +2941,13 @@ function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onS
 
           {/* Verbindungsstatus */}
           {(()=>{
-            const hasUnsaved = (url.trim()&&key.trim())&&(url.trim()!==sbUrl||key.trim()!==sbKey);
-            const bg = isConnected?'var(--b-f0fdf4,#f0fdf4)':hasUnsaved?'var(--b-eff6ff,#eff6ff)':'var(--b-fff7ed,#fff7ed)';
-            const border = isConnected?'var(--d-bbf7d0,#bbf7d0)':hasUnsaved?'var(--d-bfdbfe,#bfdbfe)':'var(--d-fed7aa,#fed7aa)';
-            const dot = isConnected?'var(--t-16a34a,#16a34a)':hasUnsaved?'var(--t-3b82f6,#3b82f6)':'var(--caution)';
-            const textColor = isConnected?'var(--t-166534,#166534)':hasUnsaved?'var(--t-1d4ed8,#1d4ed8)':'var(--t-c2410c,#c2410c)';
-            const label = isConnected?'Verbunden mit Supabase':hasUnsaved?'Zum Verbinden: Einstellungen speichern':'Keine Datenbankverbindung';
-            if (isConnected && !hasUnsaved && !syncError) return null; // alles gut → steht unten bei „Datenbank“
+            if (!syncError) return null;
+            const bg = 'var(--soft)', border = 'var(--line)', dot = 'var(--caution)', textColor = 'var(--caution)', label = 'Synchronisierung gestört';
             return (
               <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',borderRadius:8,marginBottom:22,background:bg,border:`1px solid ${border}`}}>
                 <span style={{width:8,height:8,borderRadius:'50%',background:dot,flexShrink:0,display:'inline-block'}}/>
                 <span style={{fontSize:13,fontWeight:600,color:textColor,flex:1}}>{label}</span>
-                {syncError&&<span style={{fontSize:12,color:'var(--t-dc2626,#dc2626)'}}>{syncError}</span>}
+                <span style={{fontSize:12,color:'var(--caution)'}}>{syncError}</span>
               </div>
             );
           })()}
@@ -3047,115 +3010,13 @@ function SettingsModal({sbUrl, setSbUrl, sbKey, setSbKey, onClose, onSeedDb, onS
             <DataBackup bare/>
           </Disclosure>
 
-          {/* Erweitert: Datenbank & Migration */}
-          <Disclosure title="Datenbank & Migration" summary={isConnected?'Verbunden mit Supabase':'Nicht verbunden'} defaultOpen={!isConnected}>
-            <div style={{marginTop:4}}>
-
-          <div className="form-row"><label>Supabase Project URL</label>
-            <input type="text" value={url} onChange={e=>setUrl(e.target.value)} onBlur={autoSave} placeholder="https://xxxxxxxxxxxx.supabase.co"/>
-          </div>
-          <div className="form-row" style={{marginBottom:10}}><label>Anon Key</label>
-            <div style={{display:'flex',gap:8}}>
-              <input type={showKey?'text':'password'} value={key} onChange={e=>setKey(e.target.value)} onBlur={autoSave} placeholder="eyJhbGci…" style={{flex:1}}/>
-              <button className="btn btn-secondary btn-sm" onClick={()=>setShowKey(s=>!s)}>{showKey?'Verbergen':'Anzeigen'}</button>
-            </div>
-            <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:4}}>Bleibt lokal im Browser. Der anon-Key ist für Browser-Apps konzipiert.</div>
-          </div>
-          {sbUrl&&sbKey&&<div style={{marginBottom:16}}>
-            <button className="btn btn-secondary btn-sm" onClick={copyConnectLink}>
-              {linkCopied?<><Icon name="check"/> Link kopiert</>:<><Icon name="smartphone"/> Verbindungslink kopieren</>}
-            </button>
-            <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:4}}>Link auf dem Handy öffnen — Supabase-Verbindung + Einstellungen werden automatisch übernommen.</div>
-            <div style={{fontSize:11,color:'var(--t-991b1b,#991b1b)',background:'var(--b-fef2f2,#fef2f2)',border:'1px solid var(--d-fecaca,#fecaca)',borderRadius:6,padding:'8px 10px',marginTop:8,lineHeight:1.6}}>
-              <Icon name="triangle-alert" size={13} style={{verticalAlign:"-2px"}}/> <strong>Achtung:</strong> Dieser Link enthält den Datenbank-Zugang im Klartext. Wer ihn hat, kann alle Daten lesen, ändern und löschen — dauerhaft.
-              Nur persönlich weitergeben (z.&nbsp;B. direkt am Gerät öffnen), nicht per Mail/Messenger verschicken und Nachrichten mit dem Link anschließend löschen.
-            </div>
-          </div>}
-          <details style={{marginBottom:16}}>
-            <summary style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',cursor:'pointer',userSelect:'none',listStyle:'none',display:'flex',alignItems:'center',gap:5}}>
-              <span style={{fontSize:10}}>▶</span> Noch kein Konto? Einrichtung anzeigen
-            </summary>
-            <div style={{marginTop:10,padding:'12px 14px',background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:7,fontSize:12,color:'var(--t-166534,#166534)',lineHeight:1.8}}>
-              1. <a href="https://supabase.com" target="_blank" rel="noopener" style={{color:'var(--t-166534,#166534)',fontWeight:600}}>supabase.com</a> – kostenloses Konto + neues Projekt anlegen<br/>
-              2. Settings → API → Project URL und anon key kopieren<br/>
-              3. SQL Editor → Inhalt von <strong>simple-kalkulation-schema.sql</strong> einfügen → Run
-            </div>
-          </details>
-
-          {testMsg&&<div style={{padding:'8px 12px',borderRadius:7,marginBottom:16,fontSize:13,
-            background:testMsg.startsWith('✓')?'var(--b-f0fdf4,#f0fdf4)':'var(--b-fef2f2,#fef2f2)',
-            color:testMsg.startsWith('✓')?'var(--t-166534,#166534)':'var(--t-dc2626,#dc2626)'}}>{testMsg}</div>}
-
-          {isConnected&&(<>
-            <hr style={{border:'none',borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',margin:'20px 0'}}/>
-            <div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',textTransform:'uppercase',letterSpacing:'.4px',marginBottom:8}}>Schema-Migration</div>
-            <div style={{fontSize:12,color:'var(--t-566373,#566373)',marginBottom:8}}>Falls Spalten fehlen (z.B. „kat column not found"), dieses SQL im Supabase SQL-Editor ausführen:</div>
-            <div style={{background:'var(--brand)',borderRadius:7,padding:'10px 14px',marginBottom:14,position:'relative'}}>
-              <code style={{fontSize:11,color:'var(--accent)',fontFamily:'monospace',lineHeight:1.7,display:'block',whiteSpace:'pre'}}{...{}}>{`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kat TEXT DEFAULT 'Food';
-ALTER TABLE articles ADD COLUMN IF NOT EXISTS fav BOOLEAN DEFAULT FALSE;
-ALTER TABLE articles ADD COLUMN IF NOT EXISTS allergene JSONB;
-ALTER TABLE recipes ADD COLUMN IF NOT EXISTS zutaten JSONB DEFAULT '[]';
-ALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;
-ALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;
-ALTER TABLE recipes ADD COLUMN IF NOT EXISTS personen INTEGER;
-ALTER TABLE recipes ADD COLUMN IF NOT EXISTS ernaehrung TEXT DEFAULT 'Omnivore';
-ALTER TABLE recipes ADD COLUMN IF NOT EXISTS kanal TEXT DEFAULT 'laden';
-ALTER TABLE vorprodukte ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;
-CREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, data JSONB DEFAULT '{}'::jsonb);
-ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "allow_all" ON settings FOR ALL USING (true) WITH CHECK (true);
-GRANT ALL ON settings TO anon;
-CREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL,
-  geraet TEXT NOT NULL, temp NUMERIC NOT NULL, zeit TEXT,
-  nachgetragen BOOLEAN DEFAULT FALSE, massnahme TEXT DEFAULT '',
-  created_at TIMESTAMPTZ DEFAULT now());
-ALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);
-GRANT ALL ON haccp_log TO anon;`}</code>
-              <button onClick={()=>navigator.clipboard.writeText(`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kat TEXT DEFAULT 'Food';\nALTER TABLE articles ADD COLUMN IF NOT EXISTS fav BOOLEAN DEFAULT FALSE;\nALTER TABLE articles ADD COLUMN IF NOT EXISTS allergene JSONB;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS zutaten JSONB DEFAULT '[]';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kategorie TEXT;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS personen INTEGER;\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS ernaehrung TEXT DEFAULT 'Omnivore';\nALTER TABLE recipes ADD COLUMN IF NOT EXISTS kanal TEXT DEFAULT 'laden';\nALTER TABLE vorprodukte ADD COLUMN IF NOT EXISTS archiv BOOLEAN DEFAULT false;\nCREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, data JSONB DEFAULT '{}'::jsonb);\nALTER TABLE settings ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON settings FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON settings TO anon;\nCREATE TABLE IF NOT EXISTS haccp_log (id TEXT PRIMARY KEY, datum TEXT NOT NULL, geraet TEXT NOT NULL, temp NUMERIC NOT NULL, zeit TEXT, nachgetragen BOOLEAN DEFAULT FALSE, massnahme TEXT DEFAULT '', created_at TIMESTAMPTZ DEFAULT now());\nALTER TABLE haccp_log ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "allow_all" ON haccp_log FOR ALL USING (true) WITH CHECK (true);\nGRANT ALL ON haccp_log TO anon;`)}
-                style={{position:'absolute',top:8,right:8,background:'#333',border:'none',color:'#999',borderRadius:5,padding:'3px 8px',fontSize:11,cursor:'pointer'}}>
-                Kopieren
-              </button>
-            </div>
-            <div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',textTransform:'uppercase',letterSpacing:'.4px',marginBottom:6}}>Datenmigration</div>
-            <div style={{fontSize:12,color:'var(--t-566373,#566373)',marginBottom:10}}>Lokale Seed-Daten einmalig nach Supabase hochladen.</div>
-            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-              <button className="btn btn-secondary btn-sm" onClick={seed} disabled={seeding}>
-                {seeding?'Lädt…':<><Icon name="upload"/> Lokale Daten migrieren</>}
-              </button>
-              <button className="btn btn-secondary btn-sm" onClick={async()=>{
-                setSeeding2(true);
-                try { await onSeedMissing(); setTestMsg('✓ Fehlende Einträge ergänzt!'); }
-                catch(e) { setTestMsg('✗ '+e.message); }
-                setSeeding2(false);
-              }} disabled={seeding2}>
-                {seeding2?'Lädt…':<><Icon name="sparkles"/> Fehlende Seed-Daten ergänzen</>}
-              </button>
-            </div>
-            <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:8}}>
-              „Fehlende Seed-Daten" ergänzt neue Rezepte/VPs ohne bestehende Daten zu überschreiben.
-            </div>
-          </>)}
-
-            </div>
+          <Disclosure title="Konto & Team" summary={account.email}>
+            <AccountTeam {...account}/>
           </Disclosure>
         </div>
-        {/* Zielwerte & Co. speichern sofort – Speichern braucht es nur für geänderte Zugangsdaten */}
-        {isConnected && url.trim()===sbUrl && key.trim()===sbKey ? (
-          <div className="modal-footer">
-            <button className="btn btn-primary" onClick={onClose}>Fertig</button>
-          </div>
-        ) : (
-          <div className="modal-footer" style={{justifyContent:'space-between'}}>
-            <button className="btn btn-secondary btn-sm" onClick={test} disabled={testing||!url||!key}>
-              {testing?'Teste…':'Verbindung testen'}
-            </button>
-            <div style={{display:'flex',gap:8}}>
-              <button className="btn btn-secondary" onClick={onClose}>Abbrechen</button>
-              <button className="btn btn-primary" onClick={save} disabled={!url||!key}>Speichern</button>
-            </div>
-          </div>
-        )}
+        <div className="modal-footer">
+          <button className="btn btn-primary" onClick={onClose}>Fertig</button>
+        </div>
       </div>
     </div>
   );
@@ -4982,18 +4843,6 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
 // ── APP ───────────────────────────────────────────────────────────────────────
 
 // Apply connect-link params from URL hash before React state initializes
-(function(){
-  const h = window.location.hash;
-  if (!h.startsWith('#connect=')) return;
-  try {
-    const d = JSON.parse(atob(h.slice(9)));
-    if (d.sbUrl)    localStorage.setItem('sb_url',              JSON.stringify(d.sbUrl));
-    if (d.sbKey)    localStorage.setItem('sb_key',              JSON.stringify(d.sbKey));
-    if (d.warnDays) localStorage.setItem('simple_warn_days',    JSON.stringify(d.warnDays));
-    if (d.alertDays)localStorage.setItem('simple_alert_days',   JSON.stringify(d.alertDays));
-  } catch(e) {}
-  history.replaceState(null, '', window.location.pathname + window.location.search);
-})();
 
 // Index = Tab-Nummer (setTab). Gruppen bestimmen die Desktop-Seitenleiste; sub = Untertitel im Seitenkopf
 // (null: Tab bringt eigene Überschrift mit).
@@ -7839,7 +7688,7 @@ function useSwipeBack(enabled) {
   },[enabled]);
 }
 
-function App() {
+function App({client, account}) {
   const [tab, setTabRaw] = useState(()=>tabFromHash() ?? 0);
   const tabRef = useRef(tab); tabRef.current = tab;
   // Vor dem Bereichswechsel den alten Bildschirm festhalten (für „Zurück wischen“)
@@ -7862,8 +7711,6 @@ function App() {
     const url = window.location.pathname + window.location.search + target;
     if (tabFromHash()==null) history.replaceState(null,'',url); else history.pushState(null,'',url);
   },[tab, quickTemp]);
-  const [sbUrl, setSbUrl] = useLS('sb_url','');
-  const [sbKey, setSbKey] = useLS('sb_key','');
   const [showSettings, setShowSettings] = useState(false);
   const [sideCollapsed, setSideCollapsed] = useLS('simple_sidebar_collapsed', false);
   const [loading, setLoading] = useState(true);
@@ -7959,10 +7806,6 @@ function App() {
   }, [taskSnooze, saveSnooze, addToast]);
   const restoreTasks = useCallback(() => { saveSnooze({}); snoozeDirty.current = true; }, [saveSnooze]);
 
-  const client = useMemo(()=>{
-    if (!sbUrl||!sbKey) return null;
-    try { return window.supabase.createClient(sbUrl,sbKey); } catch { return null; }
-  },[sbUrl,sbKey]);
   SB_CTX.client = client;
 
   // ── Initialload from Supabase ──
@@ -8401,46 +8244,13 @@ function App() {
       {isMobile&&<MobileNav tab={tab} setTab={setTab} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} onGo={goSearch}/>}
       {appImpactModal&&<ImpactModal {...appImpactModal} onClose={()=>setAppImpactModal(null)}/>}
       {showSettings&&<SettingsModal
-        sbUrl={sbUrl} setSbUrl={setSbUrl}
-        sbKey={sbKey} setSbKey={setSbKey}
+        account={account}
         isConnected={!!client}
         syncError={syncStatus==='error'?syncError:''}
         deliveryRate={deliveryRate} setDeliveryRate={setDeliveryRateSync}
         warnDays={warnDays} setWarnDays={setWarnDaysSync} alertDays={alertDays} setAlertDays={setAlertDaysSync}
         targetWePct={targetWePct} setTargetWePct={setTargetWePctSync} targetDB={targetDB} setTargetDB={setTargetDBSync}
         onClose={()=>setShowSettings(false)}
-        onSeedDb={async()=>{
-          await Promise.all([
-            client.from('articles').upsert(articles),
-            client.from('recipes').upsert(rawRecipes),
-            client.from('vorprodukte').upsert(vps),
-            client.from('suppliers').upsert(suppliers),
-          ]);
-        }}
-        onSeedMissing={async()=>{
-          const recipeIds = new Set(recipes.map(r=>r.id));
-          const missingRecipes = RECIPES_SEED.filter(r=>!recipeIds.has(r.id));
-          if (missingRecipes.length) {
-            const {error} = await client.from('recipes').upsert(missingRecipes);
-            if (error) throw error;
-            setRecipes(prev=>[...prev,...missingRecipes]);
-          }
-          const drinksWithZutaten = RECIPES_SEED.filter(r=>(r.zutaten||[]).length>0);
-          for (const r of drinksWithZutaten) {
-            const existing = recipes.find(x=>x.id===r.id);
-            if (existing && !(existing.zutaten||[]).length) {
-              await client.from('recipes').update({zutaten:r.zutaten}).eq('id',r.id);
-              setRecipes(prev=>prev.map(x=>x.id===r.id?{...x,zutaten:r.zutaten}:x));
-            }
-          }
-          const vpIds = new Set(vps.map(v=>v.id));
-          const missingVPs = VPS_SEED.filter(v=>!vpIds.has(v.id));
-          if (missingVPs.length) {
-            const {error} = await client.from('vorprodukte').upsert(missingVPs);
-            if (error) throw error;
-            setVPs(prev=>[...prev,...missingVPs]);
-          }
-        }}
       />}
       <CommandPalette open={showSearch} onClose={()=>setShowSearch(false)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers}
         onGo={goSearch}/>
@@ -8449,7 +8259,174 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+// ── LOGIN & BETRIEB ──────────────────────────────────────────────────────────
+// Schlüssel darf öffentlich sein: Zugriff regeln die Datenbankregeln (nur angemeldet, nur eigener Betrieb)
+const SB_URL = 'https://edtstcwavqaekjsyhtbv.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkdHN0Y3dhdnFhZWtqc3lodGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzODAyNTQsImV4cCI6MjA5Njk1NjI1NH0.OC_IMZzokwk9YRdcK135Haw2Vk4kqfEFhjtXuv8D1qU';
+// Link aus Einladungs-/Passwort-Mail: vor dem Supabase-Client lesen, der das Fragment danach entfernt
+const AUTH_LINK = (()=>{
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  return {type: h.get('type'), error: h.get('error_description')};
+})();
+const ROLLEN = {inhaber:'Inhaber', mitarbeiter:'Mitarbeiter'};
+// Gerätespeicher gehört immer genau einem Betrieb → beim Wechsel leeren, damit nichts in den falschen Betrieb hochlädt
+const clearLocalData = () => {
+  try { Object.keys(localStorage).filter(k=>k.startsWith('simple_')||k==='sk_simple_apikey'||k==='sb_url'||k==='sb_key').forEach(k=>localStorage.removeItem(k)); } catch(e) {}
+};
+
+function AuthScreen({client, mode:initialMode='login', onDone}) {
+  const [mode, setMode] = useState(initialMode);   // login | reset | setpw
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(AUTH_LINK.error ? 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte lass dir eine neue Einladung schicken oder setz dein Passwort neu.' : '');
+  const [ok, setOk] = useState('');
+  const submit = async e => {
+    e.preventDefault(); setMsg(''); setOk('');
+    if (mode==='setpw') {
+      if (pw.length < 8) return setMsg('Das Passwort braucht mindestens 8 Zeichen.');
+      if (pw !== pw2) return setMsg('Die beiden Passwörter stimmen nicht überein.');
+    }
+    setBusy(true);
+    try {
+      if (mode==='login') {
+        const {error} = await client.auth.signInWithPassword({email:email.trim(), password:pw});
+        if (error) throw new Error(/invalid/i.test(error.message) ? 'E-Mail oder Passwort stimmt nicht.' : error.message);
+      } else if (mode==='reset') {
+        const {error} = await client.auth.resetPasswordForEmail(email.trim(), {redirectTo: window.location.origin + '/'});
+        if (error) throw error;
+        setOk('Wenn es zu dieser Adresse ein Konto gibt, kommt gleich eine Mail mit einem Link zum Passwort-Setzen.');
+      } else {
+        const {error} = await client.auth.updateUser({password:pw});
+        if (error) throw error;
+        onDone && onDone();
+      }
+    } catch(err) { setMsg(err.message || String(err)); }
+    setBusy(false);
+  };
+  const title = {login:'Anmelden', reset:'Passwort vergessen', setpw:'Passwort festlegen'}[mode];
+  return (
+    <div className="auth-wrap">
+      <form className="auth-card" onSubmit={submit}>
+        <img src="brand/Bildad-Walzeichen.svg" alt="Bildad" style={{height:40,width:'auto',alignSelf:'flex-start'}}/>
+        <h1 style={{fontSize:26,fontWeight:700,margin:'20px 0 6px',textWrap:'balance'}}>{title}</h1>
+        <p style={{fontSize:15,color:'var(--muted)',margin:'0 0 20px'}}>
+          {mode==='setpw' ? 'Wähl ein Passwort, mit dem du dich ab jetzt anmeldest.' : mode==='reset' ? 'Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.' : 'Melde dich mit deiner E-Mail-Adresse an.'}
+        </p>
+        {mode!=='setpw' && <div className="form-row"><label htmlFor="auth-email">E-Mail</label>
+          <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></div>}
+        {mode!=='reset' && <div className="form-row"><label htmlFor="auth-pw">{mode==='setpw'?'Neues Passwort':'Passwort'}</label>
+          <input id="auth-pw" type="password" autoComplete={mode==='setpw'?'new-password':'current-password'} required value={pw} onChange={e=>setPw(e.target.value)}/></div>}
+        {mode==='setpw' && <div className="form-row"><label htmlFor="auth-pw2">Passwort wiederholen</label>
+          <input id="auth-pw2" type="password" autoComplete="new-password" required value={pw2} onChange={e=>setPw2(e.target.value)}/></div>}
+        {msg && <div role="alert" style={{fontSize:14,color:'var(--caution)',margin:'4px 0 12px'}}>{msg}</div>}
+        {ok && <div role="status" style={{fontSize:14,color:'var(--brand)',background:'var(--accent-soft)',borderRadius:10,padding:'10px 12px',margin:'4px 0 12px'}}>{ok}</div>}
+        <button type="submit" className="btn btn-primary" disabled={busy} style={{minHeight:48,width:'100%',justifyContent:'center',fontSize:16}}>
+          {busy ? 'Einen Moment …' : {login:'Anmelden', reset:'Link schicken', setpw:'Passwort speichern'}[mode]}
+        </button>
+        {mode==='login' && <button type="button" className="auth-link" onClick={()=>{setMode('reset'); setMsg('');}}>Passwort vergessen?</button>}
+        {mode==='reset' && <button type="button" className="auth-link" onClick={()=>{setMode('login'); setMsg(''); setOk('');}}>Zurück zur Anmeldung</button>}
+      </form>
+    </div>
+  );
+}
+
+function AccountTeam({client, email, rolle, betriebName, betriebId, onSignOut}) {
+  const [team, setTeam] = useState(null);
+  const [inv, setInv] = useState({email:'', rolle:'mitarbeiter'});
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const load = useCallback(async () => {
+    const {data} = await client.from('mitglied').select('email,rolle,user_id').eq('betrieb_id', betriebId).order('created_at');
+    setTeam(data||[]);
+  }, [client, betriebId]);
+  useEffect(()=>{ if (rolle==='inhaber') load(); }, [rolle, load]);
+  const invite = async e => {
+    e.preventDefault(); setBusy(true); setMsg(null);
+    const {data, error} = await client.functions.invoke('bildad-einladen', {body:{email:inv.email, rolle:inv.rolle}});
+    let text = data && data.error;
+    if (error && !text) { try { text = (await error.context.json()).error; } catch(_) { text = error.message; } }
+    setMsg(text ? {err:true, text} : {text: data.message});
+    if (!text) { setInv({email:'', rolle:'mitarbeiter'}); load(); }
+    setBusy(false);
+  };
+  return (
+    <div style={{marginTop:4}}>
+      <div style={{fontSize:14,marginBottom:4}}>Angemeldet als <strong>{email}</strong></div>
+      <div style={{fontSize:14,color:'var(--muted)',marginBottom:12}}>{ROLLEN[rolle]||rolle} bei {betriebName}</div>
+      <button className="btn btn-secondary btn-sm" onClick={onSignOut}>Abmelden</button>
+      {rolle==='inhaber' && <>
+        <div style={{fontSize:14,fontWeight:700,margin:'20px 0 8px'}}>Team</div>
+        {team===null ? <SkelLine/> : team.map(m=>(
+          <div key={m.user_id} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'8px 0',borderTop:'1px solid var(--line)',fontSize:14}}>
+            <span style={{minWidth:0,overflow:'hidden',textOverflow:'ellipsis'}}>{m.email}</span>
+            <span style={{color:'var(--muted)',flexShrink:0}}>{ROLLEN[m.rolle]||m.rolle}</span>
+          </div>
+        ))}
+        <form onSubmit={invite} style={{marginTop:12}}>
+          <div className="form-row"><label htmlFor="inv-email">Person einladen</label>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              <input id="inv-email" type="email" required placeholder="name@beispiel.de" value={inv.email} onChange={e=>setInv(p=>({...p,email:e.target.value}))} style={{flex:'1 1 200px'}}/>
+              <select aria-label="Rolle" value={inv.rolle} onChange={e=>setInv(p=>({...p,rolle:e.target.value}))} style={{flex:'0 0 auto'}}>
+                <option value="mitarbeiter">Mitarbeiter</option><option value="inhaber">Inhaber</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>{busy?'Wird verschickt …':'Einladung verschicken'}</button>
+          <div style={{fontSize:13,color:'var(--muted)',marginTop:6}}>Die Person bekommt eine Mail und legt ihr Passwort selbst fest.</div>
+          {msg && <div role={msg.err?'alert':'status'} style={{fontSize:14,marginTop:8,color:msg.err?'var(--caution)':'var(--brand)'}}>{msg.text}</div>}
+        </form>
+      </>}
+    </div>
+  );
+}
+
+function Root() {
+  const client = useMemo(()=>window.supabase.createClient(SB_URL, SB_KEY), []);
+  const [session, setSession] = useState(undefined);         // undefined = lädt
+  const [needPw, setNeedPw] = useState(AUTH_LINK.type==='invite' || AUTH_LINK.type==='recovery');
+  const [member, setMember] = useState(undefined);           // {betrieb_id, rolle, betrieb:{name}} | null
+  useEffect(()=>{
+    client.auth.getSession().then(({data})=>setSession(data.session));
+    const {data:{subscription}} = client.auth.onAuthStateChange((ev, s)=>{ setSession(s); if (ev==='PASSWORD_RECOVERY') setNeedPw(true); });
+    return ()=>subscription.unsubscribe();
+  }, [client]);
+  const uid = session && session.user.id;
+  useEffect(()=>{
+    if (!uid) { setMember(undefined); return; }
+    client.from('mitglied').select('betrieb_id,rolle,aktiv,created_at,betrieb(name)').eq('user_id', uid)
+      .order('aktiv',{ascending:false}).order('created_at').limit(1).maybeSingle()
+      .then(({data, error})=>{
+        if (error) { setMember(null); return; }
+        if (data) {
+          let prev = null; try { prev = localStorage.getItem('bildad_betrieb'); } catch(e) {}
+          if (prev !== data.betrieb_id) { clearLocalData(); try { localStorage.setItem('bildad_betrieb', data.betrieb_id); } catch(e) {} }
+        }
+        setMember(data||null);
+      });
+  }, [client, uid]);
+  const signOut = async () => {
+    await client.auth.signOut();
+    clearLocalData(); try { localStorage.removeItem('bildad_betrieb'); } catch(e) {}
+    window.location.replace(window.location.pathname);
+  };
+  if (session===undefined || (session && member===undefined)) return <div className="auth-wrap"><img src="brand/Bildad-Walzeichen.svg" alt="Bildad lädt" style={{height:48,opacity:.5}}/></div>;
+  if (!session) return <AuthScreen client={client}/>;
+  if (needPw) return <AuthScreen client={client} mode="setpw" onDone={()=>setNeedPw(false)}/>;
+  if (!member) return (
+    <div className="auth-wrap"><div className="auth-card">
+      <img src="brand/Bildad-Walzeichen.svg" alt="Bildad" style={{height:40,width:'auto',alignSelf:'flex-start'}}/>
+      <h1 style={{fontSize:24,fontWeight:700,margin:'20px 0 8px'}}>Noch keinem Betrieb zugeordnet</h1>
+      <p style={{fontSize:15,color:'var(--muted)',margin:'0 0 20px'}}>Dein Konto {session.user.email} gehört noch zu keinem Betrieb. Bitte die Person, die dich eingeladen hat, dich noch einmal einzuladen.</p>
+      <button className="btn btn-secondary" onClick={signOut} style={{minHeight:48}}>Abmelden</button>
+    </div></div>
+  );
+  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:member.betrieb ? member.betrieb.name : '', onSignOut:signOut};
+  return <App key={member.betrieb_id} client={client} account={account}/>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
 </script>
 </body>
 </html>
