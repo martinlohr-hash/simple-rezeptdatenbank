@@ -253,9 +253,9 @@ input:checked+.slider:before{transform:translateX(16px)}
 .msearch-field input::-webkit-search-cancel-button{display:none}
 .msearch-field input:focus,.msearch-field input:focus-visible{outline:none;box-shadow:none;border:none}
 /* Lieferanten-Karteikarte als Overlay: Liste dahinter unscharf, blättern mit ‹ › */
-.sup-ov{position:fixed;inset:0;z-index:240;display:flex;align-items:center;justify-content:center;padding:28px}
+.sup-ov{position:fixed;inset:0;z-index:240;display:flex;align-items:flex-start;justify-content:center;padding:28px}
 .sup-ov-scrim{position:absolute;inset:0;background:rgba(15,15,20,.28);-webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%);animation:supFade .22s ease-out}
-.sup-panel{position:relative;width:min(1120px,100%);max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;background:var(--b-f3f4f6,#f3f4f6);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.32),0 0 0 .5px var(--glass-edge);animation:supIn .3s cubic-bezier(.2,.8,.2,1)}
+.sup-panel{position:relative;width:min(1120px,100%);height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;background:var(--b-f3f4f6,#f3f4f6);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.32),0 0 0 .5px var(--glass-edge);animation:supIn .3s cubic-bezier(.2,.8,.2,1)}
 .sup-panel-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-bottom:.5px solid var(--glass-edge)}
 .sup-nav{display:flex;align-items:center;gap:2px;background:var(--glass-on);border-radius:999px;padding:2px}
 .sup-nav button{width:40px;height:40px;border-radius:50%;border:none;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .12s}
@@ -272,7 +272,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 @keyframes supFlipPrev{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 @media(max-width:767px){
   .sup-ov{align-items:flex-end;padding:calc(10px + env(safe-area-inset-top,0px)) 0 0}
-  .sup-panel{max-height:100%;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sup-panel{height:100%;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
   @keyframes supIn{from{transform:translateY(40%)}to{transform:none}}
   .sup-body{padding:12px 12px 24px}
 }
@@ -3259,6 +3259,8 @@ function SupplierCard({sup, onBack, onEdit, onPrev, onNext, pos='', flip='', art
   const next = nextDeliveries(sup, now, 3);
   const [moves, setMoves] = useState(null);
   const swipeRef = useRef(null);
+  const panelRef = useRef(null);
+  useEffect(()=>{ if (panelRef.current) panelRef.current.scrollTop = 0; }, [sup.id]);  // neue Karte beginnt oben
   useEffect(()=>{ let on = true;
     if (!client || !name) { setMoves([]); return; }
     client.from('bestand_bewegung').select('datum,article_id,menge,quelle,notiz').eq('typ','eingang').ilike('quelle', `%${name}%`)
@@ -3317,7 +3319,7 @@ function SupplierCard({sup, onBack, onEdit, onPrev, onNext, pos='', flip='', art
   return (
     <div className="sup-ov" role="dialog" aria-modal="true" aria-label={`Lieferant ${name}`}>
       <div className="sup-ov-scrim" onClick={onBack}/>
-      <div className="sup-panel" onTouchStart={e=>{ const t=e.touches[0]; swipeRef.current={x:t.clientX,y:t.clientY,t:e.timeStamp}; }}
+      <div className="sup-panel" ref={panelRef} onTouchStart={e=>{ const t=e.touches[0]; swipeRef.current={x:t.clientX,y:t.clientY,t:e.timeStamp}; }}
         onTouchEnd={e=>{ const st=swipeRef.current; swipeRef.current=null; if(!st) return; const t=e.changedTouches[0];
           const dx=t.clientX-st.x, dy=t.clientY-st.y, fast=Math.abs(dx)/Math.max(1,e.timeStamp-st.t)>0.4;
           // waagerecht wischen blättert (Wisch nach links = nächster), senkrechtes Scrollen bleibt unberührt
@@ -4600,7 +4602,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
               <div style={{display:'flex',alignItems:'center',gap:4}}>
                 <button aria-label="Vorheriger Sparhinweis" onClick={()=>setSavingIdx(i=>Math.max(0,i-1))} disabled={clampedIdx===0}
                   style={{background:'none',border:'none',cursor:clampedIdx===0?'default':'pointer',color:clampedIdx===0?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>‹</button>
-                <span style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>{clampedIdx+1} / {visibleOpps.length}</span>
+                <span style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',minWidth:'5ch',textAlign:'center'}}>{clampedIdx+1} / {visibleOpps.length}</span>
                 <button aria-label="Nächster Sparhinweis" onClick={()=>setSavingIdx(i=>Math.min(visibleOpps.length-1,i+1))} disabled={clampedIdx===visibleOpps.length-1}
                   style={{background:'none',border:'none',cursor:clampedIdx===visibleOpps.length-1?'default':'pointer',color:clampedIdx===visibleOpps.length-1?'var(--t-d1d5db,#d1d5db)':'var(--t-566373,#566373)',fontSize:18,padding:'0 4px',lineHeight:1}}>›</button>
               </div>
