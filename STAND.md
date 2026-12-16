@@ -1,0 +1,58 @@
+# Bildad · Projektstand (16.12.2026)
+
+Einstieg für die nächste Sitzung. Offene Fachpunkte stehen in `ROADMAP.md` und `BESTANDSKONTROLLE.md`, dieses Dokument beschreibt Betrieb, Aufbau und den Stand nach dem Umbau zu Bildad.
+
+## Adressen
+
+| Was | Wo |
+|---|---|
+| App | https://app.getbildad.com (Vercel-Projekt `bildad-app`, auch `bildad-app.vercel.app`) |
+| Website | https://getbildad.com (Vercel-Projekt `bildad-landing`) |
+| Alte Adresse | GitHub Pages `martinlohr-hash.github.io/simple-rezeptdatenbank` → leitet nur noch weiter |
+| Datenbank | Supabase-Projekt `edtstcwavqaekjsyhtbv` (eu-central-1) |
+
+## Aufbau
+
+- Eine Datei `index.html`: React 18 + Babel Standalone über CDN, kein Build-Schritt. Supabase JS v2 im Browser.
+- Farben und Logo nach dem Bildad-CD-Manual: Token in `:root` (`--brand`, `--accent`, `--caution`, `--positive`, `--paper` …), alte Tailwind-Variablen (`--t-…`, `--b-…`, `--d-…`) zeigen auf die Bildad-Palette. Kein Dark Mode. Logos und Favicons in `brand/`.
+- Schrift ist noch DM Sans; das Manual verlangt Arial (offen).
+
+## Veröffentlichen
+
+1. `git push origin main`
+2. `vercel deploy --prod --yes` im Projektordner. Die Vercel-GitHub-Integration ist für dieses Repo noch nicht freigegeben, deshalb von Hand.
+3. `vercel.json` baut `_site` (nur `index.html`, `brand/`, leere `config.js`); `.vercelignore` lässt beim Hochladen nur diese Dateien durch. Lokale `config.js` und `backups/` gehen nie raus.
+
+## Login und Betriebe (mandantenfähig)
+
+- **Anmelden** mit E-Mail und Passwort, „Passwort vergessen“, Passwort festlegen über den Link aus Einladungs- oder Zurücksetzen-Mail (`#type=invite|recovery`). Komponente `Root` entscheidet: Anmelden → Passwort festlegen → „keinem Betrieb zugeordnet“ → App.
+- **Tabellen:** `betrieb` (Simple Sandwich = `5a1e0000-0000-4000-8000-000000000001`) und `mitglied` (Betrieb, Konto, Rolle `inhaber|mitarbeiter`, `aktiv`).
+- **Jede App-Tabelle** hat `betrieb_id`; Schlüssel ist „Betrieb + ID“ (Artikel-IDs wie `A010` dürfen sich zwischen Betrieben wiederholen). Die Datenbank setzt `betrieb_id` beim Speichern selbst (`betrieb_default()`), der App-Code kennt den Betrieb nicht.
+- **Zugriffsregeln:** Policy `betrieb_zugriff` auf allen 18 Tabellen, nur `betrieb_id = aktueller_betrieb()`. Views laufen mit `security_invoker`. Ohne Login liefert die Datenbank nichts.
+- **Schreiber ohne Login** (Claude-Tasks mit Service-Key: Lightspeed-Verkäufe, Preisvorschläge aus dem Rechnungspostfach) landen bei Simple Sandwich. Vor dem ersten Betrieb, der eigene Importe bekommt, ablösen.
+- **Einladen:** ⚙ → Konto & Team → Edge Function `bildad-einladen` (nur Inhaber; schickt die Supabase-Einladung, legt die Mitgliedschaft an; erlaubte Rücksprung-Adressen `app.getbildad.com` und `localhost:8765`).
+- **Gerätespeicher** gehört genau einem Betrieb (`bildad_betrieb` in localStorage). Bei Betriebswechsel und Abmelden wird er geleert, damit nichts in einen fremden Betrieb hochlädt. Beim Einspielen einer Datensicherung wird `betrieb_id` entfernt.
+- **Neuen Betrieb anlegen** geht bisher nur per SQL: Zeile in `betrieb`, erstes Konto im Supabase-Dashboard einladen, Zeile in `mitglied` mit Rolle `inhaber`.
+
+Migrationen dazu: `migrations/2026-12-16_mandanten_phase_a.sql` (Betriebe, Schlüssel, Regeln) und `…_phase_c.sql` (offenen Zugang geschlossen). Sicherung vor dem Umbau liegt lokal in `backups/2026-12-16-vor-mandanten/`.
+
+## Wartet auf Freigabe
+
+- **Branch `plan-gate`:** Teammitglieder einladen erst ab Pro-Plan. Braucht zuerst die Migration `migrations/2026-12-16_betrieb_plan.sql` (Spalte `betrieb.plan`, Standard `basis`, Rangfolge basis < pro < business). Erst danach App und Funktion veröffentlichen – die App fragt die Spalte beim Login ab. Plannamen sind angenommen, die Website nennt noch keine.
+
+## Offen
+
+- Eigener Mailversand (SMTP): Der Supabase-Standard schickt nur an Mitglieder der Supabase-Organisation. Dazu deutsche Einladungsmail im Bildad-Stil.
+- Anthropic-Key für den Rechnungsscanner liegt noch im Browser → Server-Funktion.
+- Rollenrechte: Mitarbeiter dürfen bisher alles außer Einladen.
+- Wechsel zwischen mehreren Betrieben in der App (Datenmodell kann es, Oberfläche fehlt).
+- Admin-Ansicht zum Anlegen von Betrieben und Ändern des Plans.
+- Vercel-GitHub-Integration freischalten, dann automatisch veröffentlichen.
+- CD-Manual-Rest: Schrift Arial, Radien und Abstände, keine Großbuchstaben-Labels; die Wareneinsatz-Ampel hat für „über Ziel“ und „kritisch“ dieselbe Farbe (`--caution`).
+
+## Kleine Regeln aus der Arbeit
+
+- Blätterpfeile stehen immer an fester Stelle (Karteikarte oben verankert, feste Höhe).
+- „Heute zu erledigen“ sind Chips: „Erledigt“ und „Morgen erinnern“ blenden bis Mitternacht aus, synchronisiert über `settings.today_snooze`.
+- Vorlagen liegen in `settings.templates`, nicht mehr nur im Browser.
+- Schemaänderungen an der Live-Datenbank nur mit ausdrücklicher Freigabe; vorher Sicherung.

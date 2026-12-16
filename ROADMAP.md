@@ -45,8 +45,11 @@ Voraussetzung: Tabelle `verkauf` hat erst 17 Zeilen (nur Meatball-Pilot seit 03.
 
 ## Etappe 4 – Später / gemeinsam
 
-- Supabase Auth + Rollen (siehe Multi-Kunden-Plan), Anthropic-Key aus dem Browser
-- Design-Überarbeitung (Akzentfarbe mit Simple-Brandkit abgleichen, einheitliches Iconset statt Emojis, Logo)
+- ✅ Umzug auf app.getbildad.com (16.12.): Vercel-Projekt `bildad-app`, alte GitHub-Adresse leitet weiter
+- ✅ Login + Betriebe (16.12.): Anmelden, Passwort per Einladungsmail selbst setzen, `betrieb`/`mitglied`, alle Daten je Betrieb getrennt, offener Zugang geschlossen. Details in `STAND.md`
+- ⏸ Teammitglieder einladen erst ab Pro-Plan (Branch `plan-gate`, wartet auf Migration `betrieb_plan`)
+- ○ Eigener Mailversand (SMTP) + deutsche Einladungsmail, Anthropic-Key aus dem Browser, Rollenrechte, Betriebswechsel in der App, Admin-Ansicht für Betriebe/Pläne
+- ✅ Design: Bildad-CI (16.12.) – Farben, Logo, Walzeichen, Favicons, Name; offen: Schrift Arial, Radien/Abstände
 - Küchenmodus iPad (erst klären, wie das bestehende Küchenbuch angebunden wird)
 - Mehrere Standorte
 
