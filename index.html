@@ -8269,6 +8269,9 @@ const AUTH_LINK = (()=>{
   return {type: h.get('type'), error: h.get('error_description')};
 })();
 const ROLLEN = {inhaber:'Inhaber', mitarbeiter:'Mitarbeiter'};
+// Pläne in Rangfolge; Ändern nur per Admin in betrieb.plan
+const PLAN_RANG = {basis:0, pro:1, business:2};
+const planAb = (plan, min) => (PLAN_RANG[plan] ?? 0) >= PLAN_RANG[min];
 // Gerätespeicher gehört immer genau einem Betrieb → beim Wechsel leeren, damit nichts in den falschen Betrieb hochlädt
 const clearLocalData = () => {
   try { Object.keys(localStorage).filter(k=>k.startsWith('simple_')||k==='sk_simple_apikey'||k==='sb_url'||k==='sb_key').forEach(k=>localStorage.removeItem(k)); } catch(e) {}
@@ -8332,7 +8335,8 @@ function AuthScreen({client, mode:initialMode='login', onDone}) {
   );
 }
 
-function AccountTeam({client, email, rolle, betriebName, betriebId, onSignOut}) {
+function AccountTeam({client, email, rolle, betriebName, betriebId, plan, onSignOut}) {
+  const teamFrei = planAb(plan, 'pro');
   const [team, setTeam] = useState(null);
   const [inv, setInv] = useState({email:'', rolle:'mitarbeiter'});
   const [busy, setBusy] = useState(false);
@@ -8341,7 +8345,7 @@ function AccountTeam({client, email, rolle, betriebName, betriebId, onSignOut}) 
     const {data} = await client.from('mitglied').select('email,rolle,user_id').eq('betrieb_id', betriebId).order('created_at');
     setTeam(data||[]);
   }, [client, betriebId]);
-  useEffect(()=>{ if (rolle==='inhaber') load(); }, [rolle, load]);
+  useEffect(()=>{ if (rolle==='inhaber' && teamFrei) load(); }, [rolle, teamFrei, load]);
   const invite = async e => {
     e.preventDefault(); setBusy(true); setMsg(null);
     const {data, error} = await client.functions.invoke('bildad-einladen', {body:{email:inv.email, rolle:inv.rolle}});
@@ -8356,7 +8360,13 @@ function AccountTeam({client, email, rolle, betriebName, betriebId, onSignOut}) 
       <div style={{fontSize:14,marginBottom:4}}>Angemeldet als <strong>{email}</strong></div>
       <div style={{fontSize:14,color:'var(--muted)',marginBottom:12}}>{ROLLEN[rolle]||rolle} bei {betriebName}</div>
       <button className="btn btn-secondary btn-sm" onClick={onSignOut}>Abmelden</button>
-      {rolle==='inhaber' && <>
+      {rolle==='inhaber' && !teamFrei && (
+        <div style={{marginTop:20,padding:'12px 14px',background:'var(--soft)',borderRadius:10}}>
+          <div style={{fontSize:14,fontWeight:700}}>Teammitglieder einladen</div>
+          <div style={{fontSize:14,color:'var(--muted)',marginTop:2}}>Verfügbar für Pro-Pläne und darüber.</div>
+        </div>
+      )}
+      {rolle==='inhaber' && teamFrei && <>
         <div style={{fontSize:14,fontWeight:700,margin:'20px 0 8px'}}>Team</div>
         {team===null ? <SkelLine/> : team.map(m=>(
           <div key={m.user_id} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'8px 0',borderTop:'1px solid var(--line)',fontSize:14}}>
@@ -8395,7 +8405,7 @@ function Root() {
   const uid = session && session.user.id;
   useEffect(()=>{
     if (!uid) { setMember(undefined); return; }
-    client.from('mitglied').select('betrieb_id,rolle,aktiv,created_at,betrieb(name)').eq('user_id', uid)
+    client.from('mitglied').select('betrieb_id,rolle,aktiv,created_at,betrieb(name,plan)').eq('user_id', uid)
       .order('aktiv',{ascending:false}).order('created_at').limit(1).maybeSingle()
       .then(({data, error})=>{
         if (error) { setMember(null); return; }
@@ -8422,7 +8432,7 @@ function Root() {
       <button className="btn btn-secondary" onClick={signOut} style={{minHeight:48}}>Abmelden</button>
     </div></div>
   );
-  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:member.betrieb ? member.betrieb.name : '', onSignOut:signOut};
+  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:member.betrieb ? member.betrieb.name : '', plan:member.betrieb ? member.betrieb.plan : 'basis', onSignOut:signOut};
   return <App key={member.betrieb_id} client={client} account={account}/>;
 }
 
