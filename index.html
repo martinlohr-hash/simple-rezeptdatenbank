@@ -253,6 +253,12 @@ input:checked+.slider:before{transform:translateX(16px)}
 .msearch-field input::-webkit-search-cancel-button{display:none}
 .msearch-field input:focus,.msearch-field input:focus-visible{outline:none;box-shadow:none;border:none}
 /* Lieferanten-Karteikarte als Overlay: Liste dahinter unscharf, blättern mit ‹ › */
+.today-chip{display:flex;align-items:stretch;background:var(--b-fff,#fff);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.today-chip-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:none;font:inherit;color:inherit;padding:10px 14px;cursor:pointer;min-height:56px}
+.today-chip-act{flex-shrink:0;width:48px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-left:1px solid var(--line);color:var(--muted);cursor:pointer}
+@media(hover:hover){.today-chip-main:hover{background:var(--paper)}.today-chip-act:hover{background:var(--accent-soft);color:var(--brand)}}
+.today-chip-act:active{background:var(--accent-soft);color:var(--brand)}
+.today-chip-main:focus-visible,.today-chip-act:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .sup-ov{position:fixed;inset:0;z-index:240;display:flex;align-items:flex-start;justify-content:center;padding:28px}
 .sup-ov-scrim{position:absolute;inset:0;background:rgba(15,15,20,.28);-webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%);animation:supFade .22s ease-out}
 .sup-panel{position:relative;width:min(1120px,100%);height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;background:var(--b-f3f4f6,#f3f4f6);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.32),0 0 0 .5px var(--glass-edge);animation:supIn .3s cubic-bezier(.2,.8,.2,1)}
@@ -3899,20 +3905,48 @@ const SEV_DOT = {red:'var(--t-dc2626,#dc2626)', orange:'var(--t-d97706,#d97706)'
 // Kennzahl-Kachel als Knopf: führt in die passende gefilterte Liste
 const TILE_BTN = {textAlign:'left',cursor:'pointer',font:'inherit',color:'inherit',width:'100%',WebkitTapHighlightColor:'transparent'};
 
-function TodayCard({tasks=[], onTask}) {
+// Heute-Aufgaben ausblenden: „Erledigt“ gilt für genau diesen Stand (neue Zahl → kommt wieder), „Morgen“ für die Art der Aufgabe.
+// Beides läuft um Mitternacht ab; was dann noch offen ist, erscheint wieder.
+const taskKeys = t => ({done:'d:'+t.go+'|'+t.title, later:'s:'+t.go+'|'+t.title.replace(/[0-9]+([.,][0-9]+)?/g,'#')});
+const nextMidnight = () => { const d = new Date(); d.setHours(24,0,0,0); return d.getTime(); };
+const isTaskHidden = (t, snz, now=Date.now()) => { const k = taskKeys(t); return (snz[k.done]||0) > now || (snz[k.later]||0) > now; };
+
+function TodayCard({tasks:all=[], onTask, taskCtl}) {
+  const tasks = taskCtl ? all.filter(t=>!isTaskHidden(t, taskCtl.snz)) : all;
+  const hidden = all.length - tasks.length;
   return (
-    <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:10,padding:'6px 16px',marginBottom:20}}>
+    <div style={{marginBottom:20}}>
       {tasks.length===0 ? (
-        <div style={{display:'flex',alignItems:'center',gap:10,padding:'14px 0',fontSize:14,color:'var(--t-166534,#166534)',fontWeight:600}}>
-          <span aria-hidden="true">✓</span> Heute ist nichts offen.
+        <div style={{display:'flex',alignItems:'center',gap:10,padding:'14px 16px',fontSize:14,color:'var(--positive)',fontWeight:600,background:'var(--b-fff,#fff)',border:'1px solid var(--line)',borderRadius:12}}>
+          <Icon name="circle-check" size={18}/> Heute ist nichts offen.
         </div>
-      ) : tasks.map((t,i)=>(
-        <button key={i} onClick={()=>onTask&&onTask(t.go)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:i?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',padding:'10px 0',cursor:'pointer',minHeight:44,color:'inherit',font:'inherit'}}>
-          <span style={{width:9,height:9,borderRadius:'50%',background:SEV_DOT[t.sev],flexShrink:0}} aria-label={t.sev==='red'?'dringend':t.sev==='orange'?'wichtig':'Hinweis'}/>
-          <span style={{flex:1,minWidth:0,fontSize:14,fontWeight:t.sev==='gray'?500:600}}>{t.title}</span>
-          <span style={{fontSize:13,color:'var(--brand)',fontWeight:600,flexShrink:0,whiteSpace:'nowrap'}}>{t.action} →</span>
+      ) : (
+        <div style={{display:'flex',flexDirection:'column',gap:8}}>
+          {tasks.map(t=>{
+            const k = taskKeys(t);
+            return (
+              <div key={k.done} className="today-chip">
+                <button className="today-chip-main" onClick={()=>onTask&&onTask(t.go)}>
+                  <span style={{width:9,height:9,borderRadius:'50%',background:SEV_DOT[t.sev],flexShrink:0}} aria-label={t.sev==='red'?'dringend':t.sev==='orange'?'wichtig':'Hinweis'}/>
+                  <span style={{flex:1,minWidth:0}}>
+                    <span style={{display:'block',fontSize:14,fontWeight:t.sev==='gray'?500:600}}>{t.title}</span>
+                    <span style={{display:'block',fontSize:13,color:'var(--brand)',fontWeight:600,marginTop:2}}>{t.action} →</span>
+                  </span>
+                </button>
+                {taskCtl&&<>
+                  <button className="today-chip-act" onClick={()=>taskCtl.hide(k.later, 'Morgen wieder da')} aria-label={`Morgen erinnern: ${t.title}`} title="Morgen erinnern"><Icon name="calendar-clock" size={19}/></button>
+                  <button className="today-chip-act" onClick={()=>taskCtl.hide(k.done, 'Erledigt')} aria-label={`Erledigt: ${t.title}`} title="Erledigt"><Icon name="check" size={20}/></button>
+                </>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {hidden>0&&(
+        <button onClick={taskCtl.restore} style={{display:'flex',alignItems:'center',gap:6,margin:'8px 0 0 auto',background:'none',border:'none',font:'inherit',fontSize:13,color:'var(--muted)',cursor:'pointer',minHeight:40,padding:'0 4px'}}>
+          <Icon name="rotate-ccw" size={14}/> {hidden} für heute ausgeblendet · zurückholen
         </button>
-      ))}
+      )}
     </div>
   );
 }
@@ -3965,7 +3999,7 @@ function NewMenu({onNewArticle, onNewRecipe, onNewVP}) {
   );
 }
 
-function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
   const [isMobile, setIsMobile] = React.useState(()=>window.innerWidth<768);
   React.useEffect(()=>{const h=()=>setIsMobile(window.innerWidth<768);window.addEventListener('resize',h,{passive:true});return()=>window.removeEventListener('resize',h);},[]);
   const [view, setView] = React.useState('db');
@@ -4085,7 +4119,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
       warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
       onNewArticle={onNewArticle} onNewRecipe={onNewRecipe}
       onEditArticle={onEditArticle} onNavigateToRecipe={onNavigateToRecipe}
-      onNavigateToVP={onNavigateToVP} onShowUnknownPrices={onShowUnknownPrices} todayTasks={todayTasks} onTask={onTask}
+      onNavigateToVP={onNavigateToVP} onShowUnknownPrices={onShowUnknownPrices} todayTasks={todayTasks} onTask={onTask} taskCtl={taskCtl}
       haccpOpenCount={haccpOpenCount} haccpTotal={haccpTotal} onOpenHaccp={onOpenHaccp}
     />
   );
@@ -4114,7 +4148,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
 
       {/* ── Heute zu erledigen ── */}
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Heute zu erledigen</div>
-      <TodayCard tasks={todayTasks} onTask={onTask}/>
+      <TodayCard tasks={todayTasks} onTask={onTask} taskCtl={taskCtl}/>
 
       {/* ── Kennzahlen ── */}
       <div className="stats-row" style={{marginBottom:24}}>
@@ -4821,7 +4855,7 @@ function MobileNav({tab, setTab, recipes, articles, vps, suppliers, onGo}) {
 }
 
 function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertDays, targetWePct=22, targetDB=7,
-  onNewArticle, onNewRecipe, onEditArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+  onNewArticle, onNewRecipe, onEditArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
 
   const SOLL = targetWePct;
   const now = Date.now();
@@ -4865,7 +4899,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
         <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</div>
       </div>
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Heute zu erledigen</div>
-      <TodayCard tasks={todayTasks} onTask={onTask}/>
+      <TodayCard tasks={todayTasks} onTask={onTask} taskCtl={taskCtl}/>
       <DataChecksCard recipes={recipes} vps={vps} articles={articles} onNavigateToRecipe={onNavigateToRecipe}
         onNavigateToVP={onNavigateToVP} onEditArticle={onEditArticle} onShowUnknownPrices={onShowUnknownPrices}/>
 
@@ -7908,6 +7942,23 @@ function App() {
   }, []);
   const dismissToast = useCallback(id => setToasts(prev => prev.filter(t => t.id !== id)), []);
 
+  // Heute-Aufgaben ausgeblendet {schlüssel: bis-Zeitstempel} – eigene settings-Zeile, damit Handy und Rechner gleich aussehen
+  const [taskSnooze, setTaskSnooze] = useState(()=>{ try { return JSON.parse(localStorage.getItem('simple_task_snooze')||'{}'); } catch(e) { return {}; } });
+
+  const snoozeDirty = useRef(false);
+  const saveSnooze = useCallback(next => {
+    setTaskSnooze(next);
+    try { localStorage.setItem('simple_task_snooze', JSON.stringify(next)); } catch(e) {}
+  }, []);
+  const hideTask = useCallback((key, msg) => {
+    const now = Date.now();
+    const next = Object.fromEntries(Object.entries(taskSnooze).filter(([,until])=>until>now));  // Abgelaufenes aufräumen
+    next[key] = nextMidnight();
+    saveSnooze(next); addToast('success', msg);
+    snoozeDirty.current = true;
+  }, [taskSnooze, saveSnooze, addToast]);
+  const restoreTasks = useCallback(() => { saveSnooze({}); snoozeDirty.current = true; }, [saveSnooze]);
+
   const client = useMemo(()=>{
     if (!sbUrl||!sbKey) return null;
     try { return window.supabase.createClient(sbUrl,sbKey); } catch { return null; }
@@ -7983,6 +8034,10 @@ function App() {
             await client.from('settings').upsert([{id:'global', data:{...(d||{}), haccpDevices}}]);
           }
         } catch(e) {}
+        try {
+          const sz = await client.from('settings').select('data').eq('id','today_snooze').maybeSingle();
+          if (sz.data?.data && !snoozeDirty.current) saveSnooze(sz.data.data);
+        } catch(e) {}
         // HACCP-Log laden – Tabelle darf fehlen (Migration evtl. noch nicht ausgeführt)
         try { await loadHaccpMerged(client); } catch(e) {}
         setSyncStatus('ok');
@@ -8020,6 +8075,14 @@ function App() {
     if (!client) return;
     try { await client.from('articles').update({fav}).eq('id', artId); } catch(e) {}
   }, [client]);
+
+  // Ausgeblendete Heute-Aufgaben in die DB (Zeile settings.today_snooze)
+  useEffect(() => {
+    if (!client || !snoozeDirty.current) return;
+    snoozeDirty.current = false;
+    client.from('settings').upsert([{id:'today_snooze', data:taskSnooze}])
+      .then(({error}) => { if (error) addToast('error', `Ausblenden nicht synchronisiert: ${error.message}`); });
+  }, [taskSnooze, client, addToast]);
 
   // ── Globale Einstellungen geräteübergreifend speichern ──
   const syncSettings = useCallback(async (patch) => {
@@ -8240,6 +8303,7 @@ function App() {
         )}
         {tab===0&&<DashboardTab recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
+          taskCtl={{snz:taskSnooze, hide:hideTask, restore:restoreTasks}}
           todayTasks={buildTodayTasks({orderDue:orderDueToday({suppliers, list:shopping, articles, bestandRows}), bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
             plans:spotHist.plans, moves:spotHist.moves,
             spotSuggest:spotcheckSuggestions({rows:bestandRows, moves:spotHist.moves, sales:spotHist.sales, usage:spotHist.usage, spots:spotHist.all, ignored:spotHist.ignored, articles, recipes, schedule:haccpSchedule})})}
