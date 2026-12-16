@@ -71,3 +71,11 @@ Migrationen dazu: `migrations/2026-12-16_mandanten_phase_a.sql` (Betriebe, Schl�
 - Live: echte App-Galerie mit Beispieldaten, Einstieg mit drei Rechnungen und vorhandenen Rezepten, tägliche Freischaltungen, einstufiges Wartelistenformular, Herkunft/FAQ und Linkvorschau. Espresso-Beispiel bleibt.
 - Kampagnenfelder nach Freigabe und RLS-geschützter Sicherung ergänzt. Kampagnenauswertung im bestehenden Admin-Dashboard. Funktionen aktualisiert; App-Zugriffsregeln unverändert.
 - Details, Prüfungen und sicherer Deploy-Ablauf in `docs/bildad-website-und-betrieb.md`; Deploy-Paket über `scripts/prepare-website-deploy.py` erstellen.
+
+## Stripe-Abos (16.12.2026, Sandbox „Simple Sandwich Hamburg GmbH Sandbox“)
+
+- Produkte `bildad_basic`, `bildad_pro` (Staffelpreis: Menge = Standorte, ab dem 2. Standort Zusatzpreis). Preise per `lookup_key`: `bildad_{basic|pro}_{month|year}` regulär, `bildad_{basic|pro}_wl_month` Warteliste. Zwei Kundenportal-Konfigurationen, erkannt an `metadata.preisliste` (`regulaer`/`warteliste`).
+- `betrieb`: `plan` (basic/pro/multistore), `standorte`, `preisliste` (Standard `warteliste`), `abo_status` (Stripe-Status; NULL = ohne Abo freigeschaltet, Standard `offen` = muss zahlen), `stripe_customer_id`, `stripe_subscription_id`. Schreibt nur der Webhook.
+- Edge Functions: `stripe-checkout` (nur Inhaber), `stripe-portal`, `stripe-webhook` (ohne JWT, Stripe-Signatur; holt das Abo immer frisch). Secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+- App: ohne aktives Abo Tarifauswahl statt App; ⚙ → „Abo & Rechnungen“. Stripe Tax aktiv (DE, netto + 19 %).
+- Offen: Live-Modus (Produkte/Portale/Webhook/Tax im Live-Konto neu anlegen, Live-Secrets), USt-IdNr. + Fußzeile auf Rechnungen (Dashboard), E-Rechnung (XRechnung/ZUGFeRD), SEPA im Dashboard freischalten, Testkauf mit Testbetrieb.
