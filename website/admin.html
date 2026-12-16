@@ -1,0 +1,135 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Warteliste · Bildad Admin</title><link rel="icon" href="/Bildad-Logo/Bildad-App-Icon.svg" type="image/svg+xml">
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#F7F5EF;color:#172B24;font:15px/1.5 Arial,Helvetica,sans-serif}
+.wrap{width:min(1180px,calc(100% - 32px));margin:auto}header{height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #D9DED8}
+header .r{display:flex;gap:14px;align-items:center;font-size:14px;color:#46594F}
+main{padding:32px 0 64px}h1{font-size:32px;line-height:1.15;letter-spacing:-.6px;margin:0 0 20px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #173D32;background:#173D32;color:#F7F5EF;padding:8px 14px;font-weight:700}
+button.ghost{background:transparent;color:#173D32}button:disabled{opacity:.45;cursor:default}
+button.warn{background:#C8E64A;border-color:#C8E64A;color:#172B24}
+input{font:inherit;border:1px solid #C9D0CA;border-radius:10px;padding:9px 12px;background:#fff;color:#172B24;width:100%}
+.card{background:#fff;border:1px solid #D9DED8;border-radius:16px;padding:24px}
+#login{max-width:420px;margin:40px auto}#login label{display:block;font-size:13px;color:#46594F;margin:14px 0 6px}#login button{margin-top:18px;width:100%;padding:11px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.stat{background:#fff;border:1px solid #D9DED8;border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:28px;line-height:1.1}.stat span{font-size:13px;color:#46594F}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button{background:transparent;color:#173D32;font-weight:400;padding:6px 12px;border-radius:999px;border-color:#C9D0CA}
+.tabs button.on{background:#173D32;color:#F7F5EF;border-color:#173D32}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #D9DED8;border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid #EDEFEA;vertical-align:middle}th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#46594F;background:#FBFAF6}
+tr:last-child td{border-bottom:0}td.mail{font-weight:700;word-break:break-all}.muted{color:#46594F;font-size:13px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-ok{background:#E3F0DA;color:#1F5A2E}.b-wait{background:#F3EEDD;color:#6A5A1E}.b-inv{background:#173D32;color:#C8E64A}.b-off{background:#EEE;color:#666}
+.act{display:flex;gap:8px;align-items:center;min-width:300px}.act input{padding:7px 10px;font-size:14px}
+.msg{margin:0 0 14px;padding:10px 14px;border-radius:10px;display:none}.msg.ok{display:block;background:#E3F0DA;color:#1F5A2E}.msg.err{display:block;background:#F8E1DC;color:#8A2A16}
+footer{display:flex;flex-wrap:wrap;gap:20px;padding:24px 0 40px;border-top:1px solid #D9DED8;font-size:13px;color:#46594F}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}thead{display:none}table,tbody,tr,td{display:block;width:100%}tr{border-bottom:1px solid #D9DED8}td{border:0;padding:6px 14px}td:first-child{padding-top:14px}td:last-child{padding-bottom:14px}.act{min-width:0}}
+</style></head><body>
+<header class="wrap"><a href="/" aria-label="Bildad Startseite"><img src="/Bildad-Logo/Bildad-Logo.svg" alt="Bildad" height="34" style="display:block;height:34px;width:auto"></a><div class="r" id="who" hidden><span id="me"></span><button class="ghost" id="logout">Abmelden</button></div></header>
+<main class="wrap">
+<section id="login" class="card" hidden>
+ <h1 style="font-size:26px;margin-bottom:4px">Admin-Login</h1><p class="muted" style="margin:0">Gleiche Zugangsdaten wie in der Bildad-App.</p>
+ <form id="lf"><label for="em">E-Mail</label><input id="em" type="email" autocomplete="username" required value="martin@asimple.world">
+ <label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" required>
+ <button type="submit" id="lb">Anmelden</button></form>
+ <p class="muted" style="margin:14px 0 0">Passwort vergessen? In der <a href="https://app.getbildad.com/" style="color:#173D32">Bildad-App</a> zurücksetzen.</p>
+ <p class="msg" id="lmsg" style="margin-top:14px"></p>
+</section>
+<section id="dash" hidden>
+ <h1>Warteliste</h1>
+ <div class="stats"><div class="stat"><b id="s-all">0</b><span>Einträge gesamt</span></div><div class="stat"><b id="s-ok">0</b><span>bestätigt, wartet auf Einladung</span></div><div class="stat"><b id="s-inv">0</b><span>eingeladen</span></div><div class="stat"><b id="s-wait">0</b><span>noch unbestätigt</span></div></div>
+ <div class="tabs" id="tabs"><button data-f="ok" class="on">Bereit zum Einladen</button><button data-f="inv">Eingeladen</button><button data-f="wait">Unbestätigt</button><button data-f="all">Alle</button><button class="ghost" id="reload" style="margin-left:auto;border-radius:10px">Aktualisieren</button></div>
+ <p class="msg" id="msg"></p>
+ <table><thead><tr><th>E-Mail</th><th>Angemeldet</th><th>Betriebsart</th><th>Rolle</th><th>Land</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="rows"></tbody></table>
+ <p class="muted" id="empty" hidden style="margin-top:14px">Keine Einträge in dieser Ansicht.</p>
+ <p class="muted" style="margin-top:18px">„Einladen“ legt einen neuen Betrieb an, ordnet die Person als Inhaber zu und schickt die Bildad-Einladungsmail. Unbestätigte Anmeldungen (ohne Double-Opt-in) können nicht eingeladen werden.</p>
+</section>
+</main>
+<footer class="wrap"><span>© 2026 · Bildad ist eine Marke der Simple Sandwich Hamburg GmbH</span><a href="/impressum" style="color:#46594F">Impressum</a><a href="/datenschutz" style="color:#46594F">Datenschutz</a></footer>
+<script>
+"use strict";
+const SB = "https://edtstcwavqaekjsyhtbv.supabase.co";
+const KEY = "sb_publishable_bMYlxx1I54jgrwm3lsyYCw_Q6WyAee0";
+const FN = SB + "/functions/v1/bildad-admin";
+const LS = "bildad-admin-session";
+const $ = (id) => document.getElementById(id);
+const BT = { restaurant: "Restaurant", qsr: "Schnellgastro / Imbiss", other: "Andere" };
+const RO = { owner: "Inhaber:in", kitchen: "Küche", operations: "Betrieb / Ops", other: "Andere" };
+let rows = [], filter = "ok", armed = null;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (d) => d ? new Date(d).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const status = (r) => r.invited_at ? "inv" : r.unsubscribed_at ? "off" : r.confirmed_at ? "ok" : "wait";
+const show = (el, text, ok) => { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); };
+
+function session() { try { return JSON.parse(localStorage.getItem(LS)); } catch { return null; } }
+function save(s) { localStorage.setItem(LS, JSON.stringify({ ...s, expires_at: Math.floor(Date.now() / 1000) + (s.expires_in || 3600) })); }
+
+async function auth(grant, body) {
+  const r = await fetch(`${SB}/auth/v1/token?grant_type=${grant}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || "Anmeldung fehlgeschlagen.");
+  save(j); return j;
+}
+async function token() {
+  const s = session(); if (!s) return null;
+  if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
+  try { return (await auth("refresh_token", { refresh_token: s.refresh_token })).access_token; } catch { localStorage.removeItem(LS); return null; }
+}
+async function api(method, body) {
+  const t = await token(); if (!t) { showLogin(); throw new Error("Bitte melde dich an."); }
+  const r = await fetch(FN, { method, headers: { apikey: KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { localStorage.removeItem(LS); showLogin(); }
+  if (!r.ok) throw new Error(j.error || j.msg || "Fehler " + r.status);
+  return j;
+}
+
+function showLogin() { $("login").hidden = false; $("dash").hidden = true; $("who").hidden = true; }
+async function load() {
+  try {
+    const j = await api("GET");
+    rows = j.rows; $("me").textContent = j.me; $("who").hidden = false; $("login").hidden = true; $("dash").hidden = false; render();
+  } catch (e) {
+    if (/Kein Zugriff/.test(e.message)) { localStorage.removeItem(LS); showLogin(); show($("lmsg"), "Dieses Konto hat keinen Admin-Zugang.", false); }
+    else if (!$("login").hidden) show($("lmsg"), e.message, false); else show($("msg"), e.message, false);
+  }
+}
+function render() {
+  const c = { all: rows.length, ok: 0, inv: 0, wait: 0, off: 0 };
+  rows.forEach((r) => c[status(r)]++);
+  $("s-all").textContent = c.all; $("s-ok").textContent = c.ok; $("s-inv").textContent = c.inv; $("s-wait").textContent = c.wait;
+  const list = rows.filter((r) => filter === "all" || status(r) === filter);
+  $("empty").hidden = list.length > 0;
+  $("rows").innerHTML = list.map((r) => {
+    const st = status(r);
+    const badge = st === "inv" ? `<span class="badge b-inv">Eingeladen</span><div class="muted">${fmt(r.invited_at)}</div>`
+      : st === "ok" ? `<span class="badge b-ok">Bestätigt</span><div class="muted">${fmt(r.confirmed_at)}</div>`
+      : st === "off" ? `<span class="badge b-off">Abgemeldet</span>` : `<span class="badge b-wait">Unbestätigt</span>`;
+    const def = r.email.split("@")[0];
+    const act = st === "inv" ? `<span class="muted">Betrieb: ${esc(r.betrieb_name || "–")}</span>`
+      : st === "ok" ? `<div class="act"><input aria-label="Name des Betriebs" placeholder="Name des Betriebs" value="${esc(def)}" id="n-${r.id}"><button data-inv="${r.id}" class="${armed === r.id ? "warn" : ""}">${armed === r.id ? "Wirklich?" : "Einladen"}</button></div>${r.invite_error ? `<div class="muted" style="color:#8A2A16">${esc(r.invite_error)}</div>` : ""}`
+      : `<span class="muted">–</span>`;
+    return `<tr><td class="mail">${esc(r.email)}</td><td>${fmt(r.created_at)}</td><td>${esc(BT[r.business_type] || r.business_type || "–")}</td><td>${esc(RO[r.role] || r.role || "–")}</td><td>${esc(r.country || "–")}</td><td>${badge}</td><td>${act}</td></tr>`;
+  }).join("");
+}
+
+$("lf").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("lb").disabled = true; $("lmsg").className = "msg";
+  try { await auth("password", { email: $("em").value.trim(), password: $("pw").value }); $("pw").value = ""; await load(); }
+  catch (err) { show($("lmsg"), err.message === "Invalid login credentials" ? "E-Mail oder Passwort stimmt nicht." : err.message, false); }
+  $("lb").disabled = false;
+});
+$("logout").onclick = () => { localStorage.removeItem(LS); rows = []; showLogin(); };
+$("reload").onclick = () => { $("msg").className = "msg"; load(); };
+$("tabs").addEventListener("click", (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; armed = null; document.querySelectorAll("#tabs button[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === f)); render(); });
+$("rows").addEventListener("click", async (e) => {
+  const id = e.target.dataset.inv; if (!id) return;
+  if (armed !== id) { armed = id; const keep = $("n-" + id).value; render(); $("n-" + id).value = keep; return; }
+  const name = $("n-" + id).value.trim(); e.target.disabled = true; e.target.textContent = "Lädt ein …"; armed = null;
+  try { const j = await api("POST", { action: "invite", id, betrieb_name: name }); show($("msg"), j.message, true); }
+  catch (err) { show($("msg"), err.message, false); }
+  await load();
+});
+
+session() ? load() : showLogin();
+</script></body></html>
