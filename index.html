@@ -8269,9 +8269,21 @@ const AUTH_LINK = (()=>{
   return {type: h.get('type'), error: h.get('error_description')};
 })();
 const ROLLEN = {inhaber:'Inhaber', mitarbeiter:'Mitarbeiter'};
-// Pläne in Rangfolge; Ändern nur per Admin in betrieb.plan
-const PLAN_RANG = {basis:0, pro:1, business:2};
+// Tarife in Rangfolge; betrieb.plan schreibt nur der Stripe-Webhook (oder SQL)
+const PLAN_RANG = {basic:0, pro:1, multistore:2};
+const PLAN_NAME = {basic:'Basic', pro:'Pro', multistore:'Multistore'};
 const planAb = (plan, min) => (PLAN_RANG[plan] ?? 0) >= PLAN_RANG[min];
+// Abo-Status, mit denen die App offen ist; NULL = ohne Stripe freigeschaltet
+const ABO_AKTIV = ['active','trialing','past_due'];
+const aboOffen = s => s===null || ABO_AKTIV.includes(s);
+// Edge Function aufrufen; Fehlertext aus der Antwort statt „non-2xx status code“
+const callFn = async (client, name, body) => {
+  const {data, error} = await client.functions.invoke(name, {body});
+  let text = data && data.error;
+  if (error && !text) { try { text = (await error.context.json()).error; } catch(_) { text = error.message; } }
+  if (text) throw new Error(text);
+  return data;
+};
 // Gerätespeicher gehört immer genau einem Betrieb → beim Wechsel leeren, damit nichts in den falschen Betrieb hochlädt
 const clearLocalData = () => {
   try { Object.keys(localStorage).filter(k=>k.startsWith('simple_')||k==='sk_simple_apikey'||k==='sb_url'||k==='sb_key').forEach(k=>localStorage.removeItem(k)); } catch(e) {}
@@ -8335,7 +8347,86 @@ function AuthScreen({client, mode:initialMode='login', onDone}) {
   );
 }
 
-function AccountTeam({client, email, rolle, betriebName, betriebId, plan, onSignOut}) {
+// Netto-Preise wie auf getbildad.com/preise; berechnet wird, was in Stripe hinterlegt ist
+const TARIF_PREISE = {
+  warteliste: {month:{basic:31.92, pro:47.92, standort:23.92}},
+  regulaer: {month:{basic:39.90, pro:59.90, standort:29.90}, year:{basic:383.04, pro:575.04, standort:287.04}},
+};
+const eur = n => n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+
+function TarifWahl({client, rolle, betriebName, preisliste, aboStatus, onSignOut}) {
+  const [plan, setPlan] = useState('pro');
+  const [standorte, setStandorte] = useState(1);
+  const [intervall, setIntervall] = useState('month');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(new URLSearchParams(window.location.search).get('abo')==='abbruch' ? 'Die Zahlung wurde abgebrochen. Du kannst es jederzeit noch einmal versuchen.' : '');
+  const liste = TARIF_PREISE[preisliste] || TARIF_PREISE.regulaer;
+  const p = liste[intervall] || liste.month;
+  const summe = plan==='pro' ? p.pro + (standorte-1)*p.standort : p.basic;
+  const pro = intervall==='year' ? 'Jahr' : 'Monat';
+  const buchen = async () => {
+    setBusy(true); setMsg('');
+    try { window.location.href = (await callFn(client, 'stripe-checkout', {plan, standorte, intervall})).url; }
+    catch(e) { setMsg(e.message); setBusy(false); }
+  };
+  const Karte = ({id, titel, text}) => (
+    <button type="button" onClick={()=>setPlan(id)} aria-pressed={plan===id}
+      style={{textAlign:'left',padding:'14px 16px',borderRadius:12,border:`2px solid ${plan===id?'var(--brand)':'var(--line)'}`,background:plan===id?'var(--accent-soft)':'transparent',cursor:'pointer',width:'100%',font:'inherit',color:'inherit'}}>
+      <div style={{display:'flex',justifyContent:'space-between',gap:12,fontWeight:700,fontSize:16}}>
+        <span>{titel}</span><span>{eur(p[id])}</span>
+      </div>
+      <div style={{fontSize:14,color:'var(--muted)',marginTop:2}}>{text}</div>
+    </button>
+  );
+  return (
+    <div className="auth-wrap"><div className="auth-card">
+      <img src="brand/Bildad-Walzeichen.svg" alt="Bildad" style={{height:40,width:'auto',alignSelf:'flex-start'}}/>
+      <h1 style={{fontSize:24,fontWeight:700,margin:'20px 0 8px',textWrap:'balance'}}>
+        {aboStatus==='offen' ? 'Tarif wählen' : 'Dein Abo ist nicht aktiv'}
+      </h1>
+      {rolle!=='inhaber' ? <>
+        <p style={{fontSize:15,color:'var(--muted)',margin:'0 0 20px'}}>Für {betriebName} ist noch kein Tarif aktiv. Bitte die Inhaberin oder den Inhaber, einen Tarif zu buchen.</p>
+      </> : <>
+        <p style={{fontSize:15,color:'var(--muted)',margin:'0 0 16px'}}>
+          {preisliste==='warteliste' ? 'Mit deinem Wartelistenpreis zahlst du monatlich dauerhaft den Jahrespreis.' : 'Wähl den Tarif für '+betriebName+'.'} Alle Preise netto zzgl. MwSt.
+        </p>
+        {preisliste!=='warteliste' && (
+          <div role="group" aria-label="Abrechnung" style={{display:'flex',gap:8,marginBottom:12}}>
+            {[['month','Monatlich'],['year','Jährlich (−20 %)']].map(([v,l])=>(
+              <button key={v} type="button" className={'btn btn-sm '+(intervall===v?'btn-primary':'btn-secondary')} aria-pressed={intervall===v} onClick={()=>setIntervall(v)}>{l}</button>
+            ))}
+          </div>
+        )}
+        <div style={{display:'grid',gap:10}}>
+          <Karte id="basic" titel="Basic" text="1 Nutzer · 50 Rechnungsscans im Monat"/>
+          <Karte id="pro" titel="Pro" text="Bis zu 5 Nutzer · 300 Scans · Team, Bestandskontrolle, HACCP"/>
+        </div>
+        {plan==='pro' && (
+          <div className="form-row" style={{marginTop:14}}>
+            <label htmlFor="tarif-standorte">Standorte</label>
+            <div style={{display:'flex',alignItems:'center',gap:10}}>
+              <button type="button" className="btn btn-secondary btn-sm" aria-label="Ein Standort weniger" disabled={standorte<=1} onClick={()=>setStandorte(n=>n-1)}>−</button>
+              <input id="tarif-standorte" type="number" min="1" max="50" value={standorte} onChange={e=>setStandorte(Math.min(50,Math.max(1,parseInt(e.target.value)||1)))} style={{width:72,textAlign:'center'}}/>
+              <button type="button" className="btn btn-secondary btn-sm" aria-label="Ein Standort mehr" disabled={standorte>=50} onClick={()=>setStandorte(n=>n+1)}>+</button>
+              <span style={{fontSize:14,color:'var(--muted)'}}>je weiterer {eur(p.standort)}</span>
+            </div>
+          </div>
+        )}
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:16,fontWeight:700,margin:'16px 0 12px'}}>
+          <span>Summe</span><span>{eur(summe)} / {pro}</span>
+        </div>
+        {msg && <div role="alert" style={{fontSize:14,color:'var(--caution)',margin:'0 0 12px'}}>{msg}</div>}
+        <button className="btn btn-primary" disabled={busy} onClick={buchen} style={{minHeight:48,width:'100%',justifyContent:'center',fontSize:16}}>
+          {busy ? 'Einen Moment …' : 'Weiter zur Zahlung'}
+        </button>
+        <div style={{fontSize:13,color:'var(--muted)',marginTop:8}}>Die Zahlung läuft über Stripe. Danach lädst du drei Rechnungen hoch, damit Bildad mit deinen Preisen rechnet.</div>
+      </>}
+      <button type="button" className="auth-link" onClick={onSignOut}>Abmelden</button>
+    </div></div>
+  );
+}
+
+function AccountTeam({client, email, rolle, betriebName, betriebId, plan, standorte, hatAbo, onSignOut}) {
   const teamFrei = planAb(plan, 'pro');
   const [team, setTeam] = useState(null);
   const [inv, setInv] = useState({email:'', rolle:'mitarbeiter'});
@@ -8348,18 +8439,30 @@ function AccountTeam({client, email, rolle, betriebName, betriebId, plan, onSign
   useEffect(()=>{ if (rolle==='inhaber' && teamFrei) load(); }, [rolle, teamFrei, load]);
   const invite = async e => {
     e.preventDefault(); setBusy(true); setMsg(null);
-    const {data, error} = await client.functions.invoke('bildad-einladen', {body:{email:inv.email, rolle:inv.rolle}});
-    let text = data && data.error;
-    if (error && !text) { try { text = (await error.context.json()).error; } catch(_) { text = error.message; } }
-    setMsg(text ? {err:true, text} : {text: data.message});
-    if (!text) { setInv({email:'', rolle:'mitarbeiter'}); load(); }
+    try {
+      const data = await callFn(client, 'bildad-einladen', {email:inv.email, rolle:inv.rolle});
+      setMsg({text: data.message}); setInv({email:'', rolle:'mitarbeiter'}); load();
+    } catch(err) { setMsg({err:true, text:err.message}); }
     setBusy(false);
+  };
+  const [portalMsg, setPortalMsg] = useState('');
+  const portal = async () => {
+    setPortalMsg('Einen Moment …');
+    try { window.location.href = (await callFn(client, 'stripe-portal', {})).url; }
+    catch(err) { setPortalMsg(err.message); }
   };
   return (
     <div style={{marginTop:4}}>
       <div style={{fontSize:14,marginBottom:4}}>Angemeldet als <strong>{email}</strong></div>
       <div style={{fontSize:14,color:'var(--muted)',marginBottom:12}}>{ROLLEN[rolle]||rolle} bei {betriebName}</div>
       <button className="btn btn-secondary btn-sm" onClick={onSignOut}>Abmelden</button>
+      <div style={{fontSize:14,fontWeight:700,margin:'20px 0 4px'}}>Tarif</div>
+      <div style={{fontSize:14,color:'var(--muted)'}}>{PLAN_NAME[plan]||plan}{standorte>1 ? ` · ${standorte} Standorte` : ''}</div>
+      {rolle==='inhaber' && hatAbo && <>
+        <button className="btn btn-secondary btn-sm" style={{marginTop:8}} onClick={portal}>Abo &amp; Rechnungen</button>
+        <div style={{fontSize:13,color:'var(--muted)',marginTop:6}}>Tarif und Standorte ändern, Zahlungsart, Rechnungen herunterladen, kündigen.</div>
+        {portalMsg && <div role="status" style={{fontSize:14,marginTop:6}}>{portalMsg}</div>}
+      </>}
       {rolle==='inhaber' && !teamFrei && (
         <div style={{marginTop:20,padding:'12px 14px',background:'var(--soft)',borderRadius:10}}>
           <div style={{fontSize:14,fontWeight:700}}>Teammitglieder einladen</div>
@@ -8396,7 +8499,8 @@ function Root() {
   const client = useMemo(()=>window.supabase.createClient(SB_URL, SB_KEY), []);
   const [session, setSession] = useState(undefined);         // undefined = lädt
   const [needPw, setNeedPw] = useState(AUTH_LINK.type==='invite' || AUTH_LINK.type==='recovery');
-  const [member, setMember] = useState(undefined);           // {betrieb_id, rolle, betrieb:{name}} | null
+  const [member, setMember] = useState(undefined);           // {betrieb_id, rolle, betrieb:{name, plan, abo_status …}} | null
+  const [reload, setReload] = useState(0);
   useEffect(()=>{
     client.auth.getSession().then(({data})=>setSession(data.session));
     const {data:{subscription}} = client.auth.onAuthStateChange((ev, s)=>{ setSession(s); if (ev==='PASSWORD_RECOVERY') setNeedPw(true); });
@@ -8405,7 +8509,7 @@ function Root() {
   const uid = session && session.user.id;
   useEffect(()=>{
     if (!uid) { setMember(undefined); return; }
-    client.from('mitglied').select('betrieb_id,rolle,aktiv,created_at,betrieb(name,plan)').eq('user_id', uid)
+    client.from('mitglied').select('betrieb_id,rolle,aktiv,created_at,betrieb(name,plan,standorte,preisliste,abo_status,stripe_customer_id)').eq('user_id', uid)
       .order('aktiv',{ascending:false}).order('created_at').limit(1).maybeSingle()
       .then(({data, error})=>{
         if (error) { setMember(null); return; }
@@ -8415,7 +8519,16 @@ function Root() {
         }
         setMember(data||null);
       });
-  }, [client, uid]);
+  }, [client, uid, reload]);
+  // Zurück aus dem Checkout: freigeschaltet wird per Webhook → kurz nachfragen, bis das Abo aktiv ist
+  const aboStatus = member && member.betrieb ? member.betrieb.abo_status : null;
+  const [warten, setWarten] = useState(()=>new URLSearchParams(window.location.search).get('abo')==='ok');
+  useEffect(()=>{
+    if (!warten || !member) return;
+    if (aboOffen(aboStatus) || reload>=20) { setWarten(false); window.history.replaceState(null, '', window.location.pathname + window.location.hash); return; }
+    const t = setTimeout(()=>setReload(n=>n+1), 2000);
+    return ()=>clearTimeout(t);
+  }, [warten, member, aboStatus, reload]);
   const signOut = async () => {
     await client.auth.signOut();
     clearLocalData(); try { localStorage.removeItem('bildad_betrieb'); } catch(e) {}
@@ -8432,7 +8545,15 @@ function Root() {
       <button className="btn btn-secondary" onClick={signOut} style={{minHeight:48}}>Abmelden</button>
     </div></div>
   );
-  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:member.betrieb ? member.betrieb.name : '', plan:member.betrieb ? member.betrieb.plan : 'basis', onSignOut:signOut};
+  const b = member.betrieb || {};
+  if (!aboOffen(aboStatus)) return warten
+    ? <div className="auth-wrap"><div className="auth-card">
+        <img src="brand/Bildad-Walzeichen.svg" alt="Bildad" style={{height:40,width:'auto',alignSelf:'flex-start'}}/>
+        <h1 style={{fontSize:24,fontWeight:700,margin:'20px 0 8px'}}>Zahlung wird bestätigt …</h1>
+        <p role="status" style={{fontSize:15,color:'var(--muted)',margin:0}}>Das dauert meist nur ein paar Sekunden.</p>
+      </div></div>
+    : <TarifWahl client={client} rolle={member.rolle} betriebName={b.name||''} preisliste={b.preisliste} aboStatus={aboStatus} onSignOut={signOut}/>;
+  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, onSignOut:signOut};
   return <App key={member.betrieb_id} client={client} account={account}/>;
 }
 
