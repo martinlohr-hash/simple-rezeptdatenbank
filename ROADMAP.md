@@ -51,7 +51,7 @@ Voraussetzung: Tabelle `verkauf` hat erst 17 Zeilen (nur Meatball-Pilot seit 03.
 - ○ Eigener Mailversand (SMTP) + deutsche Einladungsmail, Anthropic-Key aus dem Browser, Rollenrechte, Betriebswechsel in der App, Admin-Ansicht für Betriebe/Pläne
 - ✅ Design: Bildad-CI (16.12.) – Farben, Logo, Walzeichen, Favicons, Name; offen: Schrift Arial, Radien/Abstände
 - Küchenmodus iPad (erst klären, wie das bestehende Küchenbuch angebunden wird)
-- Mehrere Standorte
+- ⚠️ **Mehrere Standorte (wichtig, vor dem ersten Multistore-Kunden):** Stripe zählt nur `betrieb.standorte`, die App kennt keine Standorte. Offen: (A, empfohlen) ein Betrieb mit Standorten – Kalkulation gemeinsam, HACCP/Bestand/Lagerorte/Inventur/Spotchecks/Einkaufsliste je Standort, Standortauswahl oben, Standorte in ⚙ benennen (max. bezahlte Anzahl) – oder (B) jeder Standort eigener Betrieb. Dazu: Sichtbarkeit je Standort für Mitarbeiter. Bis dahin ggf. Multistore in Tarifauswahl/Portal sperren (Standorte = 1)
 
 ## Bewusst nicht übernommen
 
