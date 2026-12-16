@@ -33,6 +33,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/
+          cp -r brand _site/
           cp config.example.js _site/config.js
       - uses: actions/upload-pages-artifact@v3
         with:
