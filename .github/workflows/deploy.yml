@@ -31,10 +31,12 @@ jobs:
       # Daten kommen zur Laufzeit aus Supabase bzw. dem Geräte-localStorage.
       - name: Site zusammenstellen
         run: |
+          # Seit 16.12.2026 läuft Bildad auf app.getbildad.com – die alte Adresse leitet nur noch weiter
           mkdir _site
-          cp index.html _site/
-          cp -r brand _site/
-          cp config.example.js _site/config.js
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Bildad</title>' \
+            '<meta http-equiv="refresh" content="0;url=https://app.getbildad.com/">' \
+            '<script>location.replace("https://app.getbildad.com/"+location.hash)</script>' \
+            '<p>Bildad ist umgezogen: <a href="https://app.getbildad.com/">app.getbildad.com</a></p>' > _site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
