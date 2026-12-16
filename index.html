@@ -8194,6 +8194,30 @@ function App() {
     return () => document.removeEventListener('visibilitychange', h);
   }, [tab, refreshShopping]);
 
+  // ── Vorlagen geräteübergreifend (settings.templates) – lagen bis 16.12. nur im Browser ──
+  // 'pending' = DB noch nicht gelesen → nie hochschreiben (sonst überschreibt ein leerer Browser die DB)
+  const [tplSync, setTplSync] = useState('pending');
+  useEffect(() => {
+    if (!client) return;
+    let on = true;
+    (async () => {
+      const {data, error} = await client.from('settings').select('data').eq('id','templates').maybeSingle();
+      if (!on || error) return;   // Fehler → bleibt 'pending', lokale Vorlagen bleiben unangetastet
+      if (Array.isArray(data?.data?.list)) { setTemplates(data.data.list); setTplSync('db'); }
+      else setTplSync('none');    // noch nie synchronisiert → lokale Vorlagen (falls vorhanden) gehen mit dem nächsten Effekt hoch
+    })();
+    return () => { on = false; };
+  }, [client, setTemplates]);
+  useEffect(() => {
+    if (!client || tplSync==='pending' || (tplSync==='none' && !(templates||[]).length)) return;
+    const t = setTimeout(async () => {
+      const {error} = await client.from('settings').upsert([{id:'templates', data:{list: templates||[]}}]);
+      if (error) addToast('error', `Vorlagen nicht synchronisiert: ${error.message}`);
+      else if (tplSync==='none') setTplSync('db');
+    }, 400);
+    return () => clearTimeout(t);
+  }, [templates, tplSync, client, addToast]);
+
   const del = useCallback(async (table, id) => {
     if (!client) return;
     setSyncStatus('syncing');
