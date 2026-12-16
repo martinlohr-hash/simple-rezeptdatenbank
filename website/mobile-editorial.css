@@ -1,0 +1,100 @@
+/* Marketing layouts use the established Bildad design tokens. */
+:root{color-scheme:light}
+.menu-toggle{display:none;align-items:center;justify-content:center;flex:none;width:var(--control-height);height:var(--control-height);padding:var(--space-12);border:1px solid var(--color-line);border-radius:var(--radius-control);color:var(--color-brand);background:transparent;cursor:pointer}
+.menu-toggle[hidden]{display:none}
+.menu-toggle svg{width:var(--space-24);height:var(--space-24)}
+.mobile-menu{position:fixed;inset:0 0 auto auto;margin:0;width:min(100%,28rem);max-width:100%;max-height:100dvh;padding:var(--space-24) var(--space-20) calc(var(--space-32) + env(safe-area-inset-bottom));border:0;border-radius:0 0 0 var(--radius-card);background:var(--color-paper);color:var(--color-ink);overflow:auto;font-family:var(--font-sans)}
+.mobile-menu::backdrop{background:color-mix(in srgb,var(--color-ink) 45%,transparent)}
+.menu-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-20);margin-bottom:var(--space-32)}
+.menu-heading strong{font-size:var(--text-h3)}
+.menu-close{min-height:var(--control-height);padding:var(--space-12);border:1px solid var(--color-line);border-radius:var(--radius-control);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.mobile-menu nav{display:grid;margin-bottom:var(--space-24)}
+.mobile-menu nav a{padding:var(--space-16) 0;border-bottom:1px solid var(--color-line);font-size:var(--text-h3);text-decoration:none}
+.mobile-menu nav a[aria-current]{font-weight:700}
+.mobile-menu .button{width:100%}
+.mobile-menu a:focus-visible,.mobile-menu button:focus-visible,.menu-toggle:focus-visible{outline:3px solid var(--color-brand);outline-offset:3px}
+.editorial-hero{gap:var(--space-48);padding-block:var(--space-56)}
+.editorial-hero h1{font-size:clamp(2.375rem,4.4vw,4rem);line-height:1.05;letter-spacing:var(--text-hero-tracking)}
+.editorial-hero h1 .accent>span{background:none;color:var(--color-brand)}
+.editorial-hero .hero-intro{max-width:30em}
+.hero-story{margin:0;min-width:0}
+.hero-photo{display:block;width:100%;height:auto;aspect-ratio:1.12;object-fit:cover;object-position:55% center;border-radius:var(--radius-card)}
+.dish-caption{position:relative;margin:calc(-1 * var(--space-40)) var(--space-16) 0;padding:var(--space-20);background:var(--color-brand);color:var(--color-on-brand);border-radius:var(--radius-card)}
+.dish-caption>span{font-size:var(--text-hint);color:var(--color-on-brand-muted)}
+.dish-caption>strong{display:block;margin-top:var(--space-8);font-size:var(--text-h3);line-height:1.25}
+.dish-metrics{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-16);margin-top:var(--space-20)}
+.dish-metrics span{display:block;font-size:var(--text-hint);line-height:1.5;color:var(--color-on-brand-muted)}
+.dish-metrics strong{display:block;margin-top:var(--space-4);font-size:var(--text-kpi);font-variant-numeric:tabular-nums}
+.dish-metrics>div:last-child strong{color:var(--color-accent)}
+.dish-caption p{font-size:var(--text-hint);line-height:1.5;color:var(--color-on-brand-muted);margin-top:var(--space-16)}
+.recipe-story{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-48);align-items:center;padding-block:var(--section-gap)}
+.recipe-story h2{font-size:var(--text-h2);letter-spacing:var(--text-h2-tracking);line-height:1.15;margin:var(--space-12) 0 var(--space-20)}
+.recipe-story p:not(.eyebrow){font-size:var(--text-body);line-height:1.55;color:var(--color-muted);max-width:32em}
+.recipe-story figure{margin:0;min-width:0}
+.recipe-story figcaption{font-size:var(--text-hint);color:var(--color-muted);line-height:1.5;margin-top:var(--space-12)}
+.recipe-story .button{margin-top:var(--space-24)}
+.recipe-benefits{padding:0;list-style:none;margin:var(--space-24) 0;display:grid;gap:var(--space-16)}
+.recipe-benefits li{border-top:1px solid var(--color-line);padding-top:var(--space-12);font-size:var(--text-body-sm);line-height:1.55}
+.recipe-benefits strong{display:block;color:var(--color-brand)}
+.recipe-benefits span{color:var(--color-muted)}
+.mobile-step-image{display:none}
+.workflow-note,.workflow-description,.hero-reassurance,.workflow-sample{font-size:var(--text-hint)!important}
+@media(max-width:960px){
+ .profit-header.wrap,.top.wrap{height:var(--space-72);display:flex;flex-wrap:nowrap;gap:var(--space-12);padding-block:0}
+ .profit-header>nav,.top>nav{display:none}
+ .profit-header>a:first-child,.top>a:first-child{margin-right:auto;min-width:0}
+ .profit-header>a:first-child img,.top>a:first-child img{height:var(--space-32)!important;width:auto;max-width:100%}
+ .profit-header>.button,.top>.button{min-height:var(--control-height);padding:var(--space-12);font-size:var(--text-hint);white-space:nowrap}
+ .menu-toggle:not([hidden]){display:inline-flex}
+}
+@media(max-width:760px){
+ .wrap{width:calc(100% - var(--space-40))}
+ .profit-header.wrap,.top.wrap{height:var(--space-72);gap:var(--space-8)}
+ .profit-header>a:first-child img,.top>a:first-child img{height:var(--space-24)!important}
+ .editorial-hero{padding-block:var(--space-32) var(--space-40);gap:var(--space-24)}
+ .editorial-hero h1{font-size:var(--text-hero);margin:var(--space-16) 0 var(--space-20)}
+ .editorial-hero .hero-intro{font-size:var(--text-body)}
+ .editorial-hero .hero-actions{margin-top:var(--space-24);display:grid;grid-template-columns:1fr;gap:var(--space-12)}
+ .editorial-hero .hero-actions .ghost{min-height:var(--control-height);border:0;padding:var(--space-8);text-decoration:underline}
+ .hero-reassurance{line-height:1.5;align-items:flex-start}
+ .hero-reassurance .dot{flex:none;margin-top:var(--space-4)}
+ .hero-photo{aspect-ratio:1.18}
+ .dish-caption{margin-top:calc(-1 * var(--space-24));margin-inline:var(--space-12);padding:var(--space-20)}
+ .dish-metrics{gap:var(--space-12)}
+ .facts{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-16);font-size:var(--text-hint);line-height:1.5;padding-block:var(--space-24)}
+ .facts span::before{display:none}
+ .recipe-story{grid-template-columns:1fr;gap:var(--space-24);padding-block:var(--space-56)}
+ .recipe-story figure{grid-row:2}
+ .recipe-benefits{margin-bottom:0}
+ .recipe-story .screenshot-button img{aspect-ratio:1.05;object-fit:cover;object-position:right top}
+ .workflow-section{padding-block:var(--space-56)}
+ .workflow-copy .section-heading h2{font-size:var(--text-h2)}
+ .workflow-steps{gap:var(--space-24)}
+ .workflow-steps li{border:1px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-surface);overflow:hidden}
+ .workflow-steps button{padding:var(--space-20);grid-template-columns:var(--space-24) 1fr;gap:var(--space-12)}
+ .workflow-steps button::before{display:none}
+ .workflow-steps strong{font-size:var(--text-h3);line-height:1.25}
+ .workflow-number{font-size:var(--text-hint);color:var(--color-muted)}
+ .workflow-description{margin-top:var(--space-8)}
+ .workflow-steps .mobile-step-image{display:block;margin:0 var(--space-20) var(--space-20);width:calc(100% - var(--space-40));padding:0;border:1px solid var(--color-line);border-radius:var(--radius-chip);background:var(--color-paper);overflow:hidden;cursor:zoom-in}
+ .mobile-step-image img{display:block;width:100%;height:auto;aspect-ratio:1.5;object-fit:cover;object-position:top right}
+ .mobile-step-image span{display:block;padding:var(--space-8);font-size:var(--text-hint);line-height:1.5;color:var(--color-muted)}
+ .workflow-visuals{display:none}
+ .workflow-copy .workflow-note{margin-top:var(--space-20)}
+ .simulation{padding-block:var(--space-56)}
+ .simulation h2{font-size:var(--text-h2)}
+ .simulation>div>p:not(.eyebrow){font-size:var(--text-body)}
+ .live-bar{flex-wrap:wrap;padding:var(--space-12) var(--space-20)}
+ .live-body{padding:var(--space-20)}
+ .live-slider>span{flex-wrap:wrap}
+ .live-result{grid-template-columns:1fr}
+ .live-result strong{font-size:var(--text-kpi)}
+ .live-alarm{min-height:var(--space-56);height:auto}
+ .app-explanation h3{font-size:var(--text-h3)}
+ .app-explanation p{font-size:var(--text-body)}
+ .product-tabs{gap:var(--space-8)}
+ .product-tabs button{font-size:var(--text-hint);overflow-wrap:anywhere;min-width:0}
+ .app-panel figure .screenshot-button img{aspect-ratio:1.05;object-fit:cover;object-position:top right}
+ .mobile-panel figure .screenshot-button img{aspect-ratio:auto;object-fit:contain}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button,.workflow-visual,.live-alarm{transition:none;animation:none}}

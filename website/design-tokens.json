@@ -1,0 +1,474 @@
+{
+  "$description": "Bildad Design-Tokens v1.0 (16.12.2026), Basis Brandkit v3.3 + Landingpage. Einzige Quelle der Wahrheit.",
+  "color": {
+    "ink": {
+      "$type": "color",
+      "$value": "#172B24",
+      "$description": "Haupttext, wichtige Überschriften"
+    },
+    "brand": {
+      "$type": "color",
+      "$value": "#173D32",
+      "$description": "Primäre Buttons, Logo, dunkle Flächen"
+    },
+    "paper": {
+      "$type": "color",
+      "$value": "#F7F5EF",
+      "$description": "Seiten-/App-Hintergrund"
+    },
+    "surface": {
+      "$type": "color",
+      "$value": "#FFFFFF",
+      "$description": "Karten, Formulare, Sheets"
+    },
+    "muted": {
+      "$type": "color",
+      "$value": "#46594F",
+      "$description": "Erklär- und Hilfstexte auf hellen Flächen"
+    },
+    "line": {
+      "$type": "color",
+      "$value": "#D9DED8",
+      "$description": "Trenner, Kartenrahmen (nie allein bedeutungstragend)"
+    },
+    "accent": {
+      "$type": "color",
+      "$value": "#C9E66F",
+      "$description": "Limette: Markierung geänderter Zahl, Akzent-Button. Immer mit dunklem Text"
+    },
+    "caution": {
+      "$type": "color",
+      "$value": "#8A4B18",
+      "$description": "Margenalarm, offene Punkte, Datenvoraussetzungen, Fehler"
+    },
+    "soft": {
+      "$type": "color",
+      "$value": "#ECEAE2",
+      "$description": "Gedämpfte Fläche: Tab-Leiste, Ghost-Hover, Hinweisstreifen"
+    },
+    "accent-soft": {
+      "$type": "color",
+      "$value": "#F1F8DA",
+      "$description": "Heller Limettenton: Info-Chips, Formular-Hinweise, Light-Hover"
+    },
+    "accent-hover": {
+      "$type": "color",
+      "$value": "#D6EE8A",
+      "$description": "Hover des Akzent-Buttons"
+    },
+    "brand-deep": {
+      "$type": "color",
+      "$value": "#0F2E25",
+      "$description": "Hover des Primär-Buttons, Karte auf dunkler Fläche"
+    },
+    "positive": {
+      "$type": "color",
+      "$value": "#2E6D55",
+      "$description": "Bester Wert / positive Entwicklung (nur mit Text oder Zeichen)"
+    },
+    "control-line": {
+      "$type": "color",
+      "$value": "#7D8C83",
+      "$description": "Rahmen von Eingabefeldern (3,5:1 auf Weiß)"
+    },
+    "on-brand": {
+      "$type": "color",
+      "$value": "#FFFFFF",
+      "$description": "Text auf brand"
+    },
+    "on-brand-muted": {
+      "$type": "color",
+      "$value": "#C5D4CB",
+      "$description": "Hilfstext auf brand / brand-deep"
+    },
+    "on-brand-subtle": {
+      "$type": "color",
+      "$value": "#9FB5A8",
+      "$description": "Einheiten, Platzhalter auf brand-deep"
+    },
+    "on-brand-line": {
+      "$type": "color",
+      "$value": "#4B6958",
+      "$description": "Eingaberahmen auf dunkler Fläche"
+    },
+    "on-brand-divider": {
+      "$type": "color",
+      "$value": "#375347",
+      "$description": "Trenner auf dunkler Fläche"
+    },
+    "icon-bg": {
+      "$type": "color",
+      "$value": "#1C4C3D",
+      "$description": "Nur App-Icon/Favicon-Hintergrund, nicht für UI"
+    },
+    "icon-fg": {
+      "$type": "color",
+      "$value": "#C0DF6E",
+      "$description": "Nur Wal im App-Icon, nicht für UI"
+    }
+  },
+  "font": {
+    "family": {
+      "sans": {
+        "$type": "fontFamily",
+        "$value": [
+          "Arial",
+          "Helvetica",
+          "sans-serif"
+        ]
+      }
+    },
+    "weight": {
+      "regular": {
+        "$type": "fontWeight",
+        "$value": 400
+      },
+      "semibold": {
+        "$type": "fontWeight",
+        "$value": 600
+      },
+      "bold": {
+        "$type": "fontWeight",
+        "$value": 700
+      }
+    },
+    "numeric": {
+      "$value": "tabular-nums",
+      "$description": "Für alle Beträge, Mengen, Prozente"
+    }
+  },
+  "typography": {
+    "hero": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "lineHeight": 1.05,
+        "fontSize": {
+          "desktop": "64px",
+          "mobile": "38px"
+        },
+        "letterSpacing": {
+          "desktop": "-1.6px",
+          "mobile": "-0.8px"
+        }
+      }
+    },
+    "h2": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "lineHeight": 1.15,
+        "fontSize": {
+          "desktop": "40px",
+          "mobile": "28px"
+        },
+        "letterSpacing": {
+          "desktop": "-0.8px",
+          "mobile": "-0.5px"
+        }
+      }
+    },
+    "h3": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 600,
+        "lineHeight": 1.25,
+        "fontSize": {
+          "desktop": "24px",
+          "mobile": "22px"
+        },
+        "letterSpacing": {
+          "desktop": "0px",
+          "mobile": "0px"
+        }
+      }
+    },
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "fontSize": {
+          "desktop": "18px",
+          "mobile": "17px"
+        },
+        "letterSpacing": {
+          "desktop": "0px",
+          "mobile": "0px"
+        }
+      }
+    },
+    "body-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "fontSize": {
+          "desktop": "16px",
+          "mobile": "16px"
+        },
+        "letterSpacing": {
+          "desktop": "0px",
+          "mobile": "0px"
+        }
+      }
+    },
+    "label": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 600,
+        "lineHeight": 1.4,
+        "fontSize": {
+          "desktop": "15px",
+          "mobile": "15px"
+        },
+        "letterSpacing": {
+          "desktop": "0px",
+          "mobile": "0px"
+        }
+      }
+    },
+    "hint": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "lineHeight": 1.5,
+        "fontSize": {
+          "desktop": "14px",
+          "mobile": "14px"
+        },
+        "letterSpacing": {
+          "desktop": "0px",
+          "mobile": "0px"
+        }
+      }
+    },
+    "button": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 600,
+        "lineHeight": 1.25,
+        "fontSize": {
+          "desktop": "16px",
+          "mobile": "16px"
+        },
+        "letterSpacing": {
+          "desktop": "0px",
+          "mobile": "0px"
+        }
+      }
+    },
+    "kpi": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "lineHeight": 1.1,
+        "fontSize": {
+          "desktop": "32px",
+          "mobile": "26px"
+        },
+        "letterSpacing": {
+          "desktop": "-0.5px",
+          "mobile": "-0.5px"
+        }
+      }
+    },
+    "kpi-xl": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "lineHeight": 1.0,
+        "fontSize": {
+          "desktop": "64px",
+          "mobile": "48px"
+        },
+        "letterSpacing": {
+          "desktop": "-1.5px",
+          "mobile": "-1.5px"
+        }
+      }
+    }
+  },
+  "space": {
+    "0": {
+      "$type": "dimension",
+      "$value": "0px"
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "8": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "12": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "16": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "20": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "24": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "32": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "40": {
+      "$type": "dimension",
+      "$value": "40px"
+    },
+    "48": {
+      "$type": "dimension",
+      "$value": "48px"
+    },
+    "56": {
+      "$type": "dimension",
+      "$value": "56px"
+    },
+    "64": {
+      "$type": "dimension",
+      "$value": "64px"
+    },
+    "72": {
+      "$type": "dimension",
+      "$value": "72px"
+    },
+    "96": {
+      "$type": "dimension",
+      "$value": "96px"
+    }
+  },
+  "radius": {
+    "badge": {
+      "$type": "dimension",
+      "$value": "6px"
+    },
+    "chip": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "control": {
+      "$type": "dimension",
+      "$value": "10px"
+    },
+    "tabs": {
+      "$type": "dimension",
+      "$value": "14px"
+    },
+    "card": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "pill": {
+      "$type": "dimension",
+      "$value": "999px"
+    },
+    "app-icon-ratio": {
+      "$type": "number",
+      "$value": 0.21875,
+      "$description": "Eckradius App-Icon = 22 % der Kantenlänge (112/512)"
+    }
+  },
+  "shadow": {
+    "card": {
+      "$type": "shadow",
+      "$value": "0 24px 64px -32px rgba(23,43,36,0.25)"
+    },
+    "form": {
+      "$type": "shadow",
+      "$value": "0 24px 64px -40px rgba(23,43,36,0.25)"
+    },
+    "raised": {
+      "$type": "shadow",
+      "$value": "0 1px 3px rgba(23,43,36,0.13)"
+    },
+    "focus": {
+      "$type": "shadow",
+      "$value": "0 0 0 3px #173D32, 0 0 0 6px #FFFFFF"
+    }
+  },
+  "motion": {
+    "duration": {
+      "press": {
+        "$type": "duration",
+        "$value": "120ms"
+      },
+      "hover": {
+        "$type": "duration",
+        "$value": "140ms"
+      },
+      "reveal": {
+        "$type": "duration",
+        "$value": "200ms"
+      },
+      "bump": {
+        "$type": "duration",
+        "$value": "280ms"
+      }
+    },
+    "easing": {
+      "standard": {
+        "$type": "cubicBezier",
+        "$value": "ease"
+      },
+      "out": {
+        "$type": "cubicBezier",
+        "$value": "ease-out"
+      }
+    },
+    "press-scale": {
+      "$type": "number",
+      "$value": 0.98
+    }
+  },
+  "layout": {
+    "content-max": 1120,
+    "text-max-ch": 65,
+    "page-margin": {
+      "mobile": 20,
+      "desktop": 32
+    },
+    "section-gap": {
+      "mobile": 56,
+      "desktop": 96
+    },
+    "card-padding": {
+      "mobile": 20,
+      "desktop": 32
+    },
+    "control-min-height": 48,
+    "control-small-height": 40,
+    "header-height": {
+      "mobile": 64,
+      "desktop": 72
+    },
+    "touch-target-min": 48,
+    "breakpoints": {
+      "sm": 760,
+      "md": 960
+    },
+    "icon": {
+      "size": 24,
+      "stroke": 2
+    }
+  }
+}

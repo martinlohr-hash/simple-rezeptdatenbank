@@ -18,14 +18,14 @@ summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}.cta p{m
 .impact-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}.impact-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.impact-calculator .button.light{display:flex;width:100%;background:#fff;color:var(--brand)}.impact-note{margin-top:16px}.impact-grid .eyebrow{color:var(--lime)}.number-field input:focus-visible{outline:none}.number-field:focus-within{outline:2px solid var(--lime);outline-offset:3px}
 @media(max-width:960px){.pricing-impact .impact-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.pricing-impact{padding:28px 16px}.impact-inputs{grid-template-columns:1fr}.impact-field{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:6px 12px;align-items:center}.impact-field .number-field{margin:0}.impact-field .field-hint,.impact-field .field-error{grid-column:1/-1;margin:0}.impact-grid h2{font-size:28px}.impact-result>strong{font-size:44px}}
-</style></head>
+</style><link rel="stylesheet" href="/design-tokens.css"><link rel="stylesheet" href="/mobile-editorial.css"></head>
 
 <body>
 <header class="top wrap">
   <a href="/" aria-label="Bildad Startseite"><img src="/Bildad-Logo/Bildad-Logo.svg" alt="Bildad" height="36" style="display:block;height:36px;width:auto"></a>
   <nav aria-label="Seitennavigation"><a href="/funktionen">Funktionen</a><a href="/#beispiel">Rechner</a><a href="/#ablauf">Start</a><a href="/preise" aria-current="page">Preise</a><a href="/#faq">FAQ</a></nav>
   <a class="button primary small" href="/#warteliste">Zugang anfragen</a>
-</header>
+<button type="button" class="menu-toggle" data-menu-open aria-label="Menü öffnen" aria-controls="mobile-menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header><dialog class="mobile-menu" id="mobile-menu" aria-labelledby="menu-title"><div class="menu-heading"><strong id="menu-title">Bildad entdecken</strong><button type="button" class="menu-close" data-menu-close autofocus>Schließen</button></div><nav aria-label="Seitennavigation"><a href="/funktionen">Funktionen</a><a href="/#beispiel">Rechner</a><a href="/#ablauf">Start</a><a href="/preise" aria-current="page">Preise</a><a href="/#faq">FAQ</a></nav><a class="button primary" href="/#warteliste">Zugang anfragen</a></dialog>
 <main class="wrap">
   <div class="head">
     <p class="eyebrow">Preise</p>
@@ -138,4 +138,4 @@ function setBilling(mode) {
 }
 document.querySelectorAll('[data-billing]').forEach(button => button.addEventListener('click', () => setBilling(button.dataset.billing)));
 </script>
-<script defer src="/assets/common.b2b6f632a7.js"></script><script defer src="/assets/rechner.cb654caacc.js"></script></body></html>
+<script defer src="/assets/common.11b92cac6f.js"></script><script defer src="/assets/rechner.cb654caacc.js"></script></body></html>
