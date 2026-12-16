@@ -83,7 +83,7 @@ def write(name,extension,content):
     digest=hashlib.sha256(content.encode()).hexdigest()[:10]
     path=assets/(name+'.'+digest+'.'+extension);path.write_text(content)
     return '/assets/'+path.name
-common=(root/'campaign.js').read_text()+'\n'+(root/'viewer.js').read_text()
+common=(root/'campaign.js').read_text()+'\n'+(root/'viewer.js').read_text()+'\n'+(root/'navigation.js').read_text()
 (root/'common.js').write_text(common)
 paths={}
 for name,source in [('common',common),('landing',(root/'landing.js').read_text()),('galerie',(root/'galerie.js').read_text()),('rechner',(root/'rechner.js').read_text())]:
