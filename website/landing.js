@@ -81,3 +81,63 @@ form.addEventListener('submit', async event => {
     message.focus();
   }
 });
+
+
+// Native page scrolling drives the pinned how-it-works section; no scroll interception.
+(() => {
+  const track = document.querySelector('.workflow-track');
+  if (!track) return;
+  const frame = track.querySelector('.workflow-sticky');
+  const buttons = [...track.querySelectorAll('[data-workflow-step]')];
+  const panels = [...track.querySelectorAll('.workflow-visual')];
+  const desktop = matchMedia('(min-width: 761px)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let active = 0;
+  let queued = false;
+  let instantFrame;
+  function select(index, instant = false) {
+    if (instant) {
+      cancelAnimationFrame(instantFrame);
+      frame.classList.add('is-instant');
+    }
+    active = index;
+    buttons.forEach((button, i) => {
+      if (i === index) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+      panels[i].classList.toggle('is-active', i === index);
+      panels[i].classList.toggle('is-before', i < index);
+      panels[i].inert = i !== index;
+      panels[i].setAttribute('aria-hidden', String(i !== index));
+    });
+    if (instant) instantFrame = requestAnimationFrame(() => {
+      instantFrame = requestAnimationFrame(() => frame.classList.remove('is-instant'));
+    });
+  }
+  function update() {
+    queued = false;
+    if (!desktop.matches) return;
+    const top = parseFloat(getComputedStyle(frame).top);
+    const distance = track.offsetHeight - frame.offsetHeight;
+    if (distance <= 0) return;
+    const progress = (top - track.getBoundingClientRect().top) / distance;
+    const next = Math.max(0, Math.min(2, Math.floor(progress * 3)));
+    if (next !== active) select(next);
+  }
+  buttons.forEach((button, index) => button.addEventListener('click', event => {
+    select(index, event.detail === 0 || reduced.matches);
+    if (!desktop.matches) return;
+    const top = parseFloat(getComputedStyle(frame).top);
+    const distance = track.offsetHeight - frame.offsetHeight;
+    const progress = (index + 0.5) / buttons.length;
+    window.scrollTo({top: scrollY + track.getBoundingClientRect().top - top + distance * progress, behavior: 'instant'});
+  }));
+  addEventListener('scroll', () => {
+    if (!queued && desktop.matches) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
+  }, {passive: true});
+  addEventListener('resize', update);
+  desktop.addEventListener('change', update);
+  update();
+})();

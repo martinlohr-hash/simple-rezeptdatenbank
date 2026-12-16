@@ -109,3 +109,10 @@ Alle Preise netto zzgl. MwSt., pro Monat.
 - Vorbereiten des vollständigen öffentlichen Deploy-Pakets: `python3 scripts/prepare-website-deploy.py`. Danach im ausgegebenen Verzeichnis `vercel deploy --prod --yes`. Das Paket enthält ausdrücklich `/admin`, `/preise`, `/impressum` und alle öffentlichen Assets; `supabase/` und `auth-mails/` bleiben lokal. Nicht aus dem Repo-Root deployen (das ist die App-Konfiguration).
 - Live-Deployment: `dpl_3KeutuWjRvgg5mTzYJqQnzXA7yC8`, Alias `https://getbildad.com`.
 - Validiert: neun isolierte Tests (acht zur Anmeldefunktion, einer zur Admin-Kampagnenauswertung); Galerie, Vergrößerung/Escape, Preislinks mit Quellenkennungen, Formularfehler und Erfolgszustand auf lokaler Test-API; Desktop und 390-px-Ansicht; Links, Assets, JavaScript. Live-API ohne Einwilligung liefert 400, Preflight 204, Admin ohne Anmeldung 401. Keine echten Testmails ohne gesonderte Freigabe verschickt.
+
+## „Wie funktioniert es?“ (16.12.2026)
+
+- Abschnitt `#ablauf`: drei fixierte Schritte links, roter Punkt am aktiven Schritt, Bildwechsel rechts beim normalen Scrollen oder beim Anklicken eines Schritts. Auf dem Handy stehen Liste und Bild untereinander, die Schritte sind anklickbar.
+- Bilder vorläufig aus `website/media/app-artikel.jpg`, `app-rezept.jpg` und `app-dashboard.jpg`; Martin sucht die endgültigen Bilder noch aus. Austausch in den drei `.workflow-visual`-Elementen in `website/index.html`.
+- Umsetzung ohne zusätzliche Bibliothek in `landing.css` und `landing.js`; Tastatur wechselt ohne Bewegung, reduzierte Bewegung nutzt nur eine kurze Überblendung.
+- Browserprüfung: 1440, 1024, 768, 390 und 320 px; Scrollen vorwärts/rückwärts, Klicks, Tastatur, reduzierte Bewegung, kein horizontaler Überlauf und keine JavaScript-Fehler.
