@@ -325,6 +325,20 @@ input:checked+.slider:before{transform:translateX(16px)}
 .shop-act{flex-shrink:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:none;background:var(--b-f1f5f9,#f1f5f9);border-radius:10px;cursor:pointer;font-size:18px;line-height:1;color:var(--t-64748b,#64748b);-webkit-tap-highlight-color:transparent;transition:background-color .12s ease-out}
 .shop-act:active{background:var(--b-e2e8f0,#e2e8f0)}
 .shop-act.danger{color:var(--t-dc2626,#dc2626);background:var(--b-fef2f2,#fef2f2)}
+
+.settings-screen{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink)}
+.settings-screen[open]{display:flex;flex-direction:column}.settings-screen::backdrop{background:var(--paper)}
+.settings-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px max(24px,calc((100vw - 1200px)/2));background:#fff;border-bottom:1px solid var(--line);flex-shrink:0}
+.settings-header>div{min-width:0}.settings-header .settings-note{overflow-wrap:anywhere}.settings-header h1{font-size:28px;line-height:1.2;letter-spacing:-.7px}.settings-header .settings-note{margin:0 0 4px}
+.settings-close{width:48px;height:48px;flex-shrink:0}.settings-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:28px 24px max(40px,env(safe-area-inset-bottom))}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:24px;max-width:1200px;margin:auto}
+.settings-card{overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}.settings-card h2{font-size:20px;letter-spacing:-.3px;margin:0 0 22px}.settings-subtitle{font-size:14px;margin:0 0 12px}
+.settings-fields{border:0;padding:0;margin:0;display:grid;gap:18px;min-width:0}.settings-field{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600;min-width:0}
+.settings-field input,.settings-field textarea{width:100%;min-width:0;border:1px solid var(--control-line);border-radius:8px;padding:11px 12px;font:inherit;font-weight:400;background:#fff}.settings-field textarea{resize:vertical}
+.settings-unit{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400}.settings-unit input{flex:1;min-width:0}.settings-unit>span{white-space:nowrap}
+.settings-thresholds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.settings-note{font-size:13px;line-height:1.6;color:var(--muted);margin:10px 0 16px}.settings-error{max-width:1200px;margin:0 auto 20px;color:var(--caution)}
+.settings-fields>.btn{justify-self:start;min-height:44px}.settings-card .btn{max-width:100%;white-space:normal}.settings-card input{min-width:0}.settings-card [role=status]{overflow-wrap:anywhere}
+@media(max-width:760px){.settings-header{padding:16px 20px}.settings-header h1{font-size:24px}.settings-scroll{padding:20px 16px 40px}.settings-grid{grid-template-columns:1fr;gap:16px}.settings-card{padding:20px}.settings-thresholds{gap:8px}.settings-thresholds .settings-unit{gap:4px}.settings-thresholds input{padding:10px 7px}}
 </style>
 </head>
 <body>
@@ -350,11 +364,11 @@ const fmtPct = (n) => (n||0).toFixed(1).replace('.',',')+' %';
 const fmtKg = (n) => (n||0).toFixed(3).replace('.',',')+'  kg';
 
 // Eine Wareneinsatz-Ampel für alle Ansichten. Ziel kommt aus ⚙ (App setzt WE_CTX.target bei jedem Render).
-const WE_CTX = { target: 28 };
+const WE_CTX = { target: 28, warning: null, alarm: null };
 const WE_CRIT_GAP = 10; // Prozentpunkte über Ziel → kritisch
 const DB_CTX = { target: 6.5 };
 const targetDBCtx = () => DB_CTX.target;
-const weLimits = (target=WE_CTX.target) => ({ok: target, crit: target + WE_CRIT_GAP});
+const weLimits = (target=WE_CTX.target) => ({ideal:target, ok:target+(WE_CTX.warning??WE_CTX.target)-WE_CTX.target, crit:target+(WE_CTX.alarm??(WE_CTX.target+WE_CRIT_GAP))-WE_CTX.target});
 function ampelWE(pct, target=WE_CTX.target) {
   const {ok, crit} = weLimits(target);
   if (pct <= ok) return 'green';
@@ -368,7 +382,7 @@ const REC_FILTER_LABEL = {...WE_LABEL, over:'Wareneinsatz über Ziel', lowdb:'DB
 const recipeMatchesFilter = (r, f) => {
   if (!f) return true;
   if (r.archiv) return false;
-  if (f==='over') return ampelWE(r.wePct)!=='green';
+  if (f==='over') return r.wePct>weLimits().ideal;
   if (f==='lowdb') return r.kanal!=='liefer' && (r.dbNetto||0) < targetDBCtx();
   return ampelWE(r.wePct)===f;
 };
@@ -1870,11 +1884,11 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
     const k = art && z.menge ? pricePerUnit(art, z.variantLief)*z.menge*toBaseMultiplier(z.einheit)/yieldFactor(z) : 0;
     return {name: art?.name || z.name || '?', k};
   }).filter(d=>d.k>0).sort((a,b)=>b.k-a.k).slice(0,3);
-  const target = weLimits().ok;
+  const target = weLimits().ideal;
   const status = ampelWE(wePct);
   const dbUber = !isLiefer && parseFloat(form.vkUber)>0
     ? channelDB({...form, kanal:'laden', vkBrutto:parseFloat(form.vkBrutto)||0, vkUber:parseFloat(form.vkUber), mwst:parseInt(form.mwst)}, weEuro, deliveryRate).liefer : null;
-  const vkForTarget = weEuro>0 ? weEuro/(target/100)*mwstFactor : 0;
+  const vkForTarget = weEuro>0 && target>0 ? weEuro/(target/100)*mwstFactor : 0;
   const canSave = form.name.trim() && form.vkBrutto && (!isNew||!!form.kategorie);
   useEffect(()=>{ window.scrollTo(0,0); },[]);
   useEffect(()=>{
@@ -3083,101 +3097,129 @@ function DataBackup({bare=false}={}) {
   );
 }
 
-function SettingsModal({account, categories, recipes, client, onClose, isConnected, syncError, deliveryRate, setDeliveryRate, warnDays, setWarnDays, alertDays, setAlertDays, targetWePct, setTargetWePct, targetDB, setTargetDB}) {
-  return (
-    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <h3>Einstellungen</h3>
-          <button aria-label="Schließen" className="btn btn-ghost" onClick={onClose}><Icon name="x"/></button>
-        </div>
-        <div className="modal-body">
-
-          {/* Verbindungsstatus */}
-          {(()=>{
-            if (!syncError) return null;
-            const bg = 'var(--soft)', border = 'var(--line)', dot = 'var(--caution)', textColor = 'var(--caution)', label = 'Synchronisierung gestört';
-            return (
-              <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',borderRadius:8,marginBottom:22,background:bg,border:`1px solid ${border}`}}>
-                <span style={{width:8,height:8,borderRadius:'50%',background:dot,flexShrink:0,display:'inline-block'}}/>
-                <span style={{fontSize:13,fontWeight:600,color:textColor,flex:1}}>{label}</span>
-                <span style={{fontSize:12,color:'var(--caution)'}}>{syncError}</span>
-              </div>
-            );
-          })()}
-
-          <Disclosure title="Rezeptkategorien" summary="Standardkategorien und eigene Kategorien verwalten">
-            <RecipeCategoryManager categories={categories} recipes={recipes} client={client}/>
-          </Disclosure>
-
-          {/* Zielwerte */}
-          <div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',textTransform:'uppercase',letterSpacing:'.4px',marginBottom:10}}>Zielwerte</div>
-          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
-            <span style={{fontSize:13,color:'var(--t-374151,#374151)',flex:1}}>Wareneinsatz-Ziel (ab +10 Punkten kritisch)</span>
-            <input type="number" value={targetWePct} min={0} max={100} step={1}
-              onChange={e=>setTargetWePct(parseFloat(e.target.value)||0)}
-              style={{width:64,padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:14,fontWeight:600,textAlign:'right'}}/>
-            <span style={{fontSize:13,color:'var(--t-566373,#566373)',width:48}}>% WE</span>
-          </div>
-          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
-            <span style={{fontSize:13,color:'var(--t-374151,#374151)',flex:1}}>Deckungsbeitrag-Ziel / Sandwich</span>
-            <input type="number" value={targetDB} min={0} step={0.1}
-              onChange={e=>setTargetDB(parseFloat(e.target.value)||0)}
-              style={{width:64,padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:14,fontWeight:600,textAlign:'right'}}/>
-            <span style={{fontSize:13,color:'var(--t-566373,#566373)',width:48}}>€ netto</span>
-          </div>
-          <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:4}}>Erscheinen im Dashboard als Soll-Marke.</div>
-
-          {/* Seltener gebraucht: eingeklappt, aktueller Stand in der Kopfzeile */}
-          <Disclosure title="Lieferdienst" summary={`Uber Eats Provision ${deliveryRate||30} %`}>
-            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6}}>
-              <span style={{fontSize:13,color:'var(--t-374151,#374151)',flex:1}}>Uber Eats Provision</span>
-              <input type="number" value={deliveryRate||30} min={0} max={100} step={1}
-                onChange={e=>setDeliveryRate(parseFloat(e.target.value)||0)}
-                style={{width:64,padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:14,fontWeight:600,textAlign:'right'}}/>
-              <span style={{fontSize:13,color:'var(--t-566373,#566373)',width:48}}>%</span>
-            </div>
-            <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>Der Lieferdienst-VK wird so berechnet, dass der Deckungsbeitrag netto gleich bleibt.</div>
-          </Disclosure>
-
-          <Disclosure title="Preis-Aktualität" summary={`gelb nach ${warnDays||90}, rot nach ${alertDays||180} Tagen`}>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:8}}>
-            <div style={{background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fde68a,#fde68a)',borderRadius:8,padding:'12px 14px'}}>
-              <div style={{fontSize:11,fontWeight:600,color:'var(--t-92400e,#92400e)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:8}}>Warnung (gelb) nach</div>
-              <div style={{display:'flex',alignItems:'center',gap:6}}>
-                <input type="number" value={warnDays||90} min={1} step={1}
-                  onChange={e=>setWarnDays(parseInt(e.target.value)||90)}
-                  style={{width:60,padding:'5px 8px',border:'1px solid var(--d-fde68a,#fde68a)',borderRadius:6,fontSize:14,fontWeight:600,background:'var(--b-fff,#fff)',textAlign:'right'}}/>
-                <span style={{fontSize:13,color:'var(--t-92400e,#92400e)'}}>Tage</span>
-              </div>
-            </div>
-            <div style={{background:'var(--b-fef2f2,#fef2f2)',border:'1px solid var(--d-fecaca,#fecaca)',borderRadius:8,padding:'12px 14px'}}>
-              <div style={{fontSize:11,fontWeight:600,color:'var(--t-991b1b,#991b1b)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:8}}>Alarm (rot) nach</div>
-              <div style={{display:'flex',alignItems:'center',gap:6}}>
-                <input type="number" value={alertDays||180} min={1} step={1}
-                  onChange={e=>setAlertDays(parseInt(e.target.value)||180)}
-                  style={{width:60,padding:'5px 8px',border:'1px solid var(--d-fecaca,#fecaca)',borderRadius:6,fontSize:14,fontWeight:600,background:'var(--b-fff,#fff)',textAlign:'right'}}/>
-                <span style={{fontSize:13,color:'var(--t-991b1b,#991b1b)'}}>Tage</span>
-              </div>
-            </div>
-          </div>
-          <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)'}}>Pro Artikel einzeln überschreibbar (z.B. Tagespreis = 1 Tag).</div>
-          </Disclosure>
-
-          <Disclosure title="Datensicherung" summary="Alle Daten als Datei sichern oder einspielen">
-            <DataBackup bare/>
-          </Disclosure>
-
-          <Disclosure title="Konto & Team" summary={account.email}>
-            <AccountTeam {...account}/>
-          </Disclosure>
-        </div>
-        <div className="modal-footer">
-          <button className="btn btn-primary" onClick={onClose}>Fertig</button>
-        </div>
+function settingsValues({deliveryRate=30,targetDB=7,targetWePct=22,warningWePct=null,alarmWePct=null}) {
+  return {deliveryRate,targetDB,targetWePct,warningWePct:warningWePct??targetWePct,alarmWePct:alarmWePct??Math.min(100,targetWePct+10)};
+}
+function settingsValuesError(v) {
+  if(Object.values(v).some(n=>typeof n!=='number'||!Number.isFinite(n)))return 'Bitte alle Werte vollständig eingeben.';
+  if(v.deliveryRate<0||v.deliveryRate>=100)return 'Die Delivery-Gebühr muss zwischen 0 und unter 100 % liegen.';
+  if(v.targetDB<0)return 'Der Deckungsbeitrag darf nicht negativ sein.';
+  if(v.targetWePct<0||v.alarmWePct>100||v.targetWePct>v.warningWePct||v.warningWePct>v.alarmWePct)return 'Für den Wareneinsatz gilt: 0 ≤ Ideal ≤ Warnung ≤ Alarm ≤ 100 %.';
+  return '';
+}
+function BusinessSettings({account,client}) {
+  const [profile,setProfile]=useState({name:account.betriebName||'',address:'',email:''});
+  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[loadError,setLoadError]=useState(false);
+  const canEdit=account.rolle==='inhaber';
+  const cache='simple_business_profile_'+(account.betriebId||'local');
+  const load=useCallback(async()=>{
+    setLoading(true);setLoadError(false);
+    try{
+      if(client){const result=await callFn(client,'bildad-betrieb',{action:'read',betrieb_id:account.betriebId});setProfile(result.profile);}
+      else{const saved=localStorage.getItem(cache);if(saved)setProfile(JSON.parse(saved));}
+    }catch(e){setMessage(e.message);setLoadError(true);}finally{setLoading(false);}
+  },[client,account.betriebId,cache]);
+  useEffect(()=>{load();},[load]);
+  const save=async e=>{
+    e.preventDefault();setBusy(true);setMessage('');
+    try{
+      let saved={name:profile.name.trim(),address:profile.address.trim(),email:profile.email.trim()};
+      if(client)saved=(await callFn(client,'bildad-betrieb',{action:'save',betrieb_id:account.betriebId,profile:saved})).profile;
+      else localStorage.setItem(cache,JSON.stringify(saved));
+      setProfile(saved);account.onBetriebChange?.(saved.name);setMessage('Betriebsdaten gespeichert.');
+    }catch(e){setMessage(e.message);}finally{setBusy(false);}
+  };
+  return <form onSubmit={save}>
+    <fieldset disabled={loading||busy||loadError||!canEdit} className="settings-fields">
+      <label className="settings-field">Name<input required maxLength={120} value={profile.name} onChange={e=>setProfile(p=>({...p,name:e.target.value}))}/></label>
+      <label className="settings-field">Adresse<textarea rows={3} maxLength={1000} value={profile.address} onChange={e=>setProfile(p=>({...p,address:e.target.value}))} placeholder="Straße, Hausnummer, PLZ, Ort"/></label>
+      <label className="settings-field">E-Mail<input type="email" maxLength={254} value={profile.email} onChange={e=>setProfile(p=>({...p,email:e.target.value}))} placeholder="Kontaktadresse des Betriebs"/></label>
+      {canEdit&&<button className="btn btn-primary" type="submit">{busy?'Speichert …':'Betrieb speichern'}</button>}
+    </fieldset>
+    {loading&&<p role="status" className="settings-note">Betriebsdaten werden geladen …</p>}
+    {!canEdit&&<p className="settings-note">Die Betriebsdaten können von Inhabern geändert werden.</p>}
+    {loadError&&<button className="btn btn-secondary" type="button" onClick={load}>Erneut laden</button>}
+    {message&&<p role="status" className="settings-note">{message}</p>}
+  </form>;
+}
+function PlanSettings({account,client}) {
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const portal=async()=>{
+    setBusy(true);setMessage('');
+    try{
+      if(!client)throw Error('Die Planverwaltung benötigt eine Verbindung zu deinem Konto.');
+      const {url}=await callFn(client,'stripe-portal',{});
+      const target=new URL(url);
+      if(target.protocol!=='https:'||target.hostname!=='billing.stripe.com')throw Error('Ungültiger Link zur Planverwaltung.');
+      window.location.assign(target.href);
+    }catch(e){setMessage(e.message);setBusy(false);}
+  };
+  return <div>
+    <p style={{fontSize:24,fontWeight:700,marginBottom:8}}>{PLAN_NAME[account.plan]||account.plan||'Basic'}</p>
+    <p className="settings-note">{account.standorte||1} Standort{(account.standorte||1)===1?'':'e'}</p>
+    <p className="settings-note">Plan und Standorte ändern, Zahlungsart verwalten, Rechnungen herunterladen oder kündigen.</p>
+    {account.rolle==='inhaber'?<button className="btn btn-secondary" disabled={busy} onClick={portal}>{busy?'Öffnet Stripe …':'Plan bei Stripe verwalten'}</button>:<p className="settings-note">Die Planverwaltung steht dem Inhaber zur Verfügung.</p>}
+    {message&&<p role="status" className="settings-note">{message}</p>}
+  </div>;
+}
+function GlobalVariablesSettings({values,onSave}) {
+  const [form,setForm]=useState(()=>settingsValues(values)),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  useEffect(()=>{setForm(settingsValues(values));},[values.deliveryRate,values.targetDB,values.targetWePct,values.warningWePct,values.alarmWePct]);
+  const field=(key,label,unit,min=0,max=100)=><label className="settings-field">{label}<span className="settings-unit"><input type="number" required min={min} max={max} step="0.1" value={form[key]} onChange={e=>setForm(p=>({...p,[key]:e.target.value}))}/><span>{unit}</span></span></label>;
+  const save=async e=>{
+    e.preventDefault();const next=Object.fromEntries(Object.entries(form).map(([k,v])=>[k,v===''?NaN:Number(v)]));
+    const error=settingsValuesError(next);if(error){setMessage(error);return;}
+    setBusy(true);setMessage('');try{await onSave(next);setMessage('Globale Variablen gespeichert.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
+  };
+  return <form onSubmit={save}><fieldset disabled={busy} className="settings-fields">
+    {field('deliveryRate','Delivery-Gebühr','%',0,99.9)}
+    {field('targetDB','Deckungsbeitrag pro Hauptgericht','€ netto',0,1000000)}
+    <div><h3 className="settings-subtitle">Ziel-Wareneinsätze</h3><div className="settings-thresholds">
+      {field('targetWePct','Ideal','%')}{field('warningWePct','Warnung','%')}{field('alarmWePct','Alarm','%')}
+    </div><p className="settings-note">Ideal ist die Zielmarke. Oberhalb von Warnung wird die Ampel orange, oberhalb von Alarm rot.</p></div>
+    <button className="btn btn-primary" type="submit">{busy?'Speichert …':'Globale Variablen speichern'}</button>
+  </fieldset>{message&&<p role="status" className="settings-note">{message}</p>}</form>;
+}
+function PriceAgeSettings({warnDays,alertDays,onSave}) {
+  const [form,setForm]=useState({warnDays,alertDays}),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  useEffect(()=>setForm({warnDays,alertDays}),[warnDays,alertDays]);
+  const save=async e=>{e.preventDefault();const w=Number(form.warnDays),a=Number(form.alertDays);if(!Number.isInteger(w)||!Number.isInteger(a)||w<1||a<w){setMessage('Bitte ganze Tage eingeben: Alarm muss mindestens so spät wie Warnung sein.');return;}setBusy(true);setMessage('');try{await onSave({warnDays:w,alertDays:a});setMessage('Preis-Aktualität gespeichert.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
+  return <form onSubmit={save}><fieldset className="settings-fields" disabled={busy}>
+    <label className="settings-field">Warnung nach<span className="settings-unit"><input type="number" min="1" required step="1" value={form.warnDays} onChange={e=>setForm(p=>({...p,warnDays:e.target.value}))}/><span>Tagen</span></span></label>
+    <label className="settings-field">Alarm nach<span className="settings-unit"><input type="number" min="1" required step="1" value={form.alertDays} onChange={e=>setForm(p=>({...p,alertDays:e.target.value}))}/><span>Tagen</span></span></label>
+    <p className="settings-note">Pro Artikel weiterhin einzeln überschreibbar, z. B. für Tagespreise.</p><button className="btn btn-primary" type="submit">{busy?'Speichert …':'Preis-Aktualität speichern'}</button>
+  </fieldset>{message&&<p role="status" className="settings-note">{message}</p>}</form>;
+}
+function SettingsModal({account,categories,recipes,client,onClose,syncError,values,onSaveVariables,warnDays,alertDays,onSavePriceAge}) {
+  const ref=useRef(null);
+  const closeRef=useRef(null);
+  useEffect(()=>{
+    const previous=document.activeElement,overflow=document.body.style.overflow;
+    ref.current.showModal();document.body.style.overflow='hidden';closeRef.current?.focus();
+    return ()=>{ref.current?.close();document.body.style.overflow=overflow;previous?.focus?.();};
+  },[]);
+  const keyDown=e=>{
+    e.stopPropagation();
+    if(e.key!=='Tab')return;
+    const items=[...ref.current.querySelectorAll('button,a[href],input,select,textarea,[tabindex]')].filter(el=>!el.matches(':disabled')&&el.tabIndex>=0&&el.getClientRects().length);
+    const first=items[0],last=items[items.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
+  };
+  return ReactDOM.createPortal(<dialog ref={ref} className="settings-screen" onKeyDown={keyDown} aria-labelledby="settings-title" onCancel={e=>{e.preventDefault();onClose();}}>
+    <header className="settings-header"><div><p className="settings-note">{account.betriebName||'Dein Betrieb'}</p><h1 id="settings-title">Einstellungen</h1></div><button ref={closeRef} type="button" className="btn btn-ghost settings-close" onClick={onClose} aria-label="Einstellungen schließen"><Icon name="x" size={24}/></button></header>
+    <div className="settings-scroll">{syncError&&<p role="alert" className="settings-error">Synchronisierung gestört: {syncError}</p>}
+      <div className="settings-grid">
+        <section className="settings-card"><h2>Betrieb</h2><BusinessSettings account={account} client={client}/></section>
+        <section className="settings-card"><h2>Plan</h2><PlanSettings account={account} client={client}/></section>
+        <section className="settings-card"><h2>Globale Variablen</h2><GlobalVariablesSettings values={values} onSave={onSaveVariables}/></section>
+        <section className="settings-card"><h2>Preis-Aktualität</h2><PriceAgeSettings warnDays={warnDays} alertDays={alertDays} onSave={onSavePriceAge}/></section>
+        <section className="settings-card"><h2>Rezeptkategorien</h2><RecipeCategoryManager categories={categories} recipes={recipes} client={client}/></section>
+        <section className="settings-card"><h2>Konto &amp; Team</h2><AccountTeam {...account}/></section>
+        <section className="settings-card"><h2>Datensicherung</h2><DataBackup bare/></section>
       </div>
     </div>
-  );
+  </dialog>,document.body);
 }
 
 // ── SUPPLIER TAB ──────────────────────────────────────────────────────────────
@@ -4278,7 +4320,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           </div>
         </div>
         <div style={{marginTop:12,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',lineHeight:1.6}}>
-          Ampel: grün ≤ {SOLL} %, orange bis {SOLL+WE_CRIT_GAP} %, rot darüber. Berücksichtigt: alle aktiven Rezepte mit 7 % MwSt, Rezepte mit 19 % MwSt sind ausgeblendet.
+          Ampel: grün ≤ {weLimits(SOLL).ok} %, orange bis {weLimits(SOLL).crit} %, rot darüber. Berücksichtigt: alle aktiven Rezepte mit 7 % MwSt, Rezepte mit 19 % MwSt sind ausgeblendet.
         </div>
       </>)}
 
@@ -4390,7 +4432,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
           })}
         </div>
         <div style={{marginTop:12,fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>
-          Wareneinsatz in € pro Stück, absteigend sortiert. Farbe folgt dem Wareneinsatz-Ziel (grün ≤ {SOLL} %, orange bis {SOLL+WE_CRIT_GAP} %, rot darüber). Berücksichtigt: alle aktiven Rezepte mit 7 % MwSt, Rezepte mit 19 % MwSt sind ausgeblendet.
+          Wareneinsatz in € pro Stück, absteigend sortiert. Farbe folgt dem Wareneinsatz-Ziel (grün ≤ {weLimits(SOLL).ok} %, orange bis {weLimits(SOLL).crit} %, rot darüber). Berücksichtigt: alle aktiven Rezepte mit 7 % MwSt, Rezepte mit 19 % MwSt sind ausgeblendet.
         </div>
       </>)}
 
@@ -7988,6 +8030,10 @@ function App({client, account}) {
   const [alertDays, setAlertDays] = useLS('simple_alert_days', 180);
   const [targetWePct, setTargetWePct] = useLS('simple_target_we', 22);
   const [targetDB,    setTargetDB]    = useLS('simple_target_db', 7);
+  const [warningWePct,setWarningWePct]=useLS('simple_warning_we',null);
+  const [alarmWePct,setAlarmWePct]=useLS('simple_alarm_we',null);
+  const globalDataRef=useRef({});
+  const globalQueue=useRef(Promise.resolve());
   const [shopping,     setShopping]     = useLS('simple_shopping', []);
   const [eventItems,   setEventItems]   = useLS('simple_event', []);
   const [evName,       setEvName]       = useLS('simple_event_name', '');
@@ -8102,6 +8148,8 @@ function App({client, account}) {
         try {
           const st = await client.from('settings').select('data').eq('id','global').maybeSingle();
           const d = st.data?.data;
+          globalDataRef.current=d||{};
+          setWarningWePct(d?.warningWePct??null);setAlarmWePct(d?.alarmWePct??null);
           if (d) {
             if (d.deliveryRate!=null) setDeliveryRate(d.deliveryRate);
             if (d.warnDays!=null)     setWarnDays(d.warnDays);
@@ -8167,15 +8215,34 @@ function App({client, account}) {
   }, [taskSnooze, client, addToast]);
 
   // ── Globale Einstellungen geräteübergreifend speichern ──
-  const syncSettings = useCallback(async (patch) => {
-    if (!client) return;
-    const data = {deliveryRate, warnDays, alertDays, targetWePct, targetDB, haccpDevices, haccpSchedule, ...patch};
-    try {
-      const {error} = await client.from('settings').upsert([{id:'global', data}]);
-      if (error) throw error;
-      setSyncStatus('ok');
-    } catch(e) { setSyncStatus('error'); setSyncError(e.message); addToast('error', `Einstellung nicht synchronisiert: ${e.message}`); }
-  }, [client, deliveryRate, warnDays, alertDays, targetWePct, targetDB, haccpDevices, haccpSchedule, addToast]);
+  const syncSettings = useCallback((patch) => {
+    const task=async()=>{
+      if(!client)return true;
+      const defaults={deliveryRate,warnDays,alertDays,targetWePct,targetDB,haccpDevices,haccpSchedule};
+      try{
+        const existing=await client.from('settings').select('data').eq('id','global').maybeSingle();
+        if(existing.error)throw existing.error;
+        const before=existing.data?.data;
+        const data={...defaults,...(before||globalDataRef.current),...patch};
+        const result=before
+          ?await client.from('settings').update({data}).eq('id','global').eq('data',JSON.stringify(before)).select('data').maybeSingle()
+          :await client.from('settings').insert({id:'global',data}).select('data').single();
+        if(result.error)throw result.error;
+        if(!result.data)throw Error('Einstellungen wurden zwischenzeitlich geändert. Bitte neu laden und erneut speichern.');
+        globalDataRef.current=data;setSyncStatus('ok');return true;
+      }catch(e){setSyncStatus('error');setSyncError(e.message);addToast('error',`Einstellung nicht synchronisiert: ${e.message}`);return false;}
+    };
+    const pending=globalQueue.current.then(task,task);globalQueue.current=pending;return pending;
+  },[client,deliveryRate,warnDays,alertDays,targetWePct,targetDB,haccpDevices,haccpSchedule,addToast]);
+  const saveGlobalVariables=async next=>{
+    const error=settingsValuesError(next);if(error)throw Error(error);
+    if(!await syncSettings(next))throw Error('Nicht gespeichert. Die bisherigen Werte bleiben erhalten.');
+    setDeliveryRate(next.deliveryRate);setTargetDB(next.targetDB);setTargetWePct(next.targetWePct);setWarningWePct(next.warningWePct);setAlarmWePct(next.alarmWePct);
+  };
+  const savePriceAge=async next=>{
+    if(!await syncSettings(next))throw Error('Nicht gespeichert. Die bisherigen Werte bleiben erhalten.');
+    setWarnDays(next.warnDays);setAlertDays(next.alertDays);
+  };
 
   // Setter, die lokal + (falls verbunden) nach Supabase schreiben
   const mkSyncSetter = (setter, key) => (val) => { setter(val); syncSettings({[key]: val}); };
@@ -8331,6 +8398,7 @@ function App({client, account}) {
     : {c:'var(--t-16a34a,#16a34a)', label:'Synchronisiert'};
 
   WE_CTX.target = targetWePct;
+  WE_CTX.warning=warningWePct;WE_CTX.alarm=alarmWePct;
   DB_CTX.target = targetDB;
   const warnCount  = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
   const staleCount = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
@@ -8482,16 +8550,11 @@ function App({client, account}) {
       </div>
       {isMobile&&<MobileNav tab={tab} setTab={setTab} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} onGo={goSearch}/>}
       {appImpactModal&&<ImpactModal {...appImpactModal} onClose={()=>setAppImpactModal(null)}/>}
-      {showSettings&&<SettingsModal
-        categories={categories} recipes={recipes} client={client}
-        account={account}
-        isConnected={!!client}
-        syncError={syncStatus==='error'?syncError:''}
-        deliveryRate={deliveryRate} setDeliveryRate={setDeliveryRateSync}
-        warnDays={warnDays} setWarnDays={setWarnDaysSync} alertDays={alertDays} setAlertDays={setAlertDaysSync}
-        targetWePct={targetWePct} setTargetWePct={setTargetWePctSync} targetDB={targetDB} setTargetDB={setTargetDBSync}
-        onClose={()=>setShowSettings(false)}
-      />}
+      {showSettings&&<SettingsModal account={account} categories={categories} recipes={recipes} client={client}
+        syncError={syncStatus==='error'?syncError:''} values={{deliveryRate,targetDB,targetWePct,warningWePct,alarmWePct}}
+        onSaveVariables={saveGlobalVariables} warnDays={warnDays} alertDays={alertDays} onSavePriceAge={savePriceAge}
+        onClose={()=>setShowSettings(false)}/>}
+
       <CommandPalette open={showSearch} onClose={()=>setShowSearch(false)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers}
         onGo={goSearch}/>
       <Toasts toasts={toasts} onDismiss={dismissToast}/>
@@ -8622,13 +8685,13 @@ function TarifWahl({client, rolle, betriebName, preisliste, aboStatus, onSignOut
     <div className="auth-wrap"><div className="auth-card">
       <img src="brand/Bildad-Walzeichen.svg" alt="Bildad" style={{height:40,width:'auto',alignSelf:'flex-start'}}/>
       <h1 style={{fontSize:24,fontWeight:700,margin:'20px 0 8px',textWrap:'balance'}}>
-        {aboStatus==='offen' ? 'Tarif wählen' : 'Dein Abo ist nicht aktiv'}
+        {aboStatus==='offen' ? 'Plan wählen' : 'Dein Abo ist nicht aktiv'}
       </h1>
       {rolle!=='inhaber' ? <>
-        <p style={{fontSize:15,color:'var(--muted)',margin:'0 0 20px'}}>Für {betriebName} ist noch kein Tarif aktiv. Bitte die Inhaberin oder den Inhaber, einen Tarif zu buchen.</p>
+        <p style={{fontSize:15,color:'var(--muted)',margin:'0 0 20px'}}>Für {betriebName} ist noch kein Plan aktiv. Bitte die Inhaberin oder den Inhaber, einen Plan zu buchen.</p>
       </> : <>
         <p style={{fontSize:15,color:'var(--muted)',margin:'0 0 16px'}}>
-          {preisliste==='warteliste' ? 'Mit deinem Wartelistenpreis zahlst du monatlich dauerhaft den Jahrespreis.' : 'Wähl den Tarif für '+betriebName+'.'} Alle Preise netto zzgl. MwSt.
+          {preisliste==='warteliste' ? 'Mit deinem Wartelistenpreis zahlst du monatlich dauerhaft den Jahrespreis.' : 'Wähl den Plan für '+betriebName+'.'} Alle Preise netto zzgl. MwSt.
         </p>
         {preisliste!=='warteliste' && (
           <div role="group" aria-label="Abrechnung" style={{display:'flex',gap:8,marginBottom:12}}>
@@ -8685,24 +8748,11 @@ function AccountTeam({client, email, rolle, betriebName, betriebId, plan, stando
     } catch(err) { setMsg({err:true, text:err.message}); }
     setBusy(false);
   };
-  const [portalMsg, setPortalMsg] = useState('');
-  const portal = async () => {
-    setPortalMsg('Einen Moment …');
-    try { window.location.href = (await callFn(client, 'stripe-portal', {})).url; }
-    catch(err) { setPortalMsg(err.message); }
-  };
   return (
     <div style={{marginTop:4}}>
       <div style={{fontSize:14,marginBottom:4}}>Angemeldet als <strong>{email}</strong></div>
       <div style={{fontSize:14,color:'var(--muted)',marginBottom:12}}>{ROLLEN[rolle]||rolle} bei {betriebName}</div>
       <button className="btn btn-secondary btn-sm" onClick={onSignOut}>Abmelden</button>
-      <div style={{fontSize:14,fontWeight:700,margin:'20px 0 4px'}}>Tarif</div>
-      <div style={{fontSize:14,color:'var(--muted)'}}>{PLAN_NAME[plan]||plan}{standorte>1 ? ` · ${standorte} Standorte` : ''}</div>
-      {rolle==='inhaber' && hatAbo && <>
-        <button className="btn btn-secondary btn-sm" style={{marginTop:8}} onClick={portal}>Abo &amp; Rechnungen</button>
-        <div style={{fontSize:13,color:'var(--muted)',marginTop:6}}>Tarif und Standorte ändern, Zahlungsart, Rechnungen herunterladen, kündigen.</div>
-        {portalMsg && <div role="status" style={{fontSize:14,marginTop:6}}>{portalMsg}</div>}
-      </>}
       {rolle==='inhaber' && !teamFrei && (
         <div style={{marginTop:20,padding:'12px 14px',background:'var(--soft)',borderRadius:10}}>
           <div style={{fontSize:14,fontWeight:700}}>Teammitglieder einladen</div>
@@ -8793,7 +8843,7 @@ function Root() {
         <p role="status" style={{fontSize:15,color:'var(--muted)',margin:0}}>Das dauert meist nur ein paar Sekunden.</p>
       </div></div>
     : <TarifWahl client={client} rolle={member.rolle} betriebName={b.name||''} preisliste={b.preisliste} aboStatus={aboStatus} onSignOut={signOut}/>;
-  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, onSignOut:signOut};
+  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
   return <App key={member.betrieb_id} client={client} account={account}/>;
 }
 
