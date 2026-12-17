@@ -23,3 +23,12 @@ Vollflächiger nativer Dialog in der obersten Browser-Ebene, über `document.bod
 ## Prüfung
 
 `node --test scripts/test-settings.cjs scripts/test-business-profile.mjs` prüft alte/neue Ampelgrenzen, Validierung, Delivery-Kalkulation, Erhalt anderer Einstellungen, Schreibfehler und konkurrierende Änderungen sowie Betriebsrechte und Transaktions-Rollback. Isolierte Browserprüfungen decken Vollbild/oberste Ebene, Fokus, Escape/X, alle Bereiche, Formulare, Desktop/390/320 px sowie Betriebsprofil-Aufrufe und Stripe-Weiterleitung mit Testantworten ab. Die echte Profil-SQL-Abfrage wurde mit EXPLAIN (ohne Ausführung) geprüft. Keine echten Betriebsprofile, Pläne oder Abrechnungsdaten wurden zum Test verändert.
+
+## Korrektur: Profilformat und Mitarbeiterformular (17.12.2026)
+
+- Ursache des Ladefehlers: Die Profilwerte waren als JSON-String statt als JSON-Objekt gespeichert. Adresse und E-Mail waren vorhanden, aber über JSON-Feldzugriffe nicht lesbar.
+- `bildad-betrieb` baut das Objekt nun direkt in SQL mit `jsonb_build_object` aus einzeln gebundenen Textwerten. Der Leseweg versteht außerdem ältere kodierte Profile und Arrays aus wiederholten alten Speichervorgängen. Andere Objektfelder bleiben beim Speichern erhalten.
+- `scripts/repair-business-profile-json.sql` normalisiert die betroffenen bestehenden String-Profile ohne Änderung ihrer Inhalte. Vergleich des ursprünglichen Werts schützt vor Überschreiben zwischenzeitlicher Änderungen. Keine Änderungen an Name, Plan oder Abrechnung.
+- Die Tests modellieren nun auch den tatsächlichen gespeicherten JSON-Typ und prüfen Save → unabhängiges Read → erneutes Save. Zusätzlich Browserprüfung Save → Reload mit einer isolierten API.
+- Mitarbeiter-Einladung: beschriftete E-Mail- und Rollenfelder im gleichen Design wie die Betriebsfelder, 46 px Höhe, abgerundete Rahmen und klarer Fokuszustand. Auf schmalen Geräten untereinander. Rollen und Einladungsfunktion unverändert; Testeinladungen nur über eine isolierte API.
+- Bestandskorrektur ausgeführt: ein Profil von JSON-String auf JSON-Objekt normalisiert. Adresse und E-Mail danach in der Datenbank als vorhanden geprüft; die ursprünglichen Inhalte wurden übernommen.
