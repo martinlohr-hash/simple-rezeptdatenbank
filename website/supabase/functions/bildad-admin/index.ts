@@ -1,5 +1,5 @@
 // Bildad · Admin-Dashboard für die Warteliste (getbildad.com/admin)
-// Nur martin@asimple.world: Liste der Wartelisten-Einträge, Knopf „Einladen“
+// Nur martin@asimple.world: Wartelisten-Einträge ansehen, einladen und ohne Benachrichtigung löschen.
 // = neuen Betrieb anlegen, Person als Inhaber zuordnen, Supabase-Einladungsmail schicken.
 import postgres from "npm:postgres@3.4.5";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
@@ -41,7 +41,17 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") return json({ error: "method" }, 405);
 
     const body = await req.json().catch(() => ({}));
-    if (body.action !== "invite" || typeof body.id !== "string") return json({ error: "Unbekannte Aktion." }, 400);
+    if (!["invite", "delete"].includes(body.action) || typeof body.id !== "string") return json({ error: "Unbekannte Aktion." }, 400);
+    if (body.action === "delete") {
+      if (body.confirm_delete !== true) return json({ error: "Bitte das Löschen bestätigen." }, 400);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id))
+        return json({ error: "Ungültige Eintrags-ID." }, 400);
+      // Nur den Wartelisteneintrag entfernen: kein Mail-/Auth-Aufruf, keine Sperrliste.
+      // Die Adresse kann danach den normalen Anmeldeprozess erneut durchlaufen.
+      const [deleted] = await sql`delete from bildad.waitlist where id = ${body.id} returning id`;
+      if (!deleted) return json({ error: "Eintrag nicht gefunden." }, 404);
+      return json({ ok: true, message: "Wartelisteneintrag gelöscht. Keine Benachrichtigung verschickt. Eine erneute Anmeldung ist möglich." });
+    }
     const [w] = await sql`select * from bildad.waitlist where id = ${body.id}`;
     if (!w) return json({ error: "Eintrag nicht gefunden." }, 404);
     if (w.invited_at) return json({ error: "Schon eingeladen." }, 409);

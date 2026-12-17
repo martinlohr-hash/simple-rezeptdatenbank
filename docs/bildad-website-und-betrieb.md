@@ -161,3 +161,12 @@ Alle Preise netto zzgl. MwSt., pro Monat.
 - Bearbeitbare Quellen in `website/`; `python3 scripts/build-website-assets.py` baut die referenzierten Hash-Dateien neu und entfernt pro Route ungenutzte CSS-Selektoren. `--images` erneuert die Bildvarianten mit cwebp (Qualität 85). `prepare-website-deploy.py` führt den Asset-Build automatisch aus und nimmt `/assets` mit ins öffentliche Paket auf.
 - Gemessen im gleichen Browserfenster 1280 × 720: Scrollhöhe von 8.000 auf 4.642 px (rund 42 % kürzer), DOM von 340 auf 218 Elementen. HTML von 22.133 auf 13.619 Byte. Dashboard-JPEG 119.921 Byte, WebP-Varianten 24.438 / 41.610 / 69.882 Byte. Diese Angaben beschreiben Umfang/Ladegewicht, keine garantierte Ladezeit bei Nutzern. Google PageSpeed-Vergleich war wegen HTTP 429 nicht verfügbar.
 - Lokal geprüft: Seiten bei 1280, 390 und 320 px; Scrollbildwechsel; Preisregler; Galerie-Tastatur und Bilddialog/Escape; Monatsrechner mit gültigen und ungültigen Werten; Tarifumschalter; Kampagnen-Linkweitergabe und Anmeldung ausschließlich auf isolierter Test-API. Statische Prüfung von Links, Ankern, Assets, eindeutigen IDs und JavaScript aller drei Seiten.
+
+
+## Wartelisteneinträge im Adminbereich löschen (17.12.2026)
+
+- Jede Zeile unter `/admin` hat „Löschen“, unabhängig vom Bestätigungs-/Einladungsstatus. Vor dem Löschen erscheint eine Bestätigung mit der konkreten Adresse. Abbrechen sendet keine Anfrage.
+- `bildad-admin`: `POST {action:"delete", id, confirm_delete:true}` nach der bestehenden serverseitigen Sitzungs- und Adminprüfung. Löscht ausschließlich den angegebenen Datensatz aus `bildad.waitlist` mittels parametrierter SQL-Abfrage. JWT-Prüfung bleibt aktiviert.
+- Keine Benachrichtigung, keine Supabase-Auth-Aktion und kein Mailversand beim Löschen. Bestehende Konten, Mitgliedschaften und Betriebe bleiben erhalten. Keine Sperrliste: Die E-Mail-Adresse kann sich danach neu anmelden und den normalen Bestätigungsablauf durchlaufen.
+- Auf der Live-Tabelle wurden keine benutzerdefinierten Trigger oder auf sie verweisenden Fremdschlüssel gefunden. Keine Datenbankmigration und keine echten Einträge zur Verifikation gelöscht.
+- Automatisiert: `node --test scripts/test-admin-delete.mjs scripts/test-admin-campaign.mjs scripts/test-waitlist.mjs`. Isoliert geprüft: Admin-Zugriff, Bestätigung, alle Eintragszustände, Fehlermeldungen, ausbleibende Mail-/Auth-Aufrufe und erneute Anmeldung. Browserprüfung mit Test-API: Abbrechen, Fehlererhalt, Zähler, bestehendes Einladen, Desktop und Handy.
