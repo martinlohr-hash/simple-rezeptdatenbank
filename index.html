@@ -1665,12 +1665,140 @@ function RecipeHistory({client, recipe, articles=[], onLoad}) {
   );
 }
 
-function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], deliveryRate=30, client=null}) {
+// Recipe categories: stable keys keep recipe assignments intact when labels change.
+const DEFAULT_RECIPE_CATEGORIES = ['Vorspeisen','Hauptspeisen','Beilagen','Dessert','Heißgetränke','Kaltgetränke'];
+const LEGACY_RECIPE_LABELS = {Sandwiches:'🥪 Sandwiches', Getränke:'☕ Getränke', Catering:'🍽️ Catering', 'Sides & Sweets':'🍰 Sides & Sweets', Weitere:'Weitere Rezepte'};
+function recipeCategory(r) {
+  return (r.kategorie==='Sandwich'?'Sandwiches':r.kategorie) ||
+    (['R001','R002','R003','R004','R005','R006','R007','R008'].includes(r.id) ? 'Sandwiches' :
+     ['R009','R010','R011','R012','R013'].includes(r.id) ? 'Getränke' : 'Weitere');
+}
+function recipeCategoryLabel(key, custom=[]) {
+  return custom.find(c=>c.id===key)?.name || LEGACY_RECIPE_LABELS[key] || key;
+}
+function recipeCategoryOptions(custom=[], current='') {
+  const result = DEFAULT_RECIPE_CATEGORIES.map(id=>({id,name:id}));
+  result.push(...custom.filter(c=>!c.archived));
+  if (current && !result.some(c=>c.id===current)) result.push({id:current,name:recipeCategoryLabel(current,custom)});
+  return result;
+}
+function categoryNameError(name, custom=[], except='') {
+  const value=name.trim().normalize('NFC');
+  if (!value) return 'Bitte einen Namen eingeben.';
+  if (value.length>60) return 'Bitte höchstens 60 Zeichen verwenden.';
+  const same = other=>other.normalize('NFC').toLocaleLowerCase('de')===value.toLocaleLowerCase('de');
+  if (DEFAULT_RECIPE_CATEGORIES.some(same) || Object.keys(LEGACY_RECIPE_LABELS).concat('Sandwich').some(same) || custom.some(c=>c.id!==except&&!c.archived&&same(c.name))) return 'Diese Kategorie gibt es bereits.';
+  return '';
+}
+function useRecipeCategories(client, scope='local') {
+  const [custom,setCustom] = useLS('simple_recipe_categories_'+scope,[]);
+  const [status,setStatus] = useState(client?'loading':'ready');
+  const snapshot = useRef(null);
+  const writing = useRef(false);
+  const load = useCallback(async () => {
+    if (!client) return;
+    setStatus('loading');
+    try {
+      const {data,error} = await client.from('settings').select('data').eq('id','recipe_categories').maybeSingle();
+      if (error) throw error;
+      if (data && !Array.isArray(data.data?.list)) throw new Error('Ungültige Kategoriedaten');
+      snapshot.current=data?.data||null;
+      setCustom(data?.data?.list||[]);
+      setStatus('ready');
+    } catch { setStatus('error'); }
+  },[client,setCustom]);
+  useEffect(()=>{ load(); },[load]);
+  const save = async next => {
+    if (writing.current || status!=='ready') throw new Error('Kategorien sind noch nicht geladen. Bitte erneut laden.');
+    writing.current=true; setStatus('saving');
+    try {
+      if (client) {
+        const data={list:next,revision:uid()};
+        // Compare-and-swap: concurrent edits must never silently overwrite each other.
+        const result=snapshot.current
+          ? await client.from('settings').update({data}).eq('id','recipe_categories').eq('data',JSON.stringify(snapshot.current)).select('data').maybeSingle()
+          : await client.from('settings').insert({id:'recipe_categories',data}).select('data').single();
+        if (result.error || !result.data) {
+          if (!result.data && (!result.error || result.error.code==='23505')) {
+            await load();
+            throw new Error('Kategorien wurden inzwischen geändert. Der aktuelle Stand wurde geladen. Bitte erneut versuchen.');
+          }
+          throw new Error('Kategorien konnten nicht gespeichert werden. Bitte erneut versuchen.');
+        }
+        snapshot.current=result.data.data;
+      }
+      setCustom(next);setStatus('ready');
+    } catch(e) { setStatus(s=>s==='error'?s:'ready');throw e; }
+    finally { writing.current=false; }
+  };
+  return {custom,status,save,reload:load};
+}
+function RecipeCategoryManager({categories,recipes=[],client=null}) {
+  const inputId=React.useId();
+  const [name,setName]=useState('');
+  const [editing,setEditing]=useState(null);
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  const {custom,status,save,reload}=categories;
+  const disabled=busy||status!=='ready';
+  const persist=async next=>{setBusy(true);setMessage('');try{await save(next);return true;}catch(e){setMessage(e.message);return false;}finally{setBusy(false);}};
+  const submit=async e=>{
+    e.preventDefault();
+    const value=name.trim().normalize('NFC');
+    const error=categoryNameError(value,custom,editing||'');
+    if(error){setMessage(error);return;}
+    const old=custom.find(c=>c.archived&&c.name.toLocaleLowerCase('de')===value.toLocaleLowerCase('de'));
+    const next=editing?custom.map(c=>c.id===editing?{...c,name:value}:c)
+      :old?custom.map(c=>c.id===old.id?{...c,name:value,archived:false}:c):[...custom,{id:'cat_'+uid(),name:value}];
+    if(await persist(next)){setName('');setEditing(null);setMessage('Kategorie gespeichert.');}
+  };
+  const remove=async category=>{
+    setMessage('');setBusy(true);
+    try {
+      let used=recipes.some(r=>r.kategorie===category.id);
+      if(client){
+        const {data,error}=await client.from('recipes').select('id').eq('kategorie',category.id).limit(1);
+        if(error)throw new Error('Verwendung konnte nicht geprüft werden. Bitte erneut versuchen.');
+        used=used||data.length>0;
+      }
+      if(used){setMessage('Diese Kategorie wird noch verwendet. Ordne zuerst auch archivierte Rezepte einer anderen Kategorie zu.');return;}
+      // Retain labels for recipe history and any assignment made on another device.
+      await save(custom.map(c=>c.id===category.id?{...c,archived:true}:c));
+      if(editing===category.id){setEditing(null);setName('');}
+      setMessage('Kategorie entfernt.');
+    }catch(e){setMessage(e.message);}finally{setBusy(false);}
+  };
+  return <div>
+    <p style={{fontSize:13,color:'var(--muted)',lineHeight:1.6,marginBottom:12}}>Für deinen Betrieb: {DEFAULT_RECIPE_CATEGORIES.join(', ')}. Eigene Kategorien kannst du ergänzen und umbenennen. Bestehende Rezeptzuordnungen bleiben erhalten.</p>
+    {status==='loading'&&<p role="status">Kategorien werden geladen …</p>}
+    {status==='error'&&<div role="alert">Kategorien konnten nicht geladen werden. <button className="btn btn-secondary btn-sm" onClick={reload}>Erneut laden</button></div>}
+    {custom.filter(c=>!c.archived).map(c=>{
+      const used=recipes.some(r=>r.kategorie===c.id);
+      return <div key={c.id} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,padding:'10px 0',borderTop:'1px solid var(--line)'}}>
+        <span style={{flex:'1 1 120px',minWidth:0,overflowWrap:'anywhere'}}>{c.name}</span>
+        <button className="btn btn-secondary btn-sm" disabled={disabled} aria-label={`Kategorie ${c.name} umbenennen`} onClick={()=>{setEditing(c.id);setName(c.name);setMessage('');}}>Umbenennen</button>
+        <button className="btn btn-ghost btn-sm" disabled={disabled||used} aria-label={`Kategorie ${c.name} entfernen`} title={used?'Wird noch von aktiven oder archivierten Rezepten verwendet':undefined} onClick={()=>remove(c)}>Entfernen</button>
+      </div>;
+    })}
+    <form onSubmit={submit} style={{marginTop:12}}>
+      <label htmlFor={inputId} style={{display:'block',fontSize:13,fontWeight:600,marginBottom:6}}>{editing?'Neuer Name':'Eigene Kategorie'}</label>
+      <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+        <input id={inputId} data-recipe-category-name value={name} onChange={e=>setName(e.target.value)} maxLength={60} placeholder="z. B. Frühstück" disabled={disabled} style={{flex:'1 1 160px',minWidth:0,padding:10,border:'1px solid var(--line)',borderRadius:7}}/>
+        <button type="submit" className="btn btn-primary" disabled={disabled||!name.trim()}>{editing?'Speichern':'Hinzufügen'}</button>
+        {editing&&<button type="button" className="btn btn-ghost" disabled={disabled} onClick={()=>{setEditing(null);setName('');}}>Abbrechen</button>}
+      </div>
+    </form>
+    {message&&<p role="status" style={{fontSize:13,marginTop:10,lineHeight:1.5}}>{message}</p>}
+  </div>;
+}
+
+function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], deliveryRate=30, client=null, categories, recipes=[]}) {
   const isNew = !recipe.id;
   const [form, setForm] = useState({
-    name:'', vkBrutto:0, vkUber:'', weEuro:0, mwst:7, anzahl:'', brot:'', archiv:false, zutaten:[], kategorie:'Sandwiches', personen:'', ernaehrung:'Omnivore', kanal:'laden', ...recipe,
+    name:'', vkBrutto:0, vkUber:'', weEuro:0, mwst:7, anzahl:'', brot:'', archiv:false, zutaten:[], kategorie:isNew?'Hauptspeisen':recipe.kategorie, personen:'', ernaehrung:'Omnivore', kanal:'laden', ...recipe,
   });
   const f = (k,v) => setForm(p=>({...p,[k]:v}));
+  const [manageCategories,setManageCategories] = useState(false);
 
   const activeArts = useMemo(()=>articles.filter(a=>!a.archiv).sort((a,b)=>a.name.localeCompare(b.name,'de')),[articles]);
 
@@ -1743,15 +1871,14 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
               <input type="text" value={form.name} onChange={e=>f('name',e.target.value)} placeholder="Rezeptname" autoFocus={isNew}/>
             </div>
             <div className="form-row"><label>Kategorie</label>
-              <select value={form.kategorie||'Sandwiches'} onChange={e=>f('kategorie',e.target.value)}>
-                <option value="Sandwiches">🥪 Sandwiches</option>
-                <option value="Getränke">☕ Getränke</option>
-                <option value="Catering">🍽️ Catering</option>
-                <option value="Sides & Sweets">🍰 Sides &amp; Sweets</option>
-                <option value="Weitere">Weitere</option>
+              <select aria-label="Kategorie" value={form.kategorie||''} onChange={e=>f('kategorie',e.target.value)}>
+                {!form.kategorie&&<option value="">Ohne Kategorie (bisher)</option>}
+                {recipeCategoryOptions(categories.custom,form.kategorie).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setManageCategories(v=>!v)} aria-expanded={manageCategories}>Kategorien verwalten</button>
             </div>
           </div>
+          {manageCategories&&<div className="card" style={{padding:14,marginBottom:16}}><RecipeCategoryManager categories={categories} recipes={recipes} client={client}/></div>}
           <div className="form-grid">
             <div className="form-row"><label>{isLiefer?'VK Brutto Lieferdienst':'VK Brutto'}</label>
               <input type="number" value={form.vkBrutto||''} onChange={e=>f('vkBrutto',e.target.value)} step="0.10" placeholder="0,00"/>
@@ -1949,7 +2076,8 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
   );
 }
 
-function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pendingFilter=null, onPendingFilterClear, upsert, del, articles=[], templates=[], deliveryRate=30, client=null}) {
+function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pendingFilter=null, onPendingFilterClear, upsert, del, articles=[], templates=[], deliveryRate=30, client=null, categories}) {
+  const [manageCategories,setManageCategories] = useState(false);
   const [detail, setDetail] = useState(null);
   const [modal, setModal] = useState(null);
   const [showArchiv, setShowArchiv] = useState(false);
@@ -2006,16 +2134,14 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
     setDetail(null);
   };
 
-  if (modal!==null) return <RecipeModal key={modal.id||'neu'} recipe={modal} onSave={saveRecipe} onClose={closeRecipe} articles={articles} templates={templates} deliveryRate={deliveryRate} client={client}/>;
+  if (modal!==null) return <RecipeModal key={modal.id||'neu'} recipe={modal} onSave={saveRecipe} onClose={closeRecipe} articles={articles} templates={templates} deliveryRate={deliveryRate} client={client} categories={categories} recipes={recipes}/>;
 
   const visibleRecipes = recipes.filter(r=>(showArchiv||!r.archiv) && recipeMatchesFilter(r, weFilter) && (!q || searchScore(r.name, q)>0));
-  const getKat = r => (r.kategorie==='Sandwich'?'Sandwiches':r.kategorie) ||
-    (['R001','R002','R003','R004','R005','R006','R007','R008'].includes(r.id) ? 'Sandwiches' :
-     ['R009','R010','R011','R012','R013'].includes(r.id) ? 'Getränke' : 'Weitere');
-  const KAT_LABELS = {Sandwiches:'🥪 Sandwiches', Getränke:'☕ Getränke', Catering:'🍽️ Catering', 'Sides & Sweets':'🍰 Sides & Sweets', Weitere:'Weitere Rezepte'};
+  const getKat = recipeCategory;
+  const KAT_LABELS = Object.fromEntries([...DEFAULT_RECIPE_CATEGORIES,...recipes.map(getKat)].map(k=>[k,recipeCategoryLabel(k,categories.custom)]));
   const ERNAEHRUNG_ICON = {Omnivore:'🍖', Vegetarisch:'🥕', Vegan:'🌱'};
   const usedKats = [...new Set(visibleRecipes.map(getKat))];
-  const katOrder = ['Sandwiches','Getränke','Sides & Sweets','Catering',...usedKats.filter(k=>!['Sandwiches','Getränke','Sides & Sweets','Catering'].includes(k))];
+  const katOrder = [...new Set([...DEFAULT_RECIPE_CATEGORIES,...categories.custom.map(c=>c.id),'Sandwiches','Getränke','Sides & Sweets','Catering',...usedKats])];
   const cats = katOrder.filter(k=>usedKats.includes(k)).map(k=>({label:KAT_LABELS[k]||k, kat:k}));
 
   return (
@@ -2045,8 +2171,10 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
         <input className="search" placeholder="Rezept suchen …" value={q} onChange={e=>setQ(e.target.value)} aria-label="Rezepte durchsuchen" style={{marginLeft:8}}/>
         {weFilter&&<button className="chip" onClick={()=>setWeFilter(null)} style={{marginLeft:8}} title="Filter aufheben">
           Nur: {REC_FILTER_LABEL[weFilter]} <Icon name="x" size={12}/></button>}
-        <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>openRecipe({})}>+ Neues Rezept</button>
+        <button className="btn btn-secondary" style={{marginLeft:'auto'}} onClick={()=>setManageCategories(v=>!v)} aria-expanded={manageCategories}>Kategorien verwalten</button>
+        <button className="btn btn-primary" onClick={()=>openRecipe({})}>+ Neues Rezept</button>
       </div>
+      {manageCategories&&<div className="card" style={{padding:20,marginBottom:20}}><RecipeCategoryManager categories={categories} recipes={recipes} client={client}/></div>}
       {cats.map(cat=>{
         const recs = sortBy(visibleRecipes.filter(r=>getKat(r)===cat.kat), sort, recVal);
         if(!recs.length) return null;
@@ -2929,7 +3057,7 @@ function DataBackup({bare=false}={}) {
   );
 }
 
-function SettingsModal({account, onClose, isConnected, syncError, deliveryRate, setDeliveryRate, warnDays, setWarnDays, alertDays, setAlertDays, targetWePct, setTargetWePct, targetDB, setTargetDB}) {
+function SettingsModal({account, categories, recipes, client, onClose, isConnected, syncError, deliveryRate, setDeliveryRate, warnDays, setWarnDays, alertDays, setAlertDays, targetWePct, setTargetWePct, targetDB, setTargetDB}) {
   return (
     <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
       <div className="modal">
@@ -2951,6 +3079,10 @@ function SettingsModal({account, onClose, isConnected, syncError, deliveryRate, 
               </div>
             );
           })()}
+
+          <Disclosure title="Rezeptkategorien" summary="Standardkategorien und eigene Kategorien verwalten">
+            <RecipeCategoryManager categories={categories} recipes={recipes} client={client}/>
+          </Disclosure>
 
           {/* Zielwerte */}
           <div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',textTransform:'uppercase',letterSpacing:'.4px',marginBottom:10}}>Zielwerte</div>
@@ -7689,6 +7821,7 @@ function useSwipeBack(enabled) {
 }
 
 function App({client, account}) {
+  const categories = useRecipeCategories(client, account?.betriebId||'local');
   const [tab, setTabRaw] = useState(()=>tabFromHash() ?? 0);
   const tabRef = useRef(tab); tabRef.current = tab;
   // Vor dem Bereichswechsel den alten Bildschirm festhalten (für „Zurück wischen“)
@@ -8220,7 +8353,7 @@ function App({client, account}) {
           syncFav={syncFav}
         />}
         {tab===2&&<InvoiceTab articles={articles} setArticles={setArticles} priceLog={priceLog} setPriceLog={setPriceLog} upsert={upsert} suppliers={suppliers} recipes={recipes}/>}
-        {tab===3&&<RecipeTab client={client} recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} pendingFilter={pendingRecipeFilter} onPendingFilterClear={()=>setPendingRecipeFilter(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}
+        {tab===3&&<RecipeTab categories={categories} client={client} recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} pendingFilter={pendingRecipeFilter} onPendingFilterClear={()=>setPendingRecipeFilter(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}
           pendingModal={pendingRecipeModal} onPendingClear={()=>setPendingRecipeModal(null)}
         />}
         {tab===4&&<VPTab vps={vps} setVPs={setVPs} articles={articles} setArticles={setArticles} upsert={upsert}
@@ -8244,6 +8377,7 @@ function App({client, account}) {
       {isMobile&&<MobileNav tab={tab} setTab={setTab} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} onGo={goSearch}/>}
       {appImpactModal&&<ImpactModal {...appImpactModal} onClose={()=>setAppImpactModal(null)}/>}
       {showSettings&&<SettingsModal
+        categories={categories} recipes={recipes} client={client}
         account={account}
         isConnected={!!client}
         syncError={syncStatus==='error'?syncError:''}
