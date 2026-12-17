@@ -32,3 +32,12 @@ Vollflächiger nativer Dialog in der obersten Browser-Ebene, über `document.bod
 - Die Tests modellieren nun auch den tatsächlichen gespeicherten JSON-Typ und prüfen Save → unabhängiges Read → erneutes Save. Zusätzlich Browserprüfung Save → Reload mit einer isolierten API.
 - Mitarbeiter-Einladung: beschriftete E-Mail- und Rollenfelder im gleichen Design wie die Betriebsfelder, 46 px Höhe, abgerundete Rahmen und klarer Fokuszustand. Auf schmalen Geräten untereinander. Rollen und Einladungsfunktion unverändert; Testeinladungen nur über eine isolierte API.
 - Bestandskorrektur ausgeführt: ein Profil von JSON-String auf JSON-Objekt normalisiert. Adresse und E-Mail danach in der Datenbank als vorhanden geprüft; die ursprünglichen Inhalte wurden übernommen.
+
+## Persönlicher Name und Begrüßung (17.12.2026)
+
+- Vor der Erweiterung war im geprüften Inhaberkonto kein Name gespeichert, nur die E-Mail-Adresse. E-Mail-Präfixe werden nicht als Namen geraten.
+- Einstellungen → Konto & Team → „Dein Name“ speichert `user_metadata.display_name` über `auth.updateUser` für das eigene angemeldete Konto. Die Begrüßung im Desktop- und Handy-Dashboard verwendet den Vornamen. Ohne Namen bleibt die bisherige Tageszeit-Begrüßung, ergänzt um „Namen ergänzen“.
+- Bestehende Namen aus `display_name`, `full_name` oder `name` werden angezeigt. Beim Laden wird das Nutzerprofil zusätzlich aus Supabase aktualisiert; Speichern aktualisiert die Begrüßung unmittelbar.
+- Team-Einladungen fragen Name, E-Mail und Rolle ab. Der Endpoint `bildad-einladen` prüft den Namen, aktiven Inhaber und Pro/Multistore serverseitig. Neue Konten erhalten den Namen in den Einladungs-Metadaten. Bei bestehenden Konten wird nur ein fehlender Name ergänzt; bereits selbst gewählte Namen und andere Profilwerte bleiben erhalten.
+- Namens-Metadaten dienen ausschließlich der Anzeige. Rollen, Betrieb und Plan werden weiter unabhängig aus den bisherigen Datenbanktabellen geprüft. Keine Schemaänderung und keine automatischen Namensänderungen an Bestandskonten.
+- Tests: `scripts/test-user-names.mjs` sowie isolierter Browserdurchlauf für Speichern/Fehler/Neuladen, sofortige persönliche Begrüßung, Desktop/Handy und Namenspflicht bei Einladungen. Keine echten Testeinladungen versandt.

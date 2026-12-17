@@ -4044,6 +4044,37 @@ function DataChecksCard({recipes, vps, articles, onNavigateToRecipe, onNavigateT
 }
 
 const greeting = (d=new Date()) => { const h=d.getHours(); return h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'; };
+// Display-only user metadata. Roles and permissions continue to come from membership.
+function userDisplayName(user) {
+  const metadata=user?.user_metadata||{};
+  return [metadata.display_name,metadata.full_name,metadata.name].find(v=>typeof v==='string'&&v.trim())?.trim()||'';
+}
+function personalGreeting(name='',date=new Date()) {
+  const first=typeof name==='string'?name.trim().split(/\s+/)[0]:'';
+  return greeting(date)+(first?', '+first:'')+'.';
+}
+function UserNameSettings({client,userName='',onUserNameChange}) {
+  const [name,setName]=useState(userName),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  useEffect(()=>setName(userName),[userName]);
+  const save=async e=>{
+    e.preventDefault();const value=name.trim().normalize('NFC');
+    if(!value||value.length>100){setMessage('Bitte einen Namen mit höchstens 100 Zeichen eingeben.');return;}
+    if(!client?.auth){setMessage('Bitte melde dich an, um deinen Namen zu speichern.');return;}
+    setBusy(true);setMessage('');
+    try{
+      const {data,error}=await client.auth.updateUser({data:{display_name:value}});
+      if(error)throw error;
+      if(!data?.user)throw Error('Der Name konnte nicht gespeichert werden.');
+      onUserNameChange?.(data.user);setName(userDisplayName(data.user));setMessage('Dein Name wurde gespeichert.');
+    }catch(e){setMessage(e.message);}finally{setBusy(false);}
+  };
+  return <form onSubmit={save} style={{marginBottom:24}}><fieldset className="settings-fields" disabled={busy}>
+    <label className="settings-field">Dein Name<input type="text" autoComplete="name" required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Vor- und Nachname"/></label>
+    <p className="settings-note" style={{margin:0}}>Im Dashboard begrüßen wir dich mit deinem Vornamen.</p>
+    <button className="btn btn-primary" type="submit">{busy?'Speichert …':'Namen speichern'}</button>
+  </fieldset>{message&&<p role="status" className="settings-note">{message}</p>}</form>;
+}
+
 
 function NewMenu({onNewArticle, onNewRecipe, onNewVP}) {
   const [open, setOpen] = React.useState(false);
@@ -4067,7 +4098,7 @@ function NewMenu({onNewArticle, onNewRecipe, onNewVP}) {
   );
 }
 
-function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+function DashboardTab({userName='',onEditProfile,recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
   const [isMobile, setIsMobile] = React.useState(()=>window.innerWidth<768);
   React.useEffect(()=>{const h=()=>setIsMobile(window.innerWidth<768);window.addEventListener('resize',h,{passive:true});return()=>window.removeEventListener('resize',h);},[]);
   const [view, setView] = React.useState('db');
@@ -4182,7 +4213,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
   const heute = new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
   if (isMobile) return (
-    <MobileDashboardView
+    <MobileDashboardView userName={userName} onEditProfile={onEditProfile}
       recipes={recipes} articles={articles} vps={vps} priceLog={priceLog}
       warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
       onNewArticle={onNewArticle} onNewRecipe={onNewRecipe}
@@ -4208,7 +4239,7 @@ function DashboardTab({recipes, articles, vps=[], priceLog=[], onNewArticle, onN
     <div className="tab-content">
       <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:12,marginBottom:16}}>
         <div>
-          <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{greeting()}.</h2>
+          <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{personalGreeting(userName)}</h2>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
           <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:2}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} · Stand {new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</div>
         </div>
         <NewMenu onNewArticle={onNewArticle} onNewRecipe={onNewRecipe} onNewVP={onNewVP}/>
@@ -4922,7 +4953,7 @@ function MobileNav({tab, setTab, recipes, articles, vps, suppliers, onGo}) {
   );
 }
 
-function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertDays, targetWePct=22, targetDB=7,
+function MobileDashboardView({userName='',onEditProfile,recipes, articles, vps, priceLog, warnDays, alertDays, targetWePct=22, targetDB=7,
   onNewArticle, onNewRecipe, onEditArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
 
   const SOLL = targetWePct;
@@ -4963,7 +4994,7 @@ function MobileDashboardView({recipes, articles, vps, priceLog, warnDays, alertD
     <div style={{paddingBottom:8}}>
 
       <div style={{marginBottom:12}}>
-        <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.3px'}}>{greeting()}.</div>
+        <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.3px'}}>{personalGreeting(userName)}</div>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
         <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</div>
       </div>
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Heute zu erledigen</div>
@@ -8482,7 +8513,7 @@ function App({client, account}) {
         {!isMobile&&TABS[tab].sub&&(
           <div className="page-head"><h1>{TABS[tab].name}</h1><p>{TABS[tab].sub}</p></div>
         )}
-        {tab===0&&<DashboardTab recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
+        {tab===0&&<DashboardTab userName={account.userName} onEditProfile={()=>setShowSettings(true)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
           taskCtl={{snz:taskSnooze, hide:hideTask, restore:restoreTasks}}
           todayTasks={buildTodayTasks({orderDue:orderDueToday({suppliers, list:shopping, articles, bestandRows}), bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
@@ -8736,10 +8767,10 @@ function TarifWahl({client, rolle, betriebName, preisliste, aboStatus, onSignOut
   );
 }
 
-function AccountTeam({client, email, rolle, betriebName, betriebId, plan, standorte, hatAbo, onSignOut}) {
+function AccountTeam({client, userName='',onUserNameChange,email,rolle, betriebName, betriebId, plan, standorte, hatAbo, onSignOut}) {
   const teamFrei = planAb(plan, 'pro');
   const [team, setTeam] = useState(null);
-  const [inv, setInv] = useState({email:'', rolle:'mitarbeiter'});
+  const [inv, setInv] = useState({name:'',email:'', rolle:'mitarbeiter'});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const load = useCallback(async () => {
@@ -8750,13 +8781,14 @@ function AccountTeam({client, email, rolle, betriebName, betriebId, plan, stando
   const invite = async e => {
     e.preventDefault(); setBusy(true); setMsg(null);
     try {
-      const data = await callFn(client, 'bildad-einladen', {email:inv.email, rolle:inv.rolle});
-      setMsg({text: data.message}); setInv({email:'', rolle:'mitarbeiter'}); load();
+      const data = await callFn(client, 'bildad-einladen', {name:inv.name,email:inv.email,rolle:inv.rolle});
+      setMsg({text: data.message}); setInv({name:'',email:'', rolle:'mitarbeiter'}); load();
     } catch(err) { setMsg({err:true, text:err.message}); }
     setBusy(false);
   };
   return (
     <div style={{marginTop:4}}>
+      <UserNameSettings client={client} userName={userName} onUserNameChange={onUserNameChange}/>
       <div style={{fontSize:14,marginBottom:4}}>Angemeldet als <strong>{email}</strong></div>
       <div style={{fontSize:14,color:'var(--muted)',marginBottom:12}}>{ROLLEN[rolle]||rolle} bei {betriebName}</div>
       <button className="btn btn-secondary btn-sm" onClick={onSignOut}>Abmelden</button>
@@ -8777,6 +8809,9 @@ function AccountTeam({client, email, rolle, betriebName, betriebId, plan, stando
         <form onSubmit={invite} className="team-invite">
           <h3 className="settings-subtitle">Person einladen</h3>
           <fieldset className="settings-fields" disabled={busy}>
+            <label className="settings-field" htmlFor="inv-name">Name
+              <input id="inv-name" type="text" autoComplete="off" required maxLength={100} placeholder="Vor- und Nachname" value={inv.name} onChange={e=>setInv(p=>({...p,name:e.target.value}))}/>
+            </label>
             <div className="team-invite-fields">
               <label className="settings-field" htmlFor="inv-email">E-Mail-Adresse
                 <input id="inv-email" type="email" autoComplete="email" required placeholder="name@beispiel.de" value={inv.email} onChange={e=>setInv(p=>({...p,email:e.target.value}))}/>
@@ -8804,7 +8839,13 @@ function Root() {
   const [member, setMember] = useState(undefined);           // {betrieb_id, rolle, betrieb:{name, plan, abo_status …}} | null
   const [reload, setReload] = useState(0);
   useEffect(()=>{
-    client.auth.getSession().then(({data})=>setSession(data.session));
+    client.auth.getSession().then(async({data})=>{
+      setSession(data.session);
+      if(data.session){
+        const {data:latest}=await client.auth.getUser();
+        if(latest?.user)setSession(current=>current?.user.id===latest.user.id?{...current,user:latest.user}:current);
+      }
+    });
     const {data:{subscription}} = client.auth.onAuthStateChange((ev, s)=>{ setSession(s); if (ev==='PASSWORD_RECOVERY') setNeedPw(true); });
     return ()=>subscription.unsubscribe();
   }, [client]);
@@ -8855,7 +8896,7 @@ function Root() {
         <p role="status" style={{fontSize:15,color:'var(--muted)',margin:0}}>Das dauert meist nur ein paar Sekunden.</p>
       </div></div>
     : <TarifWahl client={client} rolle={member.rolle} betriebName={b.name||''} preisliste={b.preisliste} aboStatus={aboStatus} onSignOut={signOut}/>;
-  const account = {client, email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
+  const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
   return <App key={member.betrieb_id} client={client} account={account}/>;
 }
 
