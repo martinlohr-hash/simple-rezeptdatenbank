@@ -5265,11 +5265,102 @@ function orderText(sup, items, next) {
   return `Hallo${sup?.name?' '+sup.name:''},\n\n${head}${sup?.kdnr?` (Kundennr. ${sup.kdnr})`:''}:\n\n${lines.join('\n')}\n\nVielen Dank!`;
 }
 
+function shoppingArticleSuggestions(articles,query,limit=7) {
+  if (!query.trim()) return [];
+  return articles.filter(a=>!a.archiv).map(article=>({article,score:searchScore(article.name+' '+allSuppliers(article).map(s=>s.lief||'').join(' '),query)}))
+    .filter(r=>r.score>0).sort((a,b)=>b.score-a.score||a.article.name.localeCompare(b.article.name,'de')||a.article.id.localeCompare(b.article.id))
+    .slice(0,limit).map(r=>r.article);
+}
+function shoppingManualEntry(articles,text,selectedId=null,free=false) {
+  const raw=text.trim();
+  if (!raw) return null;
+  const active=articles.filter(a=>!a.archiv);
+  const exact=active.filter(a=>a.name.trim().toLocaleLowerCase('de')===raw.toLocaleLowerCase('de'));
+  const article=free?null:active.find(a=>a.id===selectedId)||(exact.length===1?exact[0]:null);
+  return {raw,artId:article?.id||null,menge:null,einheit:null,checked:false,manualSupplier:null};
+}
+function ShoppingArticleInput({articles,onAdd}) {
+  const id=React.useId();
+  const inputRef=useRef(null);
+  const rootRef=useRef(null);
+  const listRef=useRef(null);
+  const [text,setText]=useState('');
+  const [selectedId,setSelectedId]=useState(null);
+  const [free,setFree]=useState(false);
+  const [open,setOpen]=useState(false);
+  const [active,setActive]=useState(-1);
+  const matches=useMemo(()=>shoppingArticleSuggestions(articles,text),[articles,text]);
+  const expanded=open&&!!text.trim();
+  const selected=articles.find(a=>a.id===selectedId&&!a.archiv);
+  const optionId=i=>id+'-option-'+i;
+  const choose=index=>{
+    const article=matches[index];
+    if(article){setText(article.name);setSelectedId(article.id);setFree(false);}
+    else{setSelectedId(null);setFree(true);}
+    setOpen(false);setActive(-1);inputRef.current?.focus();
+  };
+  const add=()=>{
+    const entry=shoppingManualEntry(articles,text,selectedId,free);
+    if(!entry)return;
+    onAdd(entry);setText('');setSelectedId(null);setFree(false);setOpen(false);setActive(-1);
+    inputRef.current?.focus();
+  };
+  useEffect(()=>{
+    if(expanded&&active>=0)listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'});
+  },[active,expanded]);
+  useEffect(()=>{
+    if(!expanded)return;
+    const dismiss=e=>{if(!rootRef.current?.contains(e.target)){setOpen(false);setActive(-1);}};
+    document.addEventListener('pointerdown',dismiss);
+    return ()=>document.removeEventListener('pointerdown',dismiss);
+  },[expanded]);
+  const keyDown=e=>{
+    if(e.nativeEvent.isComposing)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      if(!text.trim())return;
+      e.preventDefault();setOpen(true);
+      setActive(i=>e.key==='ArrowDown'?Math.min(expanded?i+1:0,matches.length):Math.max(expanded?(i<0?matches.length:i-1):matches.length,0));
+    }else if(e.key==='Enter'){
+      e.preventDefault();
+      if(expanded&&active>=0&&active<=matches.length)choose(active);else add();
+    }else if(e.key==='Escape'){
+      if(expanded){e.preventDefault();e.stopPropagation();}
+      setOpen(false);setActive(-1);
+    }else if(e.key==='Tab'){setOpen(false);setActive(-1);}
+  };
+  return <div ref={rootRef} style={{margin:'16px 0'}}>
+    <div style={{display:'flex',gap:8,alignItems:'flex-start'}}>
+      <div style={{position:'relative',flex:1,minWidth:0}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)){setOpen(false);setActive(-1);}}}>
+        <input ref={inputRef} type="text" placeholder="Eintrag manuell hinzufügen…" aria-label="Artikel für die Einkaufsliste"
+          role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded?id+'-list':undefined}
+          aria-activedescendant={expanded&&active>=0&&active<=matches.length?optionId(active):undefined} aria-describedby={id+'-hint'}
+          autoComplete="off" value={text} style={{width:'100%'}}
+          onFocus={()=>{if(!selectedId&&!free)setOpen(true);}}
+          onChange={e=>{setText(e.target.value);setSelectedId(null);setFree(false);setActive(-1);setOpen(true);}} onKeyDown={keyDown}/>
+        {expanded&&<div ref={listRef} id={id+'-list'} role="listbox" aria-label="Passende Artikel" style={{position:'absolute',top:'calc(100% + 4px)',left:0,right:0,zIndex:20,maxHeight:'min(320px,40svh)',overflowY:'auto',overscrollBehavior:'contain',background:'var(--b-fff,#fff)',border:'1px solid var(--line)',borderRadius:8,boxShadow:'0 10px 24px #172B2420',padding:4}}>
+          {matches.map((article,index)=><div key={article.id} id={optionId(index)} role="option" aria-selected={active===index}
+            onPointerDown={e=>e.preventDefault()} onPointerMove={e=>{if(e.pointerType==='mouse')setActive(index);}} onClick={()=>choose(index)}
+            style={{padding:'10px 12px',minHeight:48,borderRadius:5,cursor:'pointer',background:active===index?'var(--accent-soft)':undefined,overflowWrap:'anywhere'}}>
+            <div style={{fontWeight:600,fontSize:14}}>{article.name}</div>
+            <div style={{fontSize:12,color:'var(--muted)',marginTop:3}}>{article.lief||'Ohne Lieferant'} · {article.id}{article.g>0?' · '+fmtNum(article.g)+' '+unitLabel(article.e):''}</div>
+          </div>)}
+          <div id={optionId(matches.length)} role="option" aria-selected={active===matches.length}
+            onPointerDown={e=>e.preventDefault()} onPointerMove={e=>{if(e.pointerType==='mouse')setActive(matches.length);}} onClick={()=>choose(matches.length)}
+            style={{padding:'12px',minHeight:44,borderTop:matches.length?'1px solid var(--line)':undefined,borderRadius:5,cursor:'pointer',fontSize:13,overflowWrap:'anywhere',background:active===matches.length?'var(--accent-soft)':undefined}}>
+            „{text.trim()}“ als freien Eintrag übernehmen
+          </div>
+        </div>}
+      </div>
+      <button type="button" className="btn btn-secondary" style={{flexShrink:0}} disabled={!text.trim()} onClick={add}>+ Hinzufügen</button>
+    </div>
+    <p id={id+'-hint'} style={{fontSize:12,color:'var(--muted)',marginTop:6}}>{selected?'Ausgewählt: '+selected.name+' · '+(selected.lief||'ohne Lieferant'):free?'Freier Eintrag – ohne Artikelzuordnung.':'Artikel auswählen oder freien Text hinzufügen.'}</p>
+  </div>;
+}
+
 function ShoppingTab({articles, suppliers=[], bestandRows=[], isMobile=false, list, setList, addToast, onOpenSupplier}) {
   const [apiKey] = useLS('sk_simple_apikey','');
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
-  const [addText, setAddText] = useState('');
   const [editId, setEditId] = useState(null);
 
   const scan = async (file) => {
@@ -5335,13 +5426,7 @@ Setze artId/menge/einheit auf null wenn nicht erkennbar.`;
   const remove = id => setList(prev=>prev.filter(it=>it.id!==id));
   const clearChecked = () => setList(prev=>prev.filter(it=>!it.checked));
   const clearAll = () => { if(window.confirm('Komplette Liste löschen?')) setList([]); };
-  const addManual = () => {
-    const t = addText.trim(); if(!t) return;
-    const key = t.toLowerCase();
-    const found = articles.find(a=>!a.archiv && (a.name.toLowerCase().includes(key)||key.includes(a.name.toLowerCase())));
-    setList(prev=>[...prev,{id:'S'+uid(),raw:t,artId:found?found.id:null,menge:null,einheit:null,checked:false,manualSupplier:null}]);
-    setAddText('');
-  };
+  const addManual = entry => setList(prev=>[...prev,{id:'S'+uid(),...entry}]);
 
   const enriched = list.map(it=>{
     const art = it.artId ? articles.find(a=>a.id===it.artId) : null;
@@ -5550,12 +5635,7 @@ Setze artId/menge/einheit auf null wenn nicht erkennbar.`;
         </div>
       )}
 
-      <div style={{display:'flex',gap:8,margin:'16px 0'}}>
-        <input type="text" placeholder="Eintrag manuell hinzufügen…" value={addText}
-          onChange={e=>setAddText(e.target.value)}
-          onKeyDown={e=>{if(e.key==='Enter')addManual();}}/>
-        <button className="btn btn-secondary" style={{flexShrink:0}} onClick={addManual}>+ Hinzufügen</button>
-      </div>
+      <ShoppingArticleInput articles={articles} onAdd={addManual}/>
 
       {total===0 && !scanning && !suggestions.length &&
         <div className="empty">Noch keine Einkaufsliste. Fotografiere die Tafel oben, um zu starten.</div>}
