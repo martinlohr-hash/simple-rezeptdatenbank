@@ -5,7 +5,7 @@ production release requires --expect-live-sha256 after reconciling its changes.
 """
 from pathlib import Path
 from datetime import datetime, timezone
-import argparse, hashlib, json, shutil, subprocess, sys, tempfile, urllib.request, urllib.error
+import argparse, hashlib, json, shutil, subprocess, sys, tempfile, urllib.request, urllib.error, time
 
 ROOT=Path(__file__).resolve().parents[1]
 DOMAIN='https://app.getbildad.com'
@@ -87,9 +87,16 @@ def main():
  if args.prepare_only:return
  if hashlib.sha256(get(DOMAIN+'/?release-check='+head)).hexdigest()!=prior_hash:raise RuntimeError('Live changed during validation. No deployment sent.')
  subprocess.run(['vercel','deploy','--prod','--yes','--meta','githubCommitSha='+head,'--meta','githubCommitRef=main','--meta','gitDirty=0','--meta','actor=codex','--meta','releaseSource=guarded-main'],cwd=stage,check=True)
- actual=json.loads(get(DOMAIN+'/release.json?release-check='+head))
- html=get(DOMAIN+'/?release-check='+head)
- if actual.get('git_commit')!=head or hashlib.sha256(html).hexdigest()!=release['index_sha256']:raise RuntimeError('Production release verification failed.')
+ # The alias and its CDN locations may become ready a few seconds apart.
+ for attempt in range(6):
+  try:
+   actual=json.loads(get(DOMAIN+'/release.json?release-check='+head+'-'+str(attempt)))
+   html=get(DOMAIN+'/?release-check='+head+'-'+str(attempt))
+   if actual.get('git_commit')!=head or hashlib.sha256(html).hexdigest()!=release['index_sha256']:raise RuntimeError('Production release verification failed.')
+   break
+  except (urllib.error.URLError, RuntimeError):
+   if attempt==5:raise
+   time.sleep(2)
  require_features(html.decode())
  receipt=stage/'verified-production.json'
  receipt.write_text(json.dumps({'url':DOMAIN,'verified_at':datetime.now(timezone.utc).isoformat(),'release':actual},indent=2)+'\n')
