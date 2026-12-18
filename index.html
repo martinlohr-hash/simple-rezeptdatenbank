@@ -346,6 +346,60 @@ input:checked+.slider:before{transform:translateX(16px)}
 .team-invite select{appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2346594F' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 .team-invite .settings-field input:focus-visible,.team-invite .settings-field select:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 @media(max-width:480px){.team-invite-fields{grid-template-columns:1fr}}
+
+/* Mobile dashboard cards: native scroll-snap carousel, no changes to the dock. */
+.mobile-dashboard{padding-bottom:8px;min-width:0}
+.mobile-dashboard h1{font-size:44px;line-height:1.12;letter-spacing:-1.6px;font-weight:700;margin:4px 0 20px}
+.today-carousel{display:flex;gap:12px;width:calc(100% + 16px);padding:0 16px 0 0;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y pinch-zoom}
+.today-carousel::-webkit-scrollbar{display:none}
+.today-carousel:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:28px}
+.today-task-card{flex:0 0 calc(100% - 20px);min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:16px 17px;border-radius:28px;color:#fff;background:linear-gradient(112deg,var(--brand-deep) 0%,var(--brand) 48%,#537A64 100%);scroll-snap-align:start;scroll-snap-stop:normal}
+.today-task-card:only-child{flex-basis:100%}
+.today-task-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
+.today-task-badge{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 10px;border-radius:100px;background:#ffffff20;font-size:12px;font-weight:700;line-height:1.3}
+.today-task-urgent{font-size:11px;font-weight:700;white-space:nowrap}
+.today-task-done{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:44px;height:44px;margin:-8px -8px -8px 0;background:none;color:#fff;border:0;border-radius:50%;cursor:pointer}
+.today-task-done:active{background:#ffffff20}
+.today-task-card h2{font-size:25px;line-height:1.15;letter-spacing:-.4px;overflow-wrap:anywhere;font-weight:700}
+.today-task-description{font-size:14px;line-height:1.5;margin-top:6px;color:#fff;overflow-wrap:anywhere}
+.today-task-actions{display:flex;gap:9px;align-items:stretch;margin-top:3px}
+.today-task-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;border-radius:100px;font:inherit;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere}
+.today-task-open{flex:1;min-width:0;background:var(--accent-soft);color:var(--brand-deep);border:1px solid var(--accent-soft)}
+.today-task-later{flex:0 0 auto;background:transparent;color:var(--accent-soft);border:1px solid #ffffff70}
+.today-task-actions button:active{filter:brightness(.94)}
+.today-task-card button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px}
+.today-task-empty{min-height:150px;gap:8px;justify-content:center;margin-bottom:16px}
+.today-task-empty h2{font-size:22px}
+.today-carousel-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;margin:2px 0 12px;color:var(--muted);font-size:12px}
+.today-carousel-count{font-weight:600;white-space:nowrap}
+.today-carousel-dots{display:flex;align-items:center;justify-content:center}
+.today-carousel-dots button{display:flex;justify-content:center;align-items:center;width:34px;height:44px;border:0;background:none;border-radius:8px;cursor:pointer}
+.today-carousel-dots span{display:block;width:6px;height:6px;border-radius:6px;background:#A4B5A7}
+.today-carousel-dots [aria-current="true"] span{width:16px;background:var(--brand)}
+.today-carousel-hint{display:flex;gap:4px;align-items:center;white-space:nowrap}
+.today-task-restore{display:flex;gap:6px;align-items:center;margin:-4px 0 12px auto;min-height:44px;padding:5px 0;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+.mobile-dashboard .mobile-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.mobile-dashboard .mobile-kpi{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:70px;padding:12px 14px;border:0;border-radius:20px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.mobile-kpi-value{font-size:25px;font-weight:700;letter-spacing:-.5px;line-height:1.05;overflow-wrap:anywhere}
+.mobile-kpi-label{font-size:13px;line-height:1.3;color:var(--muted)}
+.mobile-dashboard .mobile-section-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 9px;font-size:19px;line-height:1.3;font-weight:700;letter-spacing:-.2px}
+.mobile-section-title>span{font-size:12px;font-weight:400;letter-spacing:0;color:var(--muted);flex-shrink:0}
+.mobile-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.mobile-quick-actions button{display:flex;gap:9px;align-items:center;min-height:54px;padding:9px;border:0;border-radius:20px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;line-height:1.3;cursor:pointer;overflow-wrap:anywhere}
+.mobile-card-icon{display:flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;border-radius:11px;background:var(--accent-soft);color:var(--brand-deep)}
+.mobile-data-checks{scroll-margin-top:70px;margin-bottom:18px}
+.mobile-check-list{border-radius:20px;background:#fff;padding:0 12px}
+.mobile-check-list button{display:flex;align-items:center;gap:10px;min-height:60px;width:100%;padding:10px 0;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mobile-check-list button+button{border-top:1px solid var(--line)}
+.mobile-check-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.mobile-check-copy strong{display:block;font-size:14px;line-height:1.35;font-weight:700}
+.mobile-check-copy>span{display:block;font-size:12px;line-height:1.4;margin-top:3px;color:var(--muted)}
+.mobile-dashboard .mobile-more-stats{margin-bottom:18px}
+.mobile-dashboard .mobile-more-stats .mobile-kpis{margin-bottom:0}
+.mobile-dashboard .mobile-secondary-card{border:0!important;border-radius:20px!important;background:#fff!important}
+.mobile-dashboard .mobile-quick-actions button:active,.mobile-dashboard .mobile-kpi:active,.mobile-check-list button:active{background:var(--accent-soft)}
+@media(max-width:359px){.today-carousel-hint{display:none}.today-task-card{padding:15px}.today-task-card h2{font-size:23px}.today-task-actions button{padding-inline:10px}.mobile-quick-actions{gap:9px}.mobile-quick-actions button{gap:7px;font-size:13px}.mobile-dashboard h1{font-size:40px}}
+@media(prefers-reduced-motion:reduce){.today-carousel{scroll-behavior:auto}.today-task-card button{transition:none}}
 </style>
 </head>
 <body>
@@ -800,6 +854,9 @@ function articleMatchesStatus(a, f, warnDays, alertDays) {
 
 // Lucide-Icons (lucide.dev, ISC-Lizenz) – nur die benutzten, eingebettet statt nachgeladen
 const LUCIDE = {
+  'arrow-right':"<path d='M5 12h14m-6-6 6 6-6 6' />",
+  'clock':"<circle cx='12' cy='12' r='10' /><path d='M12 6v6l4 2' />",
+  'plus':"<path d='M12 5v14M5 12h14' />",
   'archive':"<rect width='20' height='5' x='2' y='3' rx='1' /><path d='M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8' /><path d='M10 12h4' />",
   'arrow-down-a-z':"<path d='m3 16 4 4 4-4' /><path d='M7 20V4' /><path d='M20 8h-5' /><path d='M15 10V6.5a2.5 2.5 0 0 1 5 0V10' /><path d='M15 14h5l-5 6h5' />",
   'badge-check':"<path d='M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z' /><path d='m9 12 2 2 4-4' />",
@@ -4019,13 +4076,105 @@ function TodayCard({tasks:all=[], onTask, taskCtl}) {
   );
 }
 
-function DataChecksCard({recipes, vps, articles, onNavigateToRecipe, onNavigateToVP, onEditArticle, onShowUnknownPrices}) {
+// Mobile task cards keep native scrolling, existing task navigation and snooze behavior.
+function mobileTaskPresentation(task) {
+  if (task.go.startsWith('spotcheck:')) {
+    const inventory = task.title.match(/^Inventur „([^“]+)“\s*(.*)$/);
+    if (inventory) return {category:'Inventur', title:inventory[1], description:inventory[2], action:'Zählung öffnen'};
+    const spot = task.title.match(/^Spotcheck (.+?): (.+)$/);
+    if (spot) return {category:'Spotcheck', title:spot[1], description:spot[2].replace(/^./, c=>c.toUpperCase()), action:'Zählung öffnen'};
+  }
+  const categories = {haccp:'HACCP',einkauf:'Einkauf',bestand:'Bestand',we:'Kalkulation',preise:'Einkaufspreise',daten:'Datenprüfung'};
+  return {category:categories[task.go]||'Heute', title:task.title, description:'', action:task.action};
+}
+
+function MobileTodayCarousel({tasks:all=[], onTask, taskCtl}) {
+  const tasks = taskCtl ? all.filter(task=>!isTaskHidden(task, taskCtl.snz)) : all;
+  const hidden = all.length-tasks.length;
+  const [active,setActive] = useState(0);
+  const trackRef = useRef(null), activeRef = useRef(0);
+  const taskIds = tasks.map(task=>taskKeys(task).done).join('\n');
+  const current = Math.min(active, Math.max(0,tasks.length-1));
+  useEffect(()=>{
+    const track=trackRef.current;
+    if (!track) {activeRef.current=0;setActive(0);return;}
+    let frame;
+    const update=()=>{
+      const first=track.firstElementChild;
+      if (!first) return;
+      const stride=first.getBoundingClientRect().width+parseFloat(getComputedStyle(track).columnGap||0);
+      const next=Math.max(0,Math.min(tasks.length-1,Math.round(track.scrollLeft/stride)));
+      if (next!==activeRef.current) {activeRef.current=next;setActive(next);}
+    };
+    const scroll=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
+    const align=()=>{
+      const first=track.firstElementChild;
+      if (!first) return;
+      const next=Math.min(activeRef.current,tasks.length-1);
+      const stride=first.getBoundingClientRect().width+parseFloat(getComputedStyle(track).columnGap||0);
+      track.scrollTo({left:next*stride,behavior:'instant'});
+      activeRef.current=next;setActive(next);
+    };
+    align();
+    track.addEventListener('scroll',scroll,{passive:true});
+    const observer=new ResizeObserver(align);observer.observe(track);
+    return ()=>{track.removeEventListener('scroll',scroll);observer.disconnect();cancelAnimationFrame(frame);};
+  },[taskIds]);
+  const goTo=index=>{
+    const track=trackRef.current,first=track?.firstElementChild;
+    if (!first) return;
+    const stride=first.getBoundingClientRect().width+parseFloat(getComputedStyle(track).columnGap||0);
+    track.scrollTo({left:Math.max(0,Math.min(tasks.length-1,index))*stride,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+  const dotStart=Math.max(0,Math.min(current-1,tasks.length-3));
+  return <section aria-label="Heute zu erledigen">
+    {tasks.length ? <>
+      <div className="today-carousel" ref={trackRef} role="region" aria-roledescription="Karussell" aria-label="Aufgaben" tabIndex={0}
+        onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();goTo(current+(event.key==='ArrowRight'?1:-1));}else if(event.key==='Home'||event.key==='End'){event.preventDefault();goTo(event.key==='Home'?0:tasks.length-1);}}}>
+        {tasks.map((task,index)=>{
+          const key=taskKeys(task),display=mobileTaskPresentation(task);
+          return <article className="today-task-card" key={key.done} role="group" aria-roledescription="Folie" aria-label={`${index+1} von ${tasks.length}`}>
+            <div className="today-task-top">
+              <span className="today-task-badge">{display.category}{task.sev==='red'&&<span className="today-task-urgent">· Dringend</span>}</span>
+              {taskCtl&&<button type="button" className="today-task-done" onClick={()=>taskCtl.hide(key.done,'Erledigt')} aria-label={`Erledigt: ${task.title}`} title="Erledigt"><Icon name="check" size={18}/></button>}
+            </div>
+            <div><h2>{display.title}</h2>{display.description&&<p className="today-task-description">{display.description}</p>}</div>
+            <div className="today-task-actions">
+              <button type="button" className="today-task-open" onClick={()=>onTask&&onTask(task.go)}>{display.action}<Icon name="arrow-right" size={17}/></button>
+              {taskCtl&&<button type="button" className="today-task-later" onClick={()=>taskCtl.hide(key.later,'Morgen wieder da')} aria-label={`Morgen erinnern: ${task.title}`}><Icon name="clock" size={17}/>Später</button>}
+            </div>
+          </article>;
+        })}
+      </div>
+      <div className="today-carousel-meta">
+        <span className="today-carousel-count" role="status" aria-live="polite" aria-atomic="true">{current+1} von {tasks.length} {tasks.length===1?'Aufgabe':'Aufgaben'}</span>
+        {tasks.length>1&&<div className="today-carousel-dots" role="group" aria-label="Aufgabe auswählen">{tasks.slice(dotStart,dotStart+3).map((task,i)=>{const index=dotStart+i;return <button type="button" key={taskKeys(task).done} aria-label={`Aufgabe ${index+1} von ${tasks.length}`} aria-current={index===current?'true':undefined} onClick={()=>goTo(index)}><span/></button>;})}</div>}
+        {tasks.length>1&&<span className="today-carousel-hint" aria-hidden="true">Wischen <Icon name="arrow-right" size={14}/></span>}
+      </div>
+    </> : <div className="today-task-card today-task-empty"><Icon name="circle-check" size={24}/><h2>Heute ist nichts offen.</h2>{hidden>0&&<p className="today-task-description">Ausgeblendete Aufgaben kannst du zurückholen.</p>}</div>}
+    {hidden>0&&<button type="button" className="today-task-restore" onClick={taskCtl.restore}><Icon name="rotate-ccw" size={14}/>{hidden} für heute ausgeblendet · zurückholen</button>}
+  </section>;
+}
+
+function DataChecksCard({recipes, vps, articles, onNavigateToRecipe, onNavigateToVP, onEditArticle, onShowUnknownPrices, mobile=false}) {
   const issues = dataChecks({recipes, vps, articles});
   if (!issues.length) return null;
   const open = t => t.type==='recipe' ? onNavigateToRecipe&&onNavigateToRecipe(t.item)
     : t.type==='vp' ? onNavigateToVP&&onNavigateToVP(t.item)
     : t.type==='article' ? onEditArticle&&onEditArticle(t.item)
     : onShowUnknownPrices&&onShowUnknownPrices(t.type);
+  if (mobile) return (
+    <section id="datenpruefung" className="mobile-data-checks" aria-labelledby="mobile-checks-heading">
+      <h2 className="mobile-section-title" id="mobile-checks-heading">Datenprüfung<span>{issues.length} {issues.length===1?'Hinweis':'Hinweise'}</span></h2>
+      <div className="mobile-check-list">{issues.map((item,index)=>(
+        <button type="button" key={index} onClick={()=>open(item.target)}>
+          <span className="mobile-card-icon"><Icon name={item.target.type==='unknownPrices'?'clock':'triangle-alert'} size={20}/></span>
+          <span className="mobile-check-copy"><strong>{item.text}</strong><span>{item.hint}</span></span>
+          <Icon name="arrow-right" size={18}/>
+        </button>
+      ))}</div>
+    </section>
+  );
   return (
     <div id="datenpruefung" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px',marginBottom:24,scrollMarginTop:70}}>
       <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Datenprüfung · {issues.length} {issues.length===1?'Hinweis':'Hinweise'}</div>
@@ -4991,55 +5140,48 @@ function MobileDashboardView({userName='',onEditProfile,recipes, articles, vps, 
   const bestSaving = savingsOpps[0]||null;
 
   return (
-    <div style={{paddingBottom:8}}>
-
-      <div style={{marginBottom:12}}>
-        <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.3px'}}>{personalGreeting(userName)}</div>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
-        <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</div>
+    <div className="mobile-dashboard">
+      <div style={{marginBottom:8,overflowWrap:'anywhere'}}>
+        <p style={{fontSize:16,fontWeight:600}}>{personalGreeting(userName)}</p>
+        {!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
       </div>
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Heute zu erledigen</div>
-      <TodayCard tasks={todayTasks} onTask={onTask} taskCtl={taskCtl}/>
-      <DataChecksCard recipes={recipes} vps={vps} articles={articles} onNavigateToRecipe={onNavigateToRecipe}
+      <h1>Heute</h1>
+      <MobileTodayCarousel tasks={todayTasks} onTask={onTask} taskCtl={taskCtl}/>
+
+      <div className="mobile-kpis" aria-label="Kennzahlen">
+        <button type="button" className="mobile-kpi" onClick={()=>onTask&&onTask('rezepte')}>
+          <span className="mobile-kpi-value">{activeSWRecs.length}</span><span className="mobile-kpi-label">Aktive Rezepte</span>
+        </button>
+        <button type="button" className="mobile-kpi" onClick={()=>onTask&&onTask('we-over')}>
+          <span className="mobile-kpi-value" style={{color:weColorFor(avgWe,SOLL)}}>{activeSWRecs.length?fmtPct(avgWe):'—'}</span><span className="mobile-kpi-label">Ø Wareneinsatz</span>
+        </button>
+      </div>
+
+      <section aria-labelledby="mobile-quick-heading">
+        <h2 className="mobile-section-title" id="mobile-quick-heading">Schnellaktionen</h2>
+        <div className="mobile-quick-actions">
+          <button type="button" onClick={onNewArticle}><span className="mobile-card-icon"><Icon name="plus" size={21}/></span>Artikel anlegen</button>
+          <button type="button" onClick={onNewRecipe}><span className="mobile-card-icon"><Icon name="pencil" size={21}/></span>Rezept erstellen</button>
+        </div>
+      </section>
+
+      <DataChecksCard mobile recipes={recipes} vps={vps} articles={articles} onNavigateToRecipe={onNavigateToRecipe}
         onNavigateToVP={onNavigateToVP} onEditArticle={onEditArticle} onShowUnknownPrices={onShowUnknownPrices}/>
 
-      {/* Schnellaktionen */}
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Schnellaktionen</div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}}>
-        <button onClick={onNewArticle} style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px',cursor:'pointer',textAlign:'left',display:'flex',alignItems:'center',gap:10,WebkitTapHighlightColor:'transparent'}}>
-          <span style={{width:36,height:36,borderRadius:10,background:'var(--b-fff7ed,#fff7ed)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0,color:'var(--brand)',fontWeight:300}}>+</span>
-          <div><div style={{fontSize:13,fontWeight:600,color:'var(--t-1a1a1a,#1a1a1a)',lineHeight:1.3}}>Artikel anlegen</div><div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:2}}>Neuen Artikel erfassen</div></div>
-        </button>
-        <button onClick={onNewRecipe} style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px',cursor:'pointer',textAlign:'left',display:'flex',alignItems:'center',gap:10,WebkitTapHighlightColor:'transparent'}}>
-          <span style={{width:36,height:36,borderRadius:10,background:'var(--b-fff7ed,#fff7ed)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,color:'var(--brand)'}}><Icon name="pencil" size={18}/></span>
-          <div><div style={{fontSize:13,fontWeight:600,color:'var(--t-1a1a1a,#1a1a1a)',lineHeight:1.3}}>Rezept erstellen</div><div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:2}}>Neues Rezept anlegen</div></div>
-        </button>
-      </div>
-
-      {/* Kennzahlen */}
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Kennzahlen</div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}}>
-        <button type="button" onClick={()=>onTask&&onTask('rezepte')} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
-          <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1}}>{activeSWRecs.length}</div>
-          <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Aktive Rezepte</div>
-        </button>
-        <button type="button" onClick={()=>onTask&&onTask('we-over')} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
-          <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1,color:weColorFor(avgWe,SOLL)}}>{fmtPct(avgWe)}</div>
-          <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Ø Wareneinsatz</div>
-        </button>
-        <button type="button" onClick={()=>onTask&&onTask('we-over')} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
-          <div style={{fontSize:26,fontWeight:700,letterSpacing:'-.5px',lineHeight:1,color:ueberSollCount>0?'var(--t-dc2626,#dc2626)':'var(--t-16a34a,#16a34a)'}}>{ueberSollCount} / {activeSWRecs.length}</div>
-          <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:5}}>Über Soll</div>
-        </button>
-        <button type="button" onClick={()=>bestDBRec&&onNavigateToRecipe&&onNavigateToRecipe(bestDBRec)} style={{...TILE_BTN,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
-          {bestDBRec&&<div style={{fontSize:12,fontWeight:600,color:'var(--t-374151,#374151)',marginBottom:3,lineHeight:1.3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{bestDBRec.name}</div>}
-          <div style={{fontSize:bestDBRec?19:26,fontWeight:700,letterSpacing:'-.5px',color:'var(--brand)'}}>{bestDBRec?fmt(bestDBRec.dbNetto):'—'}</div>
-          <div style={{fontSize:11,fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)',textTransform:'uppercase',letterSpacing:'.3px',marginTop:bestDBRec?3:5}}>Bester DB</div>
-        </button>
-      </div>
+      <div className="mobile-more-stats"><Disclosure title="Weitere Kennzahlen">
+        <div className="mobile-kpis">
+          <button type="button" className="mobile-kpi" onClick={()=>onTask&&onTask('we-over')}>
+            <span className="mobile-kpi-value">{ueberSollCount} / {activeSWRecs.length}</span><span className="mobile-kpi-label">Rezepte über Soll</span>
+          </button>
+          <button type="button" className="mobile-kpi" onClick={()=>bestDBRec&&onNavigateToRecipe&&onNavigateToRecipe(bestDBRec)} disabled={!bestDBRec}>
+            <span className="mobile-kpi-value">{bestDBRec?fmt(bestDBRec.dbNetto):'—'}</span><span className="mobile-kpi-label">Bester DB{bestDBRec&&<> · {bestDBRec.name}</>}</span>
+          </button>
+        </div>
+      </Disclosure></div>
 
       {/* Sparhinweis */}
       {bestSaving&&(
-        <div onClick={()=>onEditArticle&&onEditArticle(bestSaving.art)} style={{background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:12,padding:'14px',marginBottom:20,display:'flex',alignItems:'flex-start',gap:10,cursor:onEditArticle?'pointer':'default',WebkitTapHighlightColor:'transparent'}}>
+        <div className="mobile-secondary-card" onClick={()=>onEditArticle&&onEditArticle(bestSaving.art)} style={{background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:12,padding:'14px',marginBottom:20,display:'flex',alignItems:'flex-start',gap:10,cursor:onEditArticle?'pointer':'default',WebkitTapHighlightColor:'transparent'}}>
           <span style={{flexShrink:0,marginTop:1,color:'var(--t-d97706,#d97706)'}}><Icon name="lightbulb" size={18}/></span>
           <div style={{flex:1,fontSize:13,lineHeight:1.5,color:'var(--t-166534,#166534)'}}>
             Wenn du bei <strong>{bestSaving.art.name}</strong> auf <strong>{bestSaving.cheapestV.lief}</strong> wechselst, sparst du{' '}
@@ -5051,7 +5193,7 @@ function MobileDashboardView({userName='',onEditProfile,recipes, articles, vps, 
 
       {/* Kritische Rezepte */}
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Kritische Rezepte</div>
-      <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,overflow:'hidden',marginBottom:14}}>
+      <div className="mobile-secondary-card" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,overflow:'hidden',marginBottom:14}}>
         {critRecs.length===0&&<Empty style={{padding:20}} title="Noch keine Rezepte" hint="Hier erscheinen die Rezepte mit dem höchsten Wareneinsatz, sobald du welche anlegst."/>}
         {critRecs.map((r,i)=>{
           const barPct=Math.min(r.wePct/50*100,100); const col=weColor(r.wePct);

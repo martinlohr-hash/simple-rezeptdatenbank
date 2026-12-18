@@ -170,3 +170,11 @@ Alle Preise netto zzgl. MwSt., pro Monat.
 - Keine Benachrichtigung, keine Supabase-Auth-Aktion und kein Mailversand beim Löschen. Bestehende Konten, Mitgliedschaften und Betriebe bleiben erhalten. Keine Sperrliste: Die E-Mail-Adresse kann sich danach neu anmelden und den normalen Bestätigungsablauf durchlaufen.
 - Auf der Live-Tabelle wurden keine benutzerdefinierten Trigger oder auf sie verweisenden Fremdschlüssel gefunden. Keine Datenbankmigration und keine echten Einträge zur Verifikation gelöscht.
 - Automatisiert: `node --test scripts/test-admin-delete.mjs scripts/test-admin-campaign.mjs scripts/test-waitlist.mjs`. Isoliert geprüft: Admin-Zugriff, Bestätigung, alle Eintragszustände, Fehlermeldungen, ausbleibende Mail-/Auth-Aufrufe und erneute Anmeldung. Browserprüfung mit Test-API: Abbrechen, Fehlererhalt, Zähler, bestehendes Einladen, Desktop und Handy.
+
+## App-Wiederherstellung und Veröffentlichungsschutz
+
+Beim Karten-Deployment wurde die App per CLI aus `website/mobil-abschnitte` (Basis `c0dbdc4`, mit nicht eingecheckten Änderungen) veröffentlicht. Dieser Stand enthielt die neueren App-Commits auf main nicht. Dadurch ersetzte das Deployment die gesamte App einschließlich bereits veröffentlichter Funktionen. Es wurden keine Datenbankdaten zurückgesetzt.
+
+Die zusätzlichen mobilen Karten wurden aus dem ausgelieferten HTML gesichert und mit main zusammengeführt. Persönliche Begrüßung, Artikelauswahl beim manuellen Einkauf, Kategorien und vollständige Einstellungen bleiben damit gemeinsam erhalten.
+
+Für App-Releases verbindlich: `python3 scripts/deploy-app.py`. Das Skript verlangt sauberes, gepushtes main, prüft Tests und Funktionsmerkmale und kontrolliert den Live-Stand vor und nach Veröffentlichung. `/release.json` enthält Commit und HTML-Prüfsumme. Ohne passenden Versionsnachweis stoppt der Ablauf; zuerst müssen Live-Änderungen gesichert und abgeglichen werden. `--expect-live-sha256` bestätigt ausschließlich einen solchen bereits geprüften Snapshot. Direkte manuelle CLI-Deployments umgehen diesen Schutz und dürfen für die App nicht verwendet werden.
