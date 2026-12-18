@@ -5544,8 +5544,33 @@ function ShoppingArticleInput({articles,onAdd}) {
     const article=matches[index];
     if(article){setText(article.name);setSelectedId(article.id);setFree(false);}
     else{setSelectedId(null);setFree(true);}
-    setOpen(false);setActive(-1);inputRef.current?.focus();
+    inputRef.current?.focus({preventScroll:true});setOpen(false);setActive(-1);
   };
+  // iOS can blur the field before click or omit the synthesized click entirely.
+  // Commit a stationary tap on release; scrolling must never pick an article.
+  const touch=useRef(null);
+  const optionEvents=index=>({
+    onMouseDown:e=>e.preventDefault(),
+    onPointerMove:e=>{if(e.pointerType==='mouse')setActive(index);},
+    onTouchStart:e=>{
+      const point=e.touches[0];
+      touch.current=e.touches.length===1?{id:point.identifier,x:point.clientX,y:point.clientY,top:listRef.current.scrollTop}:null;
+    },
+    onTouchMove:e=>{
+      const start=touch.current,point=e.touches[0];
+      if(start&&(e.touches.length!==1||Math.hypot(point.clientX-start.x,point.clientY-start.y)>10))touch.current=null;
+    },
+    onTouchCancel:()=>{touch.current=null;},
+    onTouchEnd:e=>{
+      const start=touch.current,point=e.changedTouches[0];
+      touch.current=null;
+      if(!start||e.touches.length||start.id!==point.identifier||listRef.current.scrollTop!==start.top||
+         Math.hypot(point.clientX-start.x,point.clientY-start.y)>10)return;
+      e.preventDefault();
+      choose(index);
+    },
+    onClick:()=>choose(index)
+  });
   const add=()=>{
     const entry=shoppingManualEntry(articles,text,selectedId,free);
     if(!entry)return;
@@ -5577,7 +5602,7 @@ function ShoppingArticleInput({articles,onAdd}) {
   };
   return <div ref={rootRef} style={{margin:'16px 0'}}>
     <div style={{display:'flex',gap:8,alignItems:'flex-start'}}>
-      <div style={{position:'relative',flex:1,minWidth:0}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)){setOpen(false);setActive(-1);}}}>
+      <div style={{position:'relative',flex:1,minWidth:0}} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget)){setOpen(false);setActive(-1);}}}>
         <input ref={inputRef} type="text" placeholder="Eintrag manuell hinzufügen…" aria-label="Artikel für die Einkaufsliste"
           role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded?id+'-list':undefined}
           aria-activedescendant={expanded&&active>=0&&active<=matches.length?optionId(active):undefined} aria-describedby={id+'-hint'}
@@ -5586,13 +5611,13 @@ function ShoppingArticleInput({articles,onAdd}) {
           onChange={e=>{setText(e.target.value);setSelectedId(null);setFree(false);setActive(-1);setOpen(true);}} onKeyDown={keyDown}/>
         {expanded&&<div ref={listRef} id={id+'-list'} role="listbox" aria-label="Passende Artikel" style={{position:'absolute',top:'calc(100% + 4px)',left:0,right:0,zIndex:20,maxHeight:'min(320px,40svh)',overflowY:'auto',overscrollBehavior:'contain',background:'var(--b-fff,#fff)',border:'1px solid var(--line)',borderRadius:8,boxShadow:'0 10px 24px #172B2420',padding:4}}>
           {matches.map((article,index)=><div key={article.id} id={optionId(index)} role="option" aria-selected={active===index}
-            onPointerDown={e=>e.preventDefault()} onPointerMove={e=>{if(e.pointerType==='mouse')setActive(index);}} onClick={()=>choose(index)}
+            {...optionEvents(index)}
             style={{padding:'10px 12px',minHeight:48,borderRadius:5,cursor:'pointer',background:active===index?'var(--accent-soft)':undefined,overflowWrap:'anywhere'}}>
             <div style={{fontWeight:600,fontSize:14}}>{article.name}</div>
             <div style={{fontSize:12,color:'var(--muted)',marginTop:3}}>{article.lief||'Ohne Lieferant'} · {article.id}{article.g>0?' · '+fmtNum(article.g)+' '+unitLabel(article.e):''}</div>
           </div>)}
           <div id={optionId(matches.length)} role="option" aria-selected={active===matches.length}
-            onPointerDown={e=>e.preventDefault()} onPointerMove={e=>{if(e.pointerType==='mouse')setActive(matches.length);}} onClick={()=>choose(matches.length)}
+            {...optionEvents(matches.length)}
             style={{padding:'12px',minHeight:44,borderTop:matches.length?'1px solid var(--line)':undefined,borderRadius:5,cursor:'pointer',fontSize:13,overflowWrap:'anywhere',background:active===matches.length?'var(--accent-soft)':undefined}}>
             „{text.trim()}“ als freien Eintrag übernehmen
           </div>
