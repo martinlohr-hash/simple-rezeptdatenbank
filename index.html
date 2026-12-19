@@ -212,6 +212,8 @@ input:checked+.slider:before{transform:translateX(16px)}
 .mob-header-title{font-size:19px;font-weight:700;letter-spacing:-.3px;color:var(--t-1a1a1a,#1a1a1a)}
 /* Schwebende Leiste: Glas-Pille + runder Such-Knopf, Inhalt scrollt darunter durch */
 :root{--glass:rgba(255,255,255,.86);--glass-edge:rgba(0,0,0,.07);--glass-on:rgba(15,23,42,.07);--dock-h:62px}
+.tour-card{position:fixed;z-index:230;right:24px;bottom:24px;width:min(380px,calc(100vw - 24px));background:#fff;border:1px solid var(--line,#D9DED8);border-radius:14px;box-shadow:0 12px 40px rgba(23,43,36,.18);padding:18px}
+@media(max-width:767px){.tour-card{left:12px;right:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 .mob-dock{display:none;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:200;align-items:center;gap:8px;pointer-events:none;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
 .mob-dock.hidden{opacity:0;transform:translateY(12px)}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 10px 30px rgba(0,0,0,.14),0 0 0 .5px var(--glass-edge)}
@@ -8219,6 +8221,36 @@ function useSwipeBack(enabled) {
   },[enabled]);
 }
 
+// Geführter Einstieg für neue Betriebe und Demos: führt durch Artikel → Vorprodukte → Rezepte
+// TOUR_KI auf true, sobald die KI-Funktion (bildad-ki) den Rechnungsimport ohne eigenen Schlüssel kann
+const TOUR_KI = false;
+const TOUR_STEPS = [
+  {tab:0, title:'Willkommen bei Bildad', text:'In vier kurzen Schritten siehst du, wie aus Einkaufspreisen der Wareneinsatz jedes Gerichts wird. Das dauert zwei Minuten.'},
+  {tab:1, title:'1 · Artikel', text:'Hier stehen alle Zutaten mit Einkaufspreis und Lieferant. Änderst du einen Preis, rechnen alle Rezepte, die ihn nutzen, sofort neu.'},
+  {tab:4, title:'2 · Vorprodukte', text:'Alles, was ihr selbst vorbereitet, etwa Saucen, Pickles oder Teige, legst du aus Artikeln an. Bildad rechnet die Kosten pro Kilo aus und nutzt sie in Rezepten.'},
+  {tab:3, title:'3 · Rezepte', text:'Ein Gericht besteht aus Artikeln und Vorprodukten. Du siehst sofort Wareneinsatz in Prozent, Deckungsbeitrag und den Verkaufspreis, mit dem du dein Ziel erreichst.'},
+  ...(TOUR_KI ? [{tab:2, title:'4 · Rechnungen hochladen', text:'Lade drei wichtige Lieferantenrechnungen und ein paar Rezepte hoch. Bildad liest alles aus und legt Artikel und Lieferanten für dich an.'}] : []),
+];
+function OnboardingTour({betriebId, tab, setTab, onDone}) {
+  const [i, setI] = useState(0);
+  const step = TOUR_STEPS[i], last = i === TOUR_STEPS.length - 1;
+  const done = () => { try { localStorage.setItem('bildad_tour_'+betriebId, '1'); } catch(e) {} onDone(); };
+  const go = n => { setI(n); setTab(TOUR_STEPS[n].tab); };
+  useEffect(()=>{ const k = e => { if (e.key==='Escape') done(); }; window.addEventListener('keydown', k); return ()=>window.removeEventListener('keydown', k); });
+  return (
+    <div role="dialog" aria-label="Einführung in Bildad" className="tour-card">
+      <div style={{fontSize:12,color:'var(--muted)',marginBottom:6}}>Schritt {i+1} von {TOUR_STEPS.length}</div>
+      <h2 style={{fontSize:18,fontWeight:700,margin:'0 0 6px'}}>{step.title}</h2>
+      <p style={{fontSize:15,color:'var(--ink,#172B24)',margin:'0 0 16px'}}>{step.text}</p>
+      <div style={{display:'flex',gap:8,alignItems:'center'}}>
+        {i>0 && <button type="button" className="btn btn-secondary" style={{minHeight:40}} onClick={()=>go(i-1)}>Zurück</button>}
+        <button type="button" className="btn btn-primary" style={{minHeight:40}} onClick={()=>last ? done() : go(i+1)}>{last ? 'Los geht’s' : 'Weiter'}</button>
+        {!last && <button type="button" className="auth-link" style={{marginLeft:'auto'}} onClick={done}>Überspringen</button>}
+      </div>
+    </div>
+  );
+}
+
 function App({client, account}) {
   const categories = useRecipeCategories(client, account?.betriebId||'local');
   const [tab, setTabRaw] = useState(()=>tabFromHash() ?? 0);
@@ -8244,8 +8276,10 @@ function App({client, account}) {
     if (tabFromHash()==null) history.replaceState(null,'',url); else history.pushState(null,'',url);
   },[tab, quickTemp]);
   const [showSettings, setShowSettings] = useState(false);
+  const [tourDone, setTourDone] = useState(()=>{ try { return localStorage.getItem('bildad_tour_'+account.betriebId)==='1'; } catch(e) { return false; } });
   const [sideCollapsed, setSideCollapsed] = useLS('simple_sidebar_collapsed', false);
   const [loading, setLoading] = useState(true);
+  const [tourOn, setTourOn] = useState(null);   // einmal beim ersten Laden entschieden, damit die Tour nicht verschwindet, sobald der erste Artikel angelegt ist
   const [syncStatus, setSyncStatus] = useState('idle');
   const [syncError, setSyncError] = useState('');
 
@@ -8653,6 +8687,7 @@ function App({client, account}) {
   DB_CTX.target = targetDB;
   const warnCount  = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
   const staleCount = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
+  useEffect(()=>{ if (!loading && tourOn===null) setTourOn(!!account.demo || (articles.length===0 && recipes.length===0)); }, [loading, tourOn, articles.length, recipes.length, account.demo]);
   const haccpToday = haccpDateStr();
   const haccpActive = useMemo(()=>haccpDevices.filter(d=>!d.archiv),[haccpDevices]);
   const haccpOpenCount = haccpReminderDue(haccpSchedule)
@@ -8809,6 +8844,8 @@ function App({client, account}) {
 
       <CommandPalette open={showSearch} onClose={()=>setShowSearch(false)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers}
         onGo={goSearch}/>
+      {!tourDone && tourOn &&
+        <OnboardingTour betriebId={account.betriebId} tab={tab} setTab={setTab} onDone={()=>setTourDone(true)}/>}
       <Toasts toasts={toasts} onDismiss={dismissToast}/>
     </div>
   );
@@ -9154,7 +9191,7 @@ function Root() {
         <p role="status" style={{fontSize:15,color:'var(--muted)',margin:0}}>Das dauert meist nur ein paar Sekunden.</p>
       </div></div>
     : <TarifWahl client={client} rolle={member.rolle} betriebName={b.name||''} preisliste={b.preisliste} aboStatus={aboStatus} onSignOut={signOut}/>;
-  const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
+  const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, demo:!!b.demo_slug, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
   const demoTage = b.demo_slug && !b.stripe_customer_id && b.demo_bis ? Math.max(0, Math.ceil((new Date(b.demo_bis) - Date.now())/864e5)) : null;
   return <>
     {demoTage!==null && <div role="status" style={{background:'var(--accent-soft)',color:'var(--brand)',fontSize:14,padding:'8px 16px',display:'flex',gap:12,alignItems:'center',justifyContent:'center',flexWrap:'wrap'}}>
