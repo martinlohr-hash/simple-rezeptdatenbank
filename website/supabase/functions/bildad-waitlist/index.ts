@@ -47,8 +47,9 @@ Deno.serve(async (req) => {
     let ok = false;
     if (/^[0-9a-f-]{36}$/i.test(token)) {
       const r = await sql`update bildad.waitlist set confirmed_at = coalesce(confirmed_at, now())
-        where confirm_token = ${token} and unsubscribed_at is null returning id`;
+        where confirm_token = ${token} and unsubscribed_at is null returning id, utm_source`;
       ok = r.length > 0;
+      if (ok && r[0].utm_source === "demo") return Response.redirect(`${SITE}/info-bestaetigt`, 303); // Demo-Nutzer mit Werbe-Einwilligung
     }
     return Response.redirect(`${SITE}/${ok ? "bestaetigt" : "link-ungueltig"}`, 303);
   }

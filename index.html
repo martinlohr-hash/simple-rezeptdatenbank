@@ -9350,6 +9350,7 @@ const DEMO_MAIL = /^demo-.+@getbildad\.com$/i;
 function DemoUebernahme({client, betriebName, abgelaufen, onLater, onSignOut}) {
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
+  const [werbung, setWerbung] = useState(false);   // optional, nie vorausgewählt
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const submit = async e => {
@@ -9357,7 +9358,7 @@ function DemoUebernahme({client, betriebName, abgelaufen, onLater, onSignOut}) {
     if (pw.length < 8) return setMsg('Das Passwort braucht mindestens 8 Zeichen.');
     setBusy(true);
     try {
-      await callFn(client, 'bildad-demo-uebernehmen', {email:email.trim(), password:pw});
+      await callFn(client, 'bildad-demo-uebernehmen', {email:email.trim(), password:pw, werbung});
       const {error} = await client.auth.signInWithPassword({email:email.trim(), password:pw});
       if (error) throw error;
       window.location.reload();
@@ -9376,6 +9377,10 @@ function DemoUebernahme({client, betriebName, abgelaufen, onLater, onSignOut}) {
           <input id="du-email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></div>
         <div className="form-row"><label htmlFor="du-pw">Neues Passwort</label>
           <input id="du-pw" type="password" autoComplete="new-password" required value={pw} onChange={e=>setPw(e.target.value)}/></div>
+        <label style={{display:'flex',gap:10,alignItems:'flex-start',fontSize:14,color:'var(--muted)',margin:'4px 0 16px',cursor:'pointer'}}>
+          <input type="checkbox" checked={werbung} onChange={e=>setWerbung(e.target.checked)} style={{marginTop:3,flexShrink:0}}/>
+          <span>Ich möchte per E-Mail über Neuigkeiten zu Bildad informiert werden. Du bekommst dafür eine Bestätigungsmail, und ich kann meine Einwilligung jederzeit widerrufen. Das ist freiwillig und für das Konto nicht nötig.</span>
+        </label>
         {msg && <div role="alert" style={{fontSize:14,color:'var(--caution)',margin:'4px 0 12px'}}>{msg}</div>}
         <button type="submit" className="btn btn-primary" disabled={busy} style={{minHeight:48,width:'100%',justifyContent:'center',fontSize:16}}>{busy ? 'Einen Moment …' : 'Konto anlegen'}</button>
         {onLater && <button type="button" className="auth-link" onClick={onLater}>Später</button>}
