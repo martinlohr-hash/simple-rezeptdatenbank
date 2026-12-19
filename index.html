@@ -2677,6 +2677,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
   const [scanning, setScanning] = useState(false);
   const [result, setResult] = useState(null);
   const [confirmed, setConfirmed] = useState({});
+  const [datiertN, setDatiertN] = useState(0);   // Artikel, deren unveränderter Preis beim Scan auf heute datiert wurde
   const [matchOverrides, setMatchOverrides] = useState({});
   const [newArtModal, setNewArtModal] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null); // {p, i, match, newEk}
@@ -2701,6 +2702,13 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     }
     return {...art, varianten:[...varianten,{lief,ek:newEk,datum:dateStr}]};
   };
+  // Preis bleibt, nur das Datum wandert auf heute (Rechnung bestätigt den Preis). Keine neue Variante.
+  const refreshDatum = (art, lief, dateStr) => {
+    if (!lief || !art.lief || lief === art.lief) return {...art, datum:dateStr};
+    const varianten = art.varianten||[];
+    if (!varianten.some(v=>v.lief===lief)) return art;
+    return {...art, varianten:varianten.map(v=>v.lief===lief?{...v,datum:dateStr}:v)};
+  };
   const variantLiefFor = (art, lief=invoiceLief) => (lief && art.lief && lief!==art.lief) ? lief : null;
 
   const getRowMatch = (p, i) => {
@@ -2716,7 +2724,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
 
   const scan = async () => {
     if (!file) return;
-    setScanning(true); setResult(null);
+    setScanning(true); setResult(null); setDatiertN(0);
     try {
       const parsed = await kiCall(client, 'rechnung', file);
       // Lieferant der Rechnung: vorhandenen zuordnen oder neu anlegen (die Auswahl oben bleibt änderbar)
@@ -2740,6 +2748,20 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
         const diff = (found&&currentPpu) ? ((ppu-currentPpu)/currentPpu*100) : null;
         return {...p, matched:found, currentPpu, diff, flagged: diff!==null && Math.abs(diff)>3};
       });
+      // Scan-Datum: Preis stimmt mit der Rechnung überein (≤ 3 %) → gilt ab heute als aktuell, auch ohne Preisänderung.
+      // Abweichungen über 3 % warten auf die Bestätigung und bekommen das Datum dort.
+      const heute = todayStr(), datiert = new Map();
+      positions.forEach(p=>{
+        if (!p.matched || p.flagged || p.diff===null || !liefName) return;
+        datiert.set(p.matched.id, refreshDatum(datiert.get(p.matched.id)||articles.find(a=>a.id===p.matched.id)||p.matched, liefName, heute));
+      });
+      const aenderungen = [...datiert.values()].filter(a=>{ const alt = articles.find(x=>x.id===a.id); return alt && JSON.stringify(alt)!==JSON.stringify(a); });
+      if (aenderungen.length) {
+        const byId = new Map(aenderungen.map(a=>[a.id,a]));
+        setArticles(prev=>prev.map(a=>byId.get(a.id)||a));
+        upsert && upsert('articles', aenderungen, {silent:true});
+      }
+      setDatiertN(aenderungen.length);
       setResult(positions);
     } catch(e) {
       setResult([{error:e.message}]);
@@ -2751,7 +2773,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     // Find current article in state to avoid stale reference
     const cur = articles.find(a=>a.id===match.id) || match;
     const ekVal = parseFloat(newEk)||cur.ek;
-    const today = new Date().toISOString().slice(0,10);
+    const today = todayStr();
     const vLief = variantLiefFor(cur);
     const newArt = applySupplierPrice(cur, invoiceLief, ekVal, today);
     const log = {id:'L'+uid(),datum:new Date().toISOString(),typ:'Rechnung-Import',
@@ -2771,7 +2793,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
 
   const confirmAll = () => {
     if (!result || !invoiceLief) return;
-    const today = new Date().toISOString().slice(0,10);
+    const today = todayStr();
     const logs=[]; const updatedArts=[];
     const updates = result.map((p,i)=>{
       if(confirmed[p.name]||p.error) return null;
@@ -2857,6 +2879,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
         {flags.length>0&&<button className="btn btn-secondary" onClick={confirmAll} disabled={!invoiceLief}>
           ✓ Alle {flags.length} Preisänderungen übernehmen
         </button>}
+        {datiertN>0&&<span role="status" style={{fontSize:12,color:'var(--muted)'}}>{datiertN} Artikel mit unverändertem Preis auf heute datiert</span>}
         {result&&!invoiceLief&&<span style={{fontSize:12,color:'var(--t-d97706,#d97706)'}}><Icon name="triangle-alert" size={14}/> Bitte Lieferant auswählen</span>}
       </div>
 
@@ -8316,7 +8339,7 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
       const hit = kiMatchSupplier(l, [...suppliers, ...neueSup]);
       if (hit) liefName[l] = hit.name; else { neueSup.push({id:'SUP'+uid(), name:l, kdnr:'', url:'', notizen:''}); liefName[l] = l; } });
     const heute = new Date().toISOString().slice(0,10);
-    const neueArt = sel.map(r=>({id:'A'+uid(), name:r.name.trim(), g:1, e:r.einheit, ek:+Number(r.ppu).toFixed(4), lief:r.lieferant ? liefName[r.lieferant] : '', datum:heute, archiv:false, varianten:[], kat:'Food'}));
+    const neueArt = sel.map(r=>({id:'A'+uid(), name:r.name.trim(), g:1, e:r.einheit, ek:+Number(r.ppu).toFixed(4), lief:r.lieferant ? liefName[r.lieferant] : '', datum:todayStr(), archiv:false, varianten:[], kat:'Food'}));
     if (neueSup.length) { setSuppliers(p=>[...p, ...neueSup]); neueSup.forEach(s=>upsert('suppliers', s, {silent:true})); }
     setArticles(p=>[...p, ...neueArt]); neueArt.forEach(a=>upsert('articles', a, {silent:true}));
     addToast && addToast('success', `${neueArt.length} Artikel${neueSup.length?` und ${neueSup.length} Lieferant${neueSup.length>1?'en':''}`:''} angelegt`);
