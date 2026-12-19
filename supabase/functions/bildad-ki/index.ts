@@ -58,6 +58,8 @@ Deno.serve(async (req) => {
 
     const eigener = typeof body.eigenerKey === 'string' && body.eigenerKey.startsWith('sk-') ? body.eigenerKey : null;
     const demo = !!(m.betrieb as any)?.demo_slug;
+    // öffentliche Probe-Demo (Slug probe-…): KI gesperrt, auch mit eigenem Schlüssel
+    if (/^probe-/.test((m.betrieb as any)?.demo_slug || '')) return json({ error: 'Das Einlesen mit KI gibt es in der Demo nicht. Mit eigenem Konto geht es.' }, 403);
     let rest: number | null = null;
     if (!eigener) {
       const key = Deno.env.get('ANTHROPIC_API_KEY');

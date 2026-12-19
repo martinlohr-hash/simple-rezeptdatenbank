@@ -4211,11 +4211,11 @@ function UserNameSettings({client,userName='',onUserNameChange}) {
 }
 
 
-function NewMenu({onNewArticle, onNewRecipe, onNewVP, onKiImport}) {
+function NewMenu({onNewArticle, onNewRecipe, onNewVP, onKiImport, kiOff}) {
   const [open, setOpen] = React.useState(false);
   React.useEffect(()=>{ if(!open) return; const h=e=>{ if(e.key==='Escape') setOpen(false); }; window.addEventListener('keydown',h); return ()=>window.removeEventListener('keydown',h); },[open]);
-  const item = (label, sub, fn) => (
-    <button role="menuitem" onClick={()=>{setOpen(false);fn&&fn();}} style={{display:'block',width:'100%',textAlign:'left',background:'none',border:'none',padding:'10px 14px',cursor:'pointer',font:'inherit',color:'inherit',minHeight:44}}>
+  const item = (label, sub, fn, off) => (
+    <button role="menuitem" aria-disabled={off||undefined} title={off?'In der Demo nicht verfügbar':undefined} onClick={()=>{setOpen(false);fn&&fn();}} style={{opacity:off?.45:1,display:'block',width:'100%',textAlign:'left',background:'none',border:'none',padding:'10px 14px',cursor:'pointer',font:'inherit',color:'inherit',minHeight:44}}>
       <div style={{fontSize:14,fontWeight:600}}>{label}</div><div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>{sub}</div>
     </button>);
   return (
@@ -4227,15 +4227,15 @@ function NewMenu({onNewArticle, onNewRecipe, onNewVP, onKiImport}) {
           {item('Artikel','Zutat mit Lieferant & Preis',onNewArticle)}
           {item('Rezept','VK, Wareneinsatz, Deckungsbeitrag',onNewRecipe)}
           {item('Vorprodukt','Zutaten, Kosten, Preis pro kg',onNewVP)}
-          {onKiImport&&item('Rechnungen einlesen','KI legt Artikel und Lieferanten an',()=>onKiImport('rechnung'))}
-          {onKiImport&&item('Rezepte einlesen','KI liest Foto oder PDF',()=>onKiImport('rezept'))}
+          {onKiImport&&item('Rechnungen einlesen',kiOff?'In der Demo nicht verfügbar':'KI legt Artikel und Lieferanten an',()=>onKiImport('rechnung'),kiOff)}
+          {onKiImport&&item('Rezepte einlesen',kiOff?'In der Demo nicht verfügbar':'KI liest Foto oder PDF',()=>onKiImport('rezept'),kiOff)}
         </div>
       </>}
     </div>
   );
 }
 
-function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff,recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
   const [isMobile, setIsMobile] = React.useState(()=>window.innerWidth<768);
   React.useEffect(()=>{const h=()=>setIsMobile(window.innerWidth<768);window.addEventListener('resize',h,{passive:true});return()=>window.removeEventListener('resize',h);},[]);
   const [view, setView] = React.useState('db');
@@ -4379,7 +4379,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,recip
           <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{userName||!betriebName?personalGreeting(userName):firmaGreeting(betriebName)}</h2>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
           <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:2}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} · Stand {new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</div>
         </div>
-        <NewMenu onNewArticle={onNewArticle} onNewRecipe={onNewRecipe} onNewVP={onNewVP} onKiImport={onKiImport}/>
+        <NewMenu onNewArticle={onNewArticle} onNewRecipe={onNewRecipe} onNewVP={onNewVP} onKiImport={onKiImport} kiOff={kiOff}/>
       </div>
 
       {/* ── Heute zu erledigen ── */}
@@ -5246,7 +5246,7 @@ const NavIcon = ({type, size=20, flip=false}) => (
   <Icon name={NAV_ICON[type]||type} size={size} sw={1.8} style={flip?{transform:'scaleX(-1)'}:undefined}/>
 );
 
-function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSettings, onFeedback, sync}) {
+function DesktopSidebar({tab, setTab, locked=[], badges={}, collapsed, setCollapsed, onSettings, onFeedback, sync}) {
   return (
     <nav className={`side${collapsed?' collapsed':''}`} aria-label="Hauptnavigation">
       <div className="side-brand">
@@ -5261,7 +5261,7 @@ function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSett
           {g.tabs.map(i=>{
             const t = TABS[i], b = badges[i];
             return (
-              <button key={i} className={`side-item${tab===i?' active':''}`} onClick={()=>setTab(i)}
+              <button key={i} className={`side-item${tab===i?' active':''}`} style={locked.includes(i)?{opacity:.45}:undefined} onClick={()=>setTab(i)}
                 aria-current={tab===i?'page':undefined} aria-label={b&&b.n>0?`${t.name} (${b.n} ${b.title||'Hinweise'})`:t.name} title={collapsed?t.name:undefined}>
                 <NavIcon type={t.icon}/>
                 <span className="side-label">{t.name}</span>
@@ -8396,15 +8396,16 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
 // Geführter Einstieg für neue Betriebe und Demos: führt durch Artikel → Vorprodukte → Rezepte
 // TOUR_KI auf true, sobald die KI-Funktion (bildad-ki) den Rechnungsimport ohne eigenen Schlüssel kann
 const TOUR_KI = true;
-const TOUR_STEPS = [
+const TOUR_STEPS_ALL = [
   {tab:0, title:'Willkommen bei Bildad', text:'In vier kurzen Schritten siehst du, wie aus Einkaufspreisen der Wareneinsatz jedes Gerichts wird. Das dauert zwei Minuten.'},
   {tab:1, title:'1 · Artikel', text:'Hier stehen alle Zutaten mit Einkaufspreis und Lieferant. Änderst du einen Preis, rechnen alle Rezepte, die ihn nutzen, sofort neu.'},
   {tab:4, title:'2 · Vorprodukte', text:'Alles, was ihr selbst vorbereitet, etwa Saucen, Pickles oder Teige, legst du aus Artikeln an. Bildad rechnet die Kosten pro Kilo aus und nutzt sie in Rezepten.'},
   {tab:3, title:'3 · Rezepte', text:'Ein Gericht besteht aus Artikeln und Vorprodukten. Du siehst sofort Wareneinsatz in Prozent, Deckungsbeitrag und den Verkaufspreis, mit dem du dein Ziel erreichst.'},
   ...(TOUR_KI ? [{tab:2, title:'4 · Rechnungen hochladen', text:'Lade drei wichtige Lieferantenrechnungen und ein paar Rezepte hoch. Bildad liest alles aus und legt Artikel, Lieferanten und Rezepte für dich an. Du prüfst vorher alles.', ki:true}] : []),
 ];
-function OnboardingTour({betriebId, tab, setTab, onKi, onDone}) {
+function OnboardingTour({betriebId, tab, setTab, onKi, onDone, probe}) {
   const [i, setI] = useState(0);
+  const TOUR_STEPS = probe ? TOUR_STEPS_ALL.filter(s=>!s.ki) : TOUR_STEPS_ALL;
   const step = TOUR_STEPS[i], last = i === TOUR_STEPS.length - 1;
   const done = () => { try { localStorage.setItem('bildad_tour_'+betriebId, '1'); } catch(e) {} onDone(); };
   const go = n => { setI(n); setTab(TOUR_STEPS[n].tab); };
@@ -8604,12 +8605,14 @@ function App({client, account}) {
     return () => window.removeEventListener('keydown', h);
   },[]);
   const [toasts, setToasts] = useState([]);
+  const probe = !!account.probe;                 // öffentliche Probe-Demo: KI und Rechnungen gesperrt
   const addToast = useCallback((type, msg) => {
     const id = Date.now() + Math.random();
     setToasts(prev => [...prev, {id, type, msg}]);
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), type === 'error' ? 7000 : 2500);
   }, []);
   const dismissToast = useCallback(id => setToasts(prev => prev.filter(t => t.id !== id)), []);
+  const openKi = mode => probe ? addToast('error','Das Einlesen mit KI gibt es in der Demo nicht. Mit eigenem Konto geht es.') : setKiImport(mode);
 
   // Heute-Aufgaben ausgeblendet {schlüssel: bis-Zeitstempel} – eigene settings-Zeile, damit Handy und Rechner gleich aussehen
   const [taskSnooze, setTaskSnooze] = useState(()=>{ try { return JSON.parse(localStorage.getItem('simple_task_snooze')||'{}'); } catch(e) { return {}; } });
@@ -8984,7 +8987,7 @@ function App({client, account}) {
 
   return (
     <div className={`app${isMobile?'':' desk'}`}>
-      {!isMobile&&<DesktopSidebar tab={tab} setTab={setTab} collapsed={sideCollapsed} setCollapsed={setSideCollapsed}
+      {!isMobile&&<DesktopSidebar tab={tab} setTab={setTab} locked={probe?[2]:[]} collapsed={sideCollapsed} setCollapsed={setSideCollapsed}
         onSettings={()=>setShowSettings(true)} onFeedback={account.demo?()=>setShowFeedback(true):undefined} sync={si}
         badges={{
           3:{n:warnCount, title:`${warnCount} Rezepte mit Wareneinsatz über ${weLimits().crit} %`},
@@ -9016,7 +9019,7 @@ function App({client, account}) {
         {!isMobile&&TABS[tab].sub&&(
           <div className="page-head"><h1>{TABS[tab].name}</h1><p>{TABS[tab].sub}</p></div>
         )}
-        {tab===0&&<DashboardTab onKiImport={setKiImport} userName={account.userName} betriebName={account.betriebName} onEditProfile={()=>setShowSettings(true)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
+        {tab===0&&<DashboardTab onKiImport={openKi} kiOff={probe} userName={account.userName} betriebName={account.betriebName} onEditProfile={()=>setShowSettings(true)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpActive.length} onOpenHaccp={()=>setTab(10)}
           taskCtl={{snz:taskSnooze, hide:hideTask, restore:restoreTasks}}
           todayTasks={buildTodayTasks({orderDue:orderDueToday({suppliers, list:shopping, articles, bestandRows}), bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
@@ -9067,7 +9070,8 @@ function App({client, account}) {
           pendingStatusFilter={pendingStatusFilter} onPendingStatusFilterClear={()=>setPendingStatusFilter(null)}
           syncFav={syncFav}
         />}
-        {tab===2&&<InvoiceTab client={client} setSuppliers={setSuppliers} articles={articles} setArticles={setArticles} priceLog={priceLog} setPriceLog={setPriceLog} upsert={upsert} suppliers={suppliers} recipes={recipes}/>}
+        {tab===2&&probe&&<div className="card" style={{padding:24,opacity:.6,maxWidth:560}}><h2 style={{margin:'0 0 8px',fontSize:18}}>Rechnungen</h2><p style={{margin:0}}>Rechnungen hochladen und mit KI auslesen gibt es in der Demo nicht. Mit eigenem Konto lädst du Rechnungen hoch, und Bildad legt Artikel, Preise und Lieferanten für dich an.</p></div>}
+        {tab===2&&!probe&&<InvoiceTab client={client} setSuppliers={setSuppliers} articles={articles} setArticles={setArticles} priceLog={priceLog} setPriceLog={setPriceLog} upsert={upsert} suppliers={suppliers} recipes={recipes}/>}
         {tab===3&&<RecipeTab categories={categories} client={client} recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} pendingFilter={pendingRecipeFilter} onPendingFilterClear={()=>setPendingRecipeFilter(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}
           pendingModal={pendingRecipeModal} onPendingClear={()=>setPendingRecipeModal(null)}
         />}
@@ -9103,7 +9107,7 @@ function App({client, account}) {
       {showFeedback && <FeedbackDialog client={client} betriebId={account.betriebId} addToast={addToast} onClose={()=>setShowFeedback(false)}/>}
       {kiImport && <KiImport key={kiImport} mode={kiImport} client={client} articles={articles} setArticles={setArticles} suppliers={suppliers} setSuppliers={setSuppliers} setRecipes={setRecipes} upsert={upsert} addToast={addToast} onClose={()=>setKiImport(null)}/>}
       {!tourDone && tourOn &&
-        <OnboardingTour betriebId={account.betriebId} tab={tab} setTab={setTab} onKi={setKiImport} onDone={()=>setTourDone(true)}/>}
+        <OnboardingTour betriebId={account.betriebId} tab={tab} setTab={setTab} onKi={openKi} probe={probe} onDone={()=>setTourDone(true)}/>}
       <Toasts toasts={toasts} onDismiss={dismissToast}/>
     </div>
   );
@@ -9449,7 +9453,7 @@ function Root() {
         <p role="status" style={{fontSize:15,color:'var(--muted)',margin:0}}>Das dauert meist nur ein paar Sekunden.</p>
       </div></div>
     : <TarifWahl client={client} rolle={member.rolle} betriebName={b.name||''} preisliste={b.preisliste} aboStatus={aboStatus} onSignOut={signOut}/>;
-  const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, demo:!!b.demo_slug, demoSeit:b.created_at, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
+  const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, demo:!!b.demo_slug, probe:/^probe-/.test(b.demo_slug||''), demoSeit:b.created_at, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
   const demoTage = b.demo_slug && !b.stripe_customer_id && b.demo_bis ? Math.max(0, Math.ceil((new Date(b.demo_bis) - Date.now())/864e5)) : null;
   // Die Leiste sitzt im Hauptbereich (neben der Seitenleiste), sonst schiebt sie die Seitenleiste unter den Bildschirmrand
   account.demoBar = demoTage===null ? null : (
