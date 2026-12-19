@@ -1,0 +1,235 @@
+{
+  "slug": "grapes-and-plates",
+  "name": "Grapes and Plates",
+  "tage": 14,
+  "lieferanten": [
+    "Hafenfrisch Fisch GmbH",
+    "Grünhof Gemüse",
+    "Elbbäcker",
+    "Olivenkontor Nord"
+  ],
+  "artikel": [
+    {
+      "id": "D01",
+      "name": "Aubergine",
+      "e": "KG",
+      "ek": 3.2,
+      "lief": "Grünhof Gemüse",
+      "kat": "Food"
+    },
+    {
+      "id": "D02",
+      "name": "Rote Trauben",
+      "e": "KG",
+      "ek": 5.5,
+      "lief": "Grünhof Gemüse"
+    },
+    {
+      "id": "D03",
+      "name": "Ziegenfrischkäse",
+      "e": "KG",
+      "ek": 16,
+      "lief": "Olivenkontor Nord",
+      "allergene": [
+        "G"
+      ]
+    },
+    {
+      "id": "D04",
+      "name": "Walnüsse",
+      "e": "KG",
+      "ek": 17,
+      "lief": "Olivenkontor Nord",
+      "allergene": [
+        "H"
+      ]
+    },
+    {
+      "id": "D05",
+      "name": "Olivenöl nativ extra",
+      "e": "L",
+      "ek": 12,
+      "lief": "Olivenkontor Nord"
+    },
+    {
+      "id": "D06",
+      "name": "Tomaten",
+      "e": "KG",
+      "ek": 3.6,
+      "lief": "Grünhof Gemüse"
+    },
+    {
+      "id": "D07",
+      "name": "Thunfisch in Öl",
+      "e": "KG",
+      "ek": 28,
+      "lief": "Hafenfrisch Fisch GmbH",
+      "allergene": [
+        "D"
+      ]
+    },
+    {
+      "id": "D08",
+      "name": "Kapern",
+      "e": "KG",
+      "ek": 12.0,
+      "lief": "Olivenkontor Nord"
+    },
+    {
+      "id": "D09",
+      "name": "Sauerteigbrot",
+      "e": "KG",
+      "ek": 5.2,
+      "lief": "Elbbäcker",
+      "allergene": [
+        "A"
+      ]
+    },
+    {
+      "id": "D10",
+      "name": "Sardinen in Olivenöl",
+      "e": "KG",
+      "ek": 24,
+      "lief": "Hafenfrisch Fisch GmbH",
+      "allergene": [
+        "D"
+      ]
+    },
+    {
+      "id": "D11",
+      "name": "Brioche-Bun",
+      "e": "KG",
+      "ek": 8.5,
+      "lief": "Elbbäcker",
+      "allergene": [
+        "A",
+        "C",
+        "G"
+      ]
+    },
+    {
+      "id": "D12",
+      "name": "Butter",
+      "e": "KG",
+      "ek": 8.9,
+      "lief": "Elbbäcker",
+      "allergene": [
+        "G"
+      ]
+    },
+    {
+      "id": "D13",
+      "name": "Zitrone",
+      "e": "KG",
+      "ek": 3.1,
+      "lief": "Grünhof Gemüse"
+    },
+    {
+      "id": "D14",
+      "name": "Petersilie",
+      "e": "KG",
+      "ek": 14.0,
+      "lief": "Grünhof Gemüse"
+    }
+  ],
+  "gerichte": [
+    {
+      "id": "R001",
+      "name": "Aubergine & Grapes",
+      "kategorie": "Sandwiches",
+      "vkBrutto": 13.5,
+      "mwst": 7,
+      "anzahl": 20,
+      "zutaten": [
+        [
+          "D01",
+          200
+        ],
+        [
+          "D02",
+          80
+        ],
+        [
+          "D03",
+          70
+        ],
+        [
+          "D04",
+          25
+        ],
+        [
+          "D05",
+          25
+        ],
+        [
+          "D09",
+          100
+        ]
+      ]
+    },
+    {
+      "id": "R002",
+      "name": "Tomato Tonnato",
+      "kategorie": "Sandwiches",
+      "vkBrutto": 14.5,
+      "mwst": 7,
+      "anzahl": 20,
+      "zutaten": [
+        [
+          "D06",
+          200
+        ],
+        [
+          "D07",
+          90
+        ],
+        [
+          "D08",
+          12
+        ],
+        [
+          "D05",
+          20
+        ],
+        [
+          "D09",
+          100
+        ],
+        [
+          "D14",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "R003",
+      "name": "Sardinen Brioche",
+      "kategorie": "Sandwiches",
+      "vkBrutto": 12.5,
+      "mwst": 7,
+      "anzahl": 20,
+      "zutaten": [
+        [
+          "D10",
+          110
+        ],
+        [
+          "D11",
+          100
+        ],
+        [
+          "D12",
+          15
+        ],
+        [
+          "D13",
+          15
+        ],
+        [
+          "D14",
+          5
+        ]
+      ]
+    }
+  ]
+}
