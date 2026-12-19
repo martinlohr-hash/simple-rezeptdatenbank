@@ -1723,7 +1723,7 @@ function recipeDiff(older, newer, articles=[]) {
   const qty = z => fmtMenge(+z.menge||0, z.einheit);
   if ((older.name||'')!==(newer.name||'')) out.push(`Name: ${older.name} → ${newer.name}`);
   if (+older.vkBrutto!==+newer.vkBrutto) out.push(`VK Laden ${fmt(+older.vkBrutto)} → ${fmt(+newer.vkBrutto)}`);
-  if ((+older.vkUber||0)!==(+newer.vkUber||0)) out.push(`VK Uber ${older.vkUber?fmt(+older.vkUber):'–'} → ${newer.vkUber?fmt(+newer.vkUber):'–'}`);
+  if ((+older.vkUber||0)!==(+newer.vkUber||0)) out.push(`VK Delivery ${older.vkUber?fmt(+older.vkUber):'–'} → ${newer.vkUber?fmt(+newer.vkUber):'–'}`);
   if ((older.kanal||'laden')!==(newer.kanal||'laden')) out.push(`Kanal: ${newer.kanal==='liefer'?'nur Lieferdienst':'Laden'}`);
   if (older.mwst!=null && newer.mwst!=null && +older.mwst!==+newer.mwst) out.push(`MwSt ${older.mwst} → ${newer.mwst} %`);
   const a = older.zutaten||[], b = newer.zutaten||[];
@@ -1959,7 +1959,8 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
   const wePct = vkNetto > 0 ? (weEuro / vkNetto * 100) : 0;
   const isLiefer = form.kanal === 'liefer';
   const dbNetto = channelDB({...form, vkBrutto:parseFloat(form.vkBrutto)||0, vkUber:parseFloat(form.vkUber)||0, mwst:parseInt(form.mwst)}, weEuro, deliveryRate).main ?? 0;
-  const suggestedDeliveryVK = form.vkBrutto > 0 ? form.vkBrutto / (1 - deliveryRate/100) : 0;
+  const mwstF = 1 + (parseInt(form.mwst)||7)/100;   // gleicher DB wie im Laden: V/f − V·Satz = VK/f (Provision auf Brutto, wie channelDB)
+  const suggestedDeliveryVK = form.vkBrutto > 0 && deliveryRate*mwstF/100 < 1 ? Math.ceil(form.vkBrutto / (1 - deliveryRate*mwstF/100) * 10 - 1e-9) / 10 : 0;
 
   const save = () => onSave({
     ...form,
@@ -2123,16 +2124,17 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
 
           {/* ── Seltener geändert: eingeklappt, Stand steht in der Kopfzeile ── */}
           <Disclosure title="Verkauf & Steuer"
-            summary={[isLiefer?'Nur Lieferdienst':'Laden', !isLiefer&&parseFloat(form.vkUber)>0&&`Uber ${fmt(parseFloat(form.vkUber))}`, `${form.mwst} % MwSt.`, form.ernaehrung||'Omnivore'].filter(Boolean).join(' · ')}>
+            summary={[isLiefer?'Nur Lieferdienst':'Laden', !isLiefer&&parseFloat(form.vkUber)>0&&`Delivery ${fmt(parseFloat(form.vkUber))}`, `${form.mwst} % MwSt.`, form.ernaehrung||'Omnivore'].filter(Boolean).join(' · ')}>
             <div className="form-grid">
               <div className="form-row"><label>Verkaufskanal</label>
                 <select value={form.kanal||'laden'} onChange={e=>f('kanal',e.target.value)}>
-                  <option value="laden">Laden (optional zusätzlich Uber)</option>
+                  <option value="laden">Laden (optional zusätzlich Delivery)</option>
                   <option value="liefer">Nur Lieferdienst</option>
                 </select>
               </div>
-              {!isLiefer&&<div className="form-row"><label>VK Brutto Uber (optional)</label>
-                <input type="number" value={form.vkUber||''} onChange={e=>f('vkUber',e.target.value)} step="0.10" placeholder="—"/>
+              {!isLiefer&&<div className="form-row"><label>VK Brutto Delivery (optional)</label>
+                <input type="number" value={form.vkUber||''} onChange={e=>f('vkUber',e.target.value)} step="0.10" placeholder={suggestedDeliveryVK>0?`Vorschlag ${fmt(suggestedDeliveryVK)} (Gebühr ${deliveryRate} %)`:'—'}/>
+                {suggestedDeliveryVK>0&&String(form.vkUber||'')!==String(suggestedDeliveryVK)&&<button type="button" className="auth-link" style={{marginTop:4,textAlign:'left'}} onClick={()=>f('vkUber',String(suggestedDeliveryVK))}>Vorschlag übernehmen: {fmt(suggestedDeliveryVK)}</button>}
               </div>}
             </div>
             <div className="form-grid">
@@ -2171,9 +2173,9 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
               <div className="rp-kv"><span>Wareneinsatz {computedWE!==null&&<span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>(aus Zutaten)</span>}</span><b>{fmt(weEuro)}</b></div>
               <div className="rp-kv"><span>VK netto</span><b>{fmt(vkNetto)}</b></div>
               <div className="rp-kv"><span>{isLiefer?`DB / Stück nach ${deliveryRate} % Provision`:'DB / Stück Laden'}</span><b style={{color:dbNetto>=targetDBCtx()?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)'}}>{fmt(dbNetto)}</b></div>
-              {dbUber!=null&&<div className="rp-kv"><span>DB / Stück Uber <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>nach {deliveryRate} %</span></span><b>{fmt(dbUber)}</b></div>}
+              {dbUber!=null&&<div className="rp-kv"><span>DB / Stück Delivery <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>nach {deliveryRate} %</span></span><b>{fmt(dbUber)}</b></div>}
               {status!=='green'&&vkForTarget>0&&<div className="rp-kv"><span>VK für {target} % Wareneinsatz</span><b>{fmt(vkForTarget)}</b></div>}
-              {!isLiefer&&<div className="rp-kv"><span>Uber-Preis für gleichen DB <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>(Vorschlag)</span></span><b style={{color:'var(--t-5b21b6,#5b21b6)'}}>{fmt(suggestedDeliveryVK)}</b></div>}
+              {!isLiefer&&<div className="rp-kv"><span>Delivery-Preis für gleichen DB <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>(Vorschlag)</span></span><b style={{color:'var(--t-5b21b6,#5b21b6)'}}>{fmt(suggestedDeliveryVK)}</b></div>}
               {drivers.length>0&&(
                 <div style={{marginTop:12}}>
                   <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:6}}>Größte Kostentreiber</div>
@@ -2323,11 +2325,11 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
               <table>
                 <thead><tr>
                   <SortHead col="name" sort={sort} setSort={setSort}>Rezept</SortHead>{cat.kat==='Catering'&&<SortHead col="personen" sort={sort} setSort={setSort} defaultDir="desc">Personen</SortHead>}
-                  <SortHead col="vk" sort={sort} setSort={setSort} defaultDir="desc">VK Laden</SortHead><SortHead col="vkUber" sort={sort} setSort={setSort} defaultDir="desc">VK Uber</SortHead>
+                  <SortHead col="vk" sort={sort} setSort={setSort} defaultDir="desc">VK Laden</SortHead><SortHead col="vkUber" sort={sort} setSort={setSort} defaultDir="desc">VK Delivery</SortHead>
                   <SortHead col="we" sort={sort} setSort={setSort} defaultDir="desc" title="Wareneinsatz in Euro pro Stück">WE €</SortHead>
                   <SortHead col="wePct" sort={sort} setSort={setSort} defaultDir="desc" title="Wareneinsatz in % vom Netto-Verkaufspreis">WE %</SortHead>
                   <SortHead col="db" sort={sort} setSort={setSort} defaultDir="desc" title="Deckungsbeitrag pro Stück: VK netto − Wareneinsatz (bei reinen Lieferdienst-Rezepten nach Provision)">DB / Stück</SortHead>
-                  <SortHead col="dbUber" sort={sort} setSort={setSort} defaultDir="desc" title="Deckungsbeitrag über Uber: VK Uber netto − Provision − Wareneinsatz">DB Uber</SortHead>
+                  <SortHead col="dbUber" sort={sort} setSort={setSort} defaultDir="desc" title="Deckungsbeitrag über Delivery: VK Delivery netto − Provision − Wareneinsatz">DB Delivery</SortHead>
                   <th>MwSt</th><th>Wareneinsatz</th><th title={ALLERGENS.map(a=>`${a.c} = ${a.n}`).join('\n')}>Allergene</th><th></th>
                 </tr></thead>
                 <tbody>
@@ -2395,7 +2397,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                     {liefer
                       ? kpi('Lieferdienst', fmt(detail.vkBrutto), detail.dbUber!=null?`DB ${fmt(detail.dbUber)} / Stück`:null)
                       : kpi('Laden', fmt(detail.vkBrutto), `DB ${fmt(detail.dbNetto)} / Stück`)}
-                    {!liefer&&detail.vkUber>0&&kpi('Uber', fmt(detail.vkUber), detail.dbUber!=null?`DB ${fmt(detail.dbUber)} / Stück`:null)}
+                    {!liefer&&detail.vkUber>0&&kpi('Delivery', fmt(detail.vkUber), detail.dbUber!=null?`DB ${fmt(detail.dbUber)} / Stück`:null)}
                     {st!=='green'&&kpi(`VK für ${ok} %`, fmt(detail.weEuro/(ok/100)*mw), `für 32 %: ${fmt(detail.weEuro/0.32*mw)}`)}
                   </div>
                   <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:16}}>{meta.join(' · ')}</div>
@@ -7114,7 +7116,7 @@ const BESTAND_MODES = {
   inventur:  {label:'Inventur', hint:'Gezählten Bestand eintragen (morgens vor Lieferung und Service).'},
   eingang:   {label:'Wareneingang', hint:'Gelieferte Menge eintragen.'},
   ausschuss: {label:'Bruch', hint:'Bruch, Verderb, Fehlproduktion, Personalessen.'},
-  verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Uber).'},
+  verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Lieferdienst).'},
 };
 // Zählweise eines Bestandsartikels: Zähleinheit, Umrechnung zur Artikeleinheit (faktor), Mindestbestand, mitgezählte Artikel.
 // faktor = Artikel-Basiseinheit je Zähleinheit (Dose Sica = 2,65 kg). Gleiche Einheit → faktor 1.
