@@ -2,7 +2,7 @@ import postgres from "npm:postgres@3.4.5";
 import nodemailer from "npm:nodemailer@6.9.16";
 
 const SITE = "https://getbildad.com";
-const ALLOWED = new Set(["https://getbildad.com", "https://www.getbildad.com"]);
+const ALLOWED = new Set(["https://getbildad.com", "https://www.getbildad.com", "https://app.getbildad.com"]); // app: Warteliste aus der Probe-Demo
 const CONSENT_VERSION = "waitlist-2026-12-16-v3";
 const CONSENT_TEXT =
   "Ich möchte per E-Mail über Bildad informiert und dazu kontaktiert werden. Ich kann meine Einwilligung jederzeit widerrufen.";

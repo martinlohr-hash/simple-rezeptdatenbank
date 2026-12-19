@@ -5,10 +5,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import postgres from 'npm:postgres@3.4.5';
 import nodemailer from 'npm:nodemailer@6.9.16';
 
-// Optionale Werbe-Einwilligung (Haken in der App, nicht vorausgewählt): Eintrag in die Warteliste mit Double-Opt-in.
+// Optionale Einwilligung für Nachfass-Mails (kein Newsletter) (Haken in der App, nicht vorausgewählt): Eintrag in die Warteliste mit Double-Opt-in.
 // Die Bestätigung läuft über bildad-waitlist (?confirm=…); utm_source 'demo' leitet dort auf die passende Dankesseite.
-const CONSENT_VERSION = 'demo-2026-12-19-v1';
-const CONSENT_TEXT = 'Ich möchte per E-Mail über Neuigkeiten zu Bildad informiert werden. Ich kann meine Einwilligung jederzeit widerrufen.';
+const CONSENT_VERSION = 'demo-2026-12-19-v2';
+const CONSENT_TEXT = 'Ich bin damit einverstanden, dass Bildad mich per E-Mail zu meiner Demo und zum weiteren Vorgehen kontaktiert. Ich kann meine Einwilligung jederzeit widerrufen.';
 async function werbungEintragen(email: string, betriebId: string, userId: string): Promise<boolean> {
   const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 1 });
   try {
@@ -25,8 +25,8 @@ async function werbungEintragen(email: string, betriebId: string, userId: string
     const link = Deno.env.get('SUPABASE_URL') + '/functions/v1/bildad-waitlist?confirm=' + row.confirm_token;
     await t.sendMail({
       from: '"Bildad" <hello@getbildad.com>', to: email,
-      subject: 'Bitte bestätige deine E-Mail-Adresse für Neuigkeiten von Bildad',
-      text: `Hallo,\n\ndu hast beim Anlegen deines Bildad-Kontos angegeben, dass wir dich per E-Mail über Neuigkeiten informieren dürfen.\n` +
+      subject: 'Bitte bestätige deine E-Mail-Adresse bei Bildad',
+      text: `Hallo,\n\ndu hast beim Anlegen deines Bildad-Kontos angegeben, dass wir dich per E-Mail zu deiner Demo und zum weiteren Vorgehen kontaktieren dürfen.\n` +
         `Bitte bestätige deine E-Mail-Adresse mit diesem Link:\n\n${link}\n\n` +
         `Wenn du das nicht warst, ignoriere diese Mail einfach. Du kannst deine Einwilligung jederzeit widerrufen: Antworte auf eine unserer Mails oder schreib an hello@getbildad.com.\n\n` +
         `Viele Grüße\nBildad\n\nBildad ist eine Marke der Simple Sandwich Hamburg GmbH · Weidenallee 24a · 20357 Hamburg\nhttps://getbildad.com/impressum · https://getbildad.com/datenschutz`,
