@@ -8861,6 +8861,7 @@ function App({client, account}) {
           10:{n:haccpOpenCount, warn:true, title:`Heute noch ${haccpOpenCount} Geräte ohne Messung`},
         }}/>}
       <div className={`main${isMobile?' mob-page':''}`}>
+      {account.demoBar}
       {!isMobile&&(
         <div className="topbar">
           <div className="crumb">{TABS[tab].group&&<>{TABS[tab].group}&nbsp;&nbsp;/&nbsp;&nbsp;</>}<b>{TABS[tab].name}</b></div>
@@ -9316,13 +9317,13 @@ function Root() {
     : <TarifWahl client={client} rolle={member.rolle} betriebName={b.name||''} preisliste={b.preisliste} aboStatus={aboStatus} onSignOut={signOut}/>;
   const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, demo:!!b.demo_slug, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
   const demoTage = b.demo_slug && !b.stripe_customer_id && b.demo_bis ? Math.max(0, Math.ceil((new Date(b.demo_bis) - Date.now())/864e5)) : null;
-  return <>
-    {demoTage!==null && <div role="status" style={{background:'var(--accent-soft)',color:'var(--brand)',fontSize:14,padding:'8px 16px',display:'flex',gap:12,alignItems:'center',justifyContent:'center',flexWrap:'wrap'}}>
+  // Die Leiste sitzt im Hauptbereich (neben der Seitenleiste), sonst schiebt sie die Seitenleiste unter den Bildschirmrand
+  account.demoBar = demoTage===null ? null : (
+    <div role="status" style={{background:'var(--accent-soft)',color:'var(--brand)',fontSize:14,padding:'8px 16px',display:'flex',gap:12,alignItems:'center',justifyContent:'center',flexWrap:'wrap'}}>
       <span>Demo: noch {demoTage} {demoTage===1?'Tag':'Tage'} – danach wählst du deinen Tarif, deine Daten bleiben.</span>
       {demoKonto && <button type="button" className="btn btn-secondary" style={{minHeight:36}} onClick={()=>setDemoSicht('konto')}>Eigenes Konto anlegen</button>}
-    </div>}
-    <App key={member.betrieb_id} client={client} account={account}/>
-  </>;
+    </div>);
+  return <App key={member.betrieb_id} client={client} account={account}/>;
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);

@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
     // Betrieb: unverwechselbarer slug mit Zufallsanteil, damit die Angebotsseite nicht erratbar ist
-    const bis = new Date(Date.now() + (d.tage || 30) * 864e5).toISOString();
+    const bis = new Date(Date.now() + (d.tage || 14) * 864e5).toISOString();
     let { data: b } = await admin.from('betrieb').select('id, demo_slug').like('demo_slug', `${d.slug}-%`).maybeSingle();
     const demoSlug = b?.demo_slug ?? `${d.slug}-${crypto.randomUUID().slice(0, 6)}`;
     if (!b) {
