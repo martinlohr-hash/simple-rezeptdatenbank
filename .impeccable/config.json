@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-19T12:59:00.790Z",
+        "reason": "Bildad-CD-Manual legt Arial als Hausschrift fest; alle getbildad.com-Seiten nutzen sie"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "website/for/grapes-and-plates-dddd3e/index.html"
+        ],
+        "createdAt": "2026-12-19T12:59:00.801Z",
+        "reason": "#F7F5EF ist das Markenpapier (--paper) aus dem Bildad-CD-Manual, keine Standardwahl"
+      }
+    ]
+  }
+}
