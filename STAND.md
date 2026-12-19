@@ -15,7 +15,7 @@ Einstieg für die nächste Sitzung. Offene Fachpunkte stehen in `ROADMAP.md` und
 
 - Eine Datei `index.html`: React 18 + Babel Standalone über CDN, kein Build-Schritt. Supabase JS v2 im Browser.
 - Farben und Logo nach dem Bildad-CD-Manual: Token in `:root` (`--brand`, `--accent`, `--caution`, `--positive`, `--paper` …), alte Tailwind-Variablen (`--t-…`, `--b-…`, `--d-…`) zeigen auf die Bildad-Palette. Kein Dark Mode. Logos und Favicons in `brand/`.
-- Schrift ist noch DM Sans; das Manual verlangt Arial (offen).
+- Schrift ist DM Sans, selbst gehostet (`brand/fonts/` für die App, `website/fonts/` für die Website; keine Google-Fonts-Einbindung). Hintergrund `paper` ist `#F8FAF7`, `soft` `#EEF2EC` (CD-Paket v1.1, 19.12.2026).
 
 ## Veröffentlichen
 
@@ -48,7 +48,7 @@ Migrationen dazu: `migrations/2026-12-16_mandanten_phase_a.sql` (Betriebe, Schl�
 - Wechsel zwischen mehreren Betrieben in der App (Datenmodell kann es, Oberfläche fehlt).
 - Admin-Ansicht zum Anlegen von Betrieben und Ändern des Plans.
 - Vercel-GitHub-Integration freischalten, dann automatisch veröffentlichen.
-- CD-Manual-Rest: Schrift Arial, Radien und Abstände, keine Großbuchstaben-Labels; die Wareneinsatz-Ampel hat für „über Ziel“ und „kritisch“ dieselbe Farbe (`--caution`).
+- CD-Manual-Rest: Radien und Abstände, keine Großbuchstaben-Labels; die Wareneinsatz-Ampel hat für „über Ziel“ und „kritisch“ dieselbe Farbe (`--caution`).
 
 ## Kleine Regeln aus der Arbeit
 

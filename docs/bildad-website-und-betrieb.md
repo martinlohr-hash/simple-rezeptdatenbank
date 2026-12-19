@@ -9,7 +9,7 @@ Stand: 16.12.2026 (Admin-Dashboard ergänzt). Diese Datei sammelt alles, was run
   „Bildad ist eine Marke der Simple Sandwich Hamburg GmbH“, bei Bedarf mit „· Weidenallee 24a · 20357 Hamburg“.
 - Firma: Simple Sandwich Hamburg GmbH, Weidenallee 24a, 20357 Hamburg, HRB 194322, USt-IdNr. DE457887596.
 - CD-Manual (Farben, Tokens, Logos): auf Martins Mac unter `~/Downloads/Bildad-CD-Manual` (CD-MANUAL.md, tokens/, logos/). `tokens/tokens.json` ist die einzige Quelle der Werte.
-  Kernfarben: ink #172B24, brand #173D32, paper #F7F5EF, muted #46594F, line #D9DED8, Limette #C9E66F, Limette hell #F1F8DA. Schrift Arial (Android: System-Sans). Kein Dark Mode in v1.
+  Kernfarben: ink #172B24, brand #173D32, paper #F8FAF7, muted #46594F, line #D9DED8, Limette #C9E66F, Limette hell #F1F8DA. Schrift DM Sans, selbst gehostet (Mails: Arial als Fallback, Webfonts gibt es dort nicht). Kein Dark Mode in v1.
 
 ## Domain und Hosting
 

@@ -13,7 +13,7 @@
     },
     "paper": {
       "$type": "color",
-      "$value": "#F7F5EF",
+      "$value": "#F8FAF7",
       "$description": "Seiten-/App-Hintergrund"
     },
     "surface": {
@@ -43,7 +43,7 @@
     },
     "soft": {
       "$type": "color",
-      "$value": "#ECEAE2",
+      "$value": "#EEF2EC",
       "$description": "Gedämpfte Fläche: Tab-Leiste, Ghost-Hover, Hinweisstreifen"
     },
     "accent-soft": {
@@ -112,6 +112,7 @@
       "sans": {
         "$type": "fontFamily",
         "$value": [
+          "DM Sans",
           "Arial",
           "Helvetica",
           "sans-serif"

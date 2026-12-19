@@ -2,13 +2,13 @@
 :root {
   --color-ink: #172B24;
   --color-brand: #173D32;
-  --color-paper: #F7F5EF;
+  --color-paper: #F8FAF7;
   --color-surface: #FFFFFF;
   --color-muted: #46594F;
   --color-line: #D9DED8;
   --color-accent: #C9E66F;
   --color-caution: #8A4B18;
-  --color-soft: #ECEAE2;
+  --color-soft: #EEF2EC;
   --color-accent-soft: #F1F8DA;
   --color-accent-hover: #D6EE8A;
   --color-brand-deep: #0F2E25;
@@ -21,7 +21,7 @@
   --color-on-brand-divider: #375347;
   --color-icon-bg: #1C4C3D;
   --color-icon-fg: #C0DF6E;
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: 'DM Sans', Arial, Helvetica, sans-serif;
   --text-hero: 38px;
   --text-hero-lh: 1.05;
   --text-hero-weight: 700;
