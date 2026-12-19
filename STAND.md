@@ -48,7 +48,7 @@ Migrationen dazu: `migrations/2026-12-16_mandanten_phase_a.sql` (Betriebe, Schl�
 - Wechsel zwischen mehreren Betrieben in der App (Datenmodell kann es, Oberfläche fehlt).
 - Admin-Ansicht zum Anlegen von Betrieben und Ändern des Plans.
 - Vercel-GitHub-Integration freischalten, dann automatisch veröffentlichen.
-- CD-Manual-Rest: Radien und Abstände, keine Großbuchstaben-Labels; die Wareneinsatz-Ampel hat für „über Ziel“ und „kritisch“ dieselbe Farbe (`--caution`).
+- CD-Manual-Rest: Schrift ist entschieden (DM Sans, v1.1). Seit 19.12. erledigt: keine Großbuchstaben-Labels (App + Landingpage), Wareneinsatz-Ampel ohne Rot (Warnung = `caution`, „Kritisch“ als gefülltes Badge). Offen: Radien auf die Tokenstufen 6/8/10/14/16 bringen (heute 4/7/12/20 u. a.) und Schriftgrößen unter 14 px – die App ist bewusst kompakt (DESIGN.md: 13 px), das Manual verlangt ≥ 14 px; Entscheidung nötig.
 
 ## Kleine Regeln aus der Arbeit
 

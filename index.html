@@ -39,7 +39,7 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .side-toggle:hover{color:#fff}
 .side.collapsed .side-brand{flex-direction:column;padding-bottom:12px}
 .side.collapsed .side-toggle{margin-left:0}
-.side-group{font-size:11px;font-weight:700;color:var(--on-brand-subtle);text-transform:uppercase;letter-spacing:.6px;padding:16px 10px 6px}
+.side-group{font-size:11px;font-weight:700;color:var(--on-brand-subtle);padding:16px 10px 6px}
 .side.collapsed .side-group{padding:10px 0 4px;text-align:center;font-size:0;border-top:1px solid var(--on-brand-divider);margin:6px 8px 0}
 .side-item{display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;border:none;background:none;color:var(--on-brand-muted);font:inherit;font-size:14px;font-weight:500;border-radius:8px;cursor:pointer;text-align:left;position:relative;transition:background-color .12s ease-out,color .12s ease-out}
 .side-item:hover{background:var(--brand-deep);color:#fff}
@@ -68,7 +68,7 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 @media(prefers-reduced-motion:reduce){.side{transition:none}}
 .content{flex:1;padding:20px 24px;max-width:1440px;width:100%}
 table{width:100%;border-collapse:collapse;font-size:13px;background:var(--b-fff,#fff)}
-thead th{background:var(--b-f1f5f9,#f1f5f9);padding:9px 12px;text-align:left;font-weight:600;color:var(--t-566373,#566373);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--d-e2e8f0,#e2e8f0);white-space:nowrap}
+thead th{background:var(--b-f1f5f9,#f1f5f9);padding:9px 12px;text-align:left;font-weight:600;color:var(--t-566373,#566373);font-size:12px;border-bottom:2px solid var(--d-e2e8f0,#e2e8f0);white-space:nowrap}
 tbody tr{border-bottom:1px solid var(--d-f1f5f9,#f1f5f9)}
 td{padding:8px 12px;vertical-align:middle;font-variant-numeric:tabular-nums}
 .card{background:var(--b-fff,#fff);border-radius:8px;border:1px solid var(--d-e2e8f0,#e2e8f0);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
@@ -109,7 +109,7 @@ th.sortable:hover{color:var(--t-1a1a1a,#1a1a1a)}
 .modal-body{padding:20px}
 .modal-footer{padding:14px 20px;border-top:1px solid var(--d-e2e8f0,#e2e8f0);display:flex;justify-content:flex-end;gap:8px}
 .form-row{margin-bottom:14px}
-.form-row label{display:block;font-size:11px;font-weight:600;color:var(--t-566373,#566373);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.form-row label{display:block;font-size:11px;font-weight:600;color:var(--t-566373,#566373);margin-bottom:4px;}
 input[type=text],input[type=number],input[type=date],.inp-plain,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:7px;font-size:13px;outline:none;font-family:inherit}
 input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(23,61,50,.13)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -125,7 +125,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .badge-red{background:var(--b-fef2f2,#fef2f2);color:var(--t-dc2626,#dc2626)}
 .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
 .stat-card{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:8px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
-.stat-label{font-size:11px;color:var(--t-566373,#566373);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.stat-label{font-size:11px;color:var(--t-566373,#566373);font-weight:600;margin-bottom:6px}
 .stat-value{font-size:26px;font-weight:700;letter-spacing:-.5px}
 .stat-sub{font-size:11px;color:var(--t-5e6e7f,#5e6e7f);margin-top:2px}
 .section-title{font-size:14px;font-weight:600;color:var(--t-374151,#374151);margin-bottom:12px}
@@ -329,7 +329,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 .mob-stat-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .mob-stat-chip{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:10px;padding:10px 8px 8px;text-align:center}
 .mob-stat-chip-value{font-size:21px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums}
-.mob-stat-chip-label{font-size:11px;font-weight:600;color:var(--t-5e6e7f,#5e6e7f);text-transform:uppercase;letter-spacing:.3px;margin-top:3px}
+.mob-stat-chip-label{font-size:11px;font-weight:600;color:var(--t-5e6e7f,#5e6e7f);margin-top:3px}
 @media(max-width:767px){
   .content{padding:12px 16px calc(var(--dock-h) + 34px + env(safe-area-inset-bottom,0px))}
   .mob-header{display:flex}
@@ -341,7 +341,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 /* ── EINKAUFSLISTE ──────────────────────────────────────────────────────────*/
 .shop-progress{height:8px;border-radius:6px;background:var(--b-e2e8f0,#e2e8f0);overflow:hidden}
 .shop-progress-bar{height:100%;background:var(--positive);transition:width .25s ease-out}
-.shop-group-title{font-size:12px;font-weight:700;color:var(--t-475569,#475569);text-transform:uppercase;letter-spacing:.4px;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.shop-group-title{font-size:12px;font-weight:700;color:var(--t-475569,#475569);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
 .shop-row{display:flex;align-items:center;gap:12px;padding:13px 12px;background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:12px;margin-bottom:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease-out,opacity .12s ease-out}
 .shop-row:active{background:var(--b-f8fafc,#f8fafc)}
 .shop-row.checked{opacity:.5}
@@ -467,7 +467,8 @@ function ampelWE(pct, target=WE_CTX.target) {
   if (pct <= crit) return 'yellow';
   return 'red';
 }
-const WE_COLOR = {green:'var(--t-16a34a,#16a34a)', yellow:'var(--t-d97706,#d97706)', red:'var(--t-dc2626,#dc2626)'};
+const WE_COLOR = {green:'var(--positive)', yellow:'var(--caution)', red:'var(--caution)'};  // CD: kein Rot, Warnung = caution; Stufen unterscheiden sich durch Text + Badge
+const weBadgeStyle = st => st==='red' ? {background:'var(--caution)',color:'#fff',padding:'2px 8px',borderRadius:6} : {color:WE_COLOR[st]};
 const WE_LABEL = {green:'Im Ziel', yellow:'Über Ziel', red:'Kritisch'};
 // Rezeptfilter aus Kacheln/Hinweisen: Ampelstufe oder Sammelfilter
 const REC_FILTER_LABEL = {...WE_LABEL, over:'Wareneinsatz über Ziel', lowdb:'DB unter Ziel'};
@@ -847,7 +848,7 @@ function QuickPriceModal({art, onSave, onClose}) {
         <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:16}}>
           Bisher: <strong>{fmt(art.ek)}</strong> → <span style={{fontVariantNumeric:'tabular-nums'}}>{fmt(oldPpu)}/{art.e}</span>
         </div>
-        <label style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',display:'block',marginBottom:6}}>
+        <label style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',display:'block',marginBottom:6}}>
           Neuer EK-Preis
         </label>
         <input type="number" step="0.01" value={ek} inputMode="decimal"
@@ -1261,7 +1262,7 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[],
 
           {/* ── Lieferanten-Preise ── */}
           <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:12,marginBottom:14}}>
-            <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:10}}>
+            <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',marginBottom:10}}>
               Lieferanten &amp; Preise
             </div>
             <datalist id="art-sup-list">{suppliers.map(s=><option key={s.id} value={s.name}/>)}</datalist>
@@ -1541,14 +1542,14 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
             <SortTh col="ek">EK Netto</SortTh>
             <SortTh col="ppu">EK/Einheit</SortTh>
             <th style={{padding:'9px 12px'}}>
-              <select value={lieferantFilter} onChange={e=>setLieferantFilter(e.target.value)} style={{background:'transparent',border:'none',outline:'none',fontWeight:600,fontSize:11,color:lieferantFilter!=='all'?'var(--brand)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',cursor:'pointer',padding:0,appearance:'none',WebkitAppearance:'none'}}>
+              <select value={lieferantFilter} onChange={e=>setLieferantFilter(e.target.value)} style={{background:'transparent',border:'none',outline:'none',fontWeight:600,fontSize:11,color:lieferantFilter!=='all'?'var(--brand)':'var(--t-566373,#566373)',cursor:'pointer',padding:0,appearance:'none',WebkitAppearance:'none'}}>
                 <option value="all">Lieferant{lieferantFilter!=='all'?` ▼`:' ▲'}</option>
                 {[...new Set(articles.filter(a=>!a.archiv&&a.lief).map(a=>a.lief))].sort().map(l=><option key={l} value={l}>{l}</option>)}
               </select>
             </th>
             <SortTh col="datum">Preisdatum</SortTh>
             <th style={{padding:'9px 12px'}}>
-              <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} style={{background:'transparent',border:'none',outline:'none',fontWeight:600,fontSize:11,color:statusFilter==='red'?'var(--t-dc2626,#dc2626)':(statusFilter==='yellow'||statusFilter==='stale')?'var(--t-d97706,#d97706)':statusFilter==='green'?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',cursor:'pointer',padding:0,appearance:'none',WebkitAppearance:'none'}}>
+              <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} style={{background:'transparent',border:'none',outline:'none',fontWeight:600,fontSize:11,color:statusFilter==='red'?'var(--t-dc2626,#dc2626)':(statusFilter==='yellow'||statusFilter==='stale')?'var(--t-d97706,#d97706)':statusFilter==='green'?'var(--t-16a34a,#16a34a)':'var(--t-566373,#566373)',cursor:'pointer',padding:0,appearance:'none',WebkitAppearance:'none'}}>
                 <option value="all">Status{statusFilter==='all'?' ▲':' ▼'}</option>
                 <option value="stale">Älterer Preis</option>
                 <option value="red">Veraltet</option>
@@ -1662,7 +1663,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
               </div>
               {deleteWarning.usedInRecipes.length>0&&(
                 <div style={{marginTop:14}}>
-                  <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:6}}>Rezepte</div>
+                  <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',marginBottom:6}}>Rezepte</div>
                   {deleteWarning.usedInRecipes.map(r=>(
                     <button key={r.id} onClick={()=>{setDeleteWarning(null);onNavigateToRecipe&&onNavigateToRecipe(r);}}
                       style={{display:'block',width:'100%',textAlign:'left',padding:'7px 12px',background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,fontSize:13,cursor:'pointer',marginBottom:4,color:'var(--t-3b82f6,#3b82f6)',fontWeight:500}}>
@@ -1673,7 +1674,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
               )}
               {deleteWarning.usedInVPs.length>0&&(
                 <div style={{marginTop:14}}>
-                  <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:6}}>Vorprodukte</div>
+                  <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',marginBottom:6}}>Vorprodukte</div>
                   {deleteWarning.usedInVPs.map(vp=>(
                     <button key={vp.id} onClick={()=>{setDeleteWarning(null);onNavigateToVP&&onNavigateToVP(vp);}}
                       style={{display:'block',width:'100%',textAlign:'left',padding:'7px 12px',background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,fontSize:13,cursor:'pointer',marginBottom:4,color:'var(--brand)',fontWeight:500}}>
@@ -1755,7 +1756,7 @@ function RecipeHistory({client, recipe, articles=[], onLoad}) {
   const shown = open ? entries : entries.slice(0,3);
   return (
     <div className="card" style={{padding:16,marginTop:12,overflow:'visible'}}>
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Verlauf</div>
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:8}}>Verlauf</div>
       {entries.length===0 ? (
         <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Noch keine Änderungen gespeichert. Ab jetzt wird jeder geänderte Stand hier festgehalten.</div>
       ) : shown.map(v=>(
@@ -2035,7 +2036,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
           <div className="section-title" style={{marginTop:8}}>Zutaten <span style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',fontWeight:400,textTransform:'none'}}>(optional — WE wird dann automatisch berechnet)</span></div>
           <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,padding:12,marginBottom:14}}>
             {form.zutaten.length > 0 && (
-              <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 80px 50px 60px 65px auto',gap:8,marginBottom:8,fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase'}}>
+              <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 80px 50px 60px 65px auto',gap:8,marginBottom:8,fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)'}}>
                 <span>Artikel</span><span>Lieferant</span><span>Menge</span><span>Einheit</span><span title="Schwund in % beim Putzen/Garen">Schwund %</span><span style={{textAlign:'right'}}>€</span><span></span>
               </div>
             )}
@@ -2156,13 +2157,13 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
         {/* ── Live-Kalkulation (bleibt beim Scrollen sichtbar) ── */}
         <aside className="rp-aside">
           <div className="card" style={{padding:16,overflow:'visible'}}>
-            <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Live-Kalkulation</div>
+            <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:10}}>Live-Kalkulation</div>
             {!(form.vkBrutto>0) ? (
               <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}>Verkaufspreis eintragen, dann erscheint hier die Kalkulation.</div>
             ) : (<>
               <div style={{display:'flex',alignItems:'baseline',gap:10,marginBottom:4}}>
                 <span style={{fontSize:30,fontWeight:700,color:WE_COLOR[status],fontVariantNumeric:'tabular-nums'}}>{fmtPct(wePct)}</span>
-                <span style={{fontSize:13,fontWeight:600,color:WE_COLOR[status]}}>{WE_LABEL[status]}</span>
+                <span style={{fontSize:13,fontWeight:600,...weBadgeStyle(status)}}>{WE_LABEL[status]}</span>
               </div>
               <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:10}}>
                 Wareneinsatz {status==='green' ? `im Ziel (≤ ${target} %)` : `${(wePct-target).toFixed(1).replace('.',',')} Prozentpunkte über Ziel (${target} %)`}
@@ -2175,7 +2176,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
               {!isLiefer&&<div className="rp-kv"><span>Uber-Preis für gleichen DB <span style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:11}}>(Vorschlag)</span></span><b style={{color:'var(--t-5b21b6,#5b21b6)'}}>{fmt(suggestedDeliveryVK)}</b></div>}
               {drivers.length>0&&(
                 <div style={{marginTop:12}}>
-                  <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:6}}>Größte Kostentreiber</div>
+                  <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:6}}>Größte Kostentreiber</div>
                   {drivers.map(d=>(
                     <div key={d.name} style={{marginBottom:6}}>
                       <div style={{display:'flex',justifyContent:'space-between',fontSize:13}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{d.name}</span><b style={{fontVariantNumeric:'tabular-nums'}}>{fmt(d.k)}</b></div>
@@ -2191,7 +2192,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
             if (!form.zutaten.length) return null;
             return (
               <div className="card" style={{padding:16,marginTop:12,overflow:'visible'}}>
-                <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Allergene</div>
+                <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:8}}>Allergene</div>
                 <div style={{fontSize:14,fontWeight:600}}>{al.codes.length ? al.codes.map(c=>`${c} ${ALLERGEN_NAME[c]}`).join(' · ') : (al.missing.length?'—':'Keine der 14 Hauptallergene')}</div>
                 {al.missing.length>0&&<div style={{fontSize:12,color:'var(--t-d97706,#d97706)',marginTop:6}}>Unvollständig – ohne Angabe: {al.missing.map(m=>m.name).join(', ')}</div>}
                 <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:6}}>Automatisch aus den Zutaten abgeleitet (inkl. Vorprodukte). Vor Aushang bitte prüfen.</div>
@@ -2377,7 +2378,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                 const label = st==='green' ? `im Ziel (≤ ${ok} %)` : `${st==='red'?'kritisch · ':''}${(detail.wePct-ok).toFixed(1).replace('.',',')} Punkte über Ziel (${ok} %)`;
                 const kpi = (k,v,sub) => (
                   <div style={{flex:'1 1 120px',minWidth:0}}>
-                    <div style={{fontSize:11,color:'var(--t-566373,#566373)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.3px'}}>{k}</div>
+                    <div style={{fontSize:11,color:'var(--t-566373,#566373)',fontWeight:600,}}>{k}</div>
                     <div style={{fontSize:17,fontWeight:700,marginTop:3}}>{v}</div>
                     {sub&&<div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:1}}>{sub}</div>}
                   </div>
@@ -2387,7 +2388,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
                 return (<>
                   <div style={{display:'flex',alignItems:'baseline',gap:12,flexWrap:'wrap'}}>
                     <span style={{fontSize:40,fontWeight:700,letterSpacing:'-1px',lineHeight:1,color:WE_COLOR[st]}}>{fmtPct(detail.wePct)}</span>
-                    <span style={{fontSize:14,fontWeight:600,color:WE_COLOR[st]}}>{label}</span>
+                    <span style={{fontSize:14,fontWeight:600,...weBadgeStyle(st)}}>{label}</span>
                   </div>
                   <div style={{fontSize:13,color:'var(--t-566373,#566373)',marginTop:6}}>Wareneinsatz {fmt(detail.weEuro)} von {fmt(detail.vkBrutto)} brutto</div>
                   <div style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:20,paddingTop:16,borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
@@ -2402,7 +2403,7 @@ function RecipeTab({recipes, setRecipes, pendingModal=null, onPendingClear, pend
               })()}
               {(detail.zutaten||[]).length > 0 && (
                 <div style={{marginTop:16}}>
-                  <div style={{fontSize:12,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:8}}>Zutaten</div>
+                  <div style={{fontSize:12,fontWeight:600,color:'var(--t-566373,#566373)',marginBottom:8}}>Zutaten</div>
                   <div style={{border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,overflow:'hidden'}}>
                     <table style={{width:'100%',minWidth:0,borderCollapse:'collapse',fontSize:12}}>
                       <thead><tr style={{background:'var(--b-f8fafc,#f8fafc)'}}>
@@ -2491,7 +2492,7 @@ function VPModal({vp, articles, onSave, onClose}) {
           </div>
           <div className="section-title">Zutaten</div>
           <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,padding:12,marginBottom:12}}>
-            <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 80px 70px 60px auto',gap:8,marginBottom:8,fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase'}}>
+            <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 80px 70px 60px auto',gap:8,marginBottom:8,fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)'}}>
               <span>Artikel</span><span>Lieferant</span><span>Menge</span><span>Einheit</span><span title="Schwund in % beim Putzen/Garen">Schwund %</span><span></span>
             </div>
             {form.zutaten.map((z,i)=>{
@@ -3124,7 +3125,7 @@ function DataBackup({bare=false}={}) {
 
   return (
     <div style={{marginBottom:bare?8:20}}>
-      {!bare&&<div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',textTransform:'uppercase',letterSpacing:'.4px',marginBottom:6}}>Datensicherung</div>}
+      {!bare&&<div style={{fontSize:12,fontWeight:700,color:'var(--t-374151,#374151)',marginBottom:6}}>Datensicherung</div>}
       <div style={{fontSize:12,color:'var(--t-566373,#566373)',marginBottom:10}}>Alle Daten (Artikel, Rezepte, Vorprodukte, Lieferanten, Preise, HACCP, Bestand …) als Datei sichern. Zugangsdaten sind nicht enthalten.</div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={doExport}>{busy==='export'?'Sichere…':<><Icon name="download"/> Sicherung herunterladen</>}</button>
@@ -3302,7 +3303,7 @@ function SupplierModal({sup, onSave, onClose}) {
               {isUrl&&<a href={form.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm" style={{flexShrink:0}}><Icon name="external-link"/> Öffnen</a>}
             </div>
           </div>
-          <div style={{borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)',margin:'6px 0 12px',paddingTop:12,fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)'}}>Bestellung</div>
+          <div style={{borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)',margin:'6px 0 12px',paddingTop:12,fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)'}}>Bestellung</div>
           <div className="form-row"><label>Liefert an</label>
             <div style={{display:'flex',gap:6,flexWrap:'wrap'}} role="group" aria-label="Liefertage">
               {[1,2,3,4,5,6,0].map(d=>{ const on = (form.liefertage||[]).includes(d); return (
@@ -3428,7 +3429,7 @@ function SupplierCard({sup, onBack, onEdit, onPrev, onNext, pos='', flip='', art
   const link = supLink(sup, text);
   const copy = async () => { try { await navigator.clipboard.writeText(text); addToast&&addToast('success','Bestelltext kopiert'); } catch(e) { window.prompt('Bestelltext kopieren:', text); } };
   const isUrl = /^https?:\/\//.test(sup.url||'');
-  const H = ({children}) => <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>{children}</div>;
+  const H = ({children}) => <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:8}}>{children}</div>;
   const muted = {fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'};
   const ageCol = {green:'var(--t-16a34a,#16a34a)', yellow:'var(--t-d97706,#d97706)', red:'var(--t-dc2626,#dc2626)'};
   const fmtDate = d => d ? new Date(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}) : '–';
@@ -3738,7 +3739,7 @@ function VorlagenModal({tpl, articles, onSave, onClose}) {
           <div className="section-title">Zutaten</div>
           <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,padding:12,marginBottom:12}}>
             {form.zutaten.length > 0 && (
-              <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 80px 50px 60px 65px auto',gap:8,marginBottom:8,fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase'}}>
+              <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 80px 50px 60px 65px auto',gap:8,marginBottom:8,fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)'}}>
                 <span>Artikel</span><span>Lieferant</span><span>Menge</span><span>Einheit</span><span title="Schwund in % beim Putzen/Garen">Schwund %</span><span style={{textAlign:'right'}}>€</span><span></span>
               </div>
             )}
@@ -3939,7 +3940,7 @@ function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], supplie
           {results.map((r,i)=>(
             <div key={i} id={'cmdk-'+i} role="option" aria-selected={i===sel} onMouseEnter={()=>setSel(i)} onClick={()=>choose(r)}
               style={{display:'flex',alignItems:'center',gap:12,padding:'9px 18px',cursor:'pointer',minHeight:44,background:i===sel?'var(--b-f1f5f9,#f1f5f9)':'transparent'}}>
-              <span style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',width:78,flexShrink:0,textTransform:'uppercase',letterSpacing:'.3px'}}>{r.kind}</span>
+              <span style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',width:78,flexShrink:0,}}>{r.kind}</span>
               <span style={{flex:1,minWidth:0}}>
                 <span style={{display:'block',fontSize:14,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.label}</span>
                 {r.sub&&<span style={{display:'block',fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.sub}</span>}
@@ -4161,7 +4162,7 @@ function DataChecksCard({recipes, vps, articles, onNavigateToRecipe, onNavigateT
   );
   return (
     <div id="datenpruefung" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px',marginBottom:24,scrollMarginTop:70}}>
-      <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Datenprüfung · {issues.length} {issues.length===1?'Hinweis':'Hinweise'}</div>
+      <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',marginBottom:8}}>Datenprüfung · {issues.length} {issues.length===1?'Hinweis':'Hinweise'}</div>
       {issues.map((it,i)=>(
         <button key={i} onClick={()=>open(it.target)} style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',background:'none',border:'none',borderTop:i?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',padding:'8px 0',cursor:'pointer',minHeight:44,color:'inherit',font:'inherit'}}>
           <span style={{width:8,height:8,borderRadius:'50%',background:SEV_DOT[it.sev],flexShrink:0}}/>
@@ -4739,7 +4740,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff
             )}
             {szArtId && szVPResults.length>0 && (
               <div>
-                {affectedRecs.length>0&&<div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.3px',marginBottom:8}}>Betroffene Vorprodukte</div>}
+                {affectedRecs.length>0&&<div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',marginBottom:8}}>Betroffene Vorprodukte</div>}
                 <div className="card">
                   <table>
                     <thead><tr>
@@ -4840,7 +4841,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff
       {/* ── Letzte Aktivität & Sparhinweis ── */}
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,marginTop:28,marginBottom:8}}>
         <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'14px 16px'}}>
-          <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Letzte Aktivität</div>
+          <div style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',marginBottom:10}}>Letzte Aktivität</div>
           {lastChanges.length===0 ? (
             <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',padding:'8px 0'}}>Noch keine Änderungen aufgezeichnet</div>
           ) : lastChanges.map((c,i)=>{
@@ -4866,7 +4867,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff
 
         <div style={{background:currentSaving?'var(--b-f0fdf4,#f0fdf4)':'var(--b-f8fafc,#f8fafc)',border:`1px solid ${currentSaving?'var(--d-bbf7d0,#bbf7d0)':'var(--d-e2e8f0,#e2e8f0)'}`,borderRadius:8,padding:'14px 16px'}}>
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
-            <div style={{fontSize:11,fontWeight:600,color:currentSaving?'var(--t-166534,#166534)':'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',display:'flex',alignItems:'center',gap:5}}><Icon name="lightbulb" size={13}/> Sparhinweis</div>
+            <div style={{fontSize:11,fontWeight:600,color:currentSaving?'var(--t-166534,#166534)':'var(--t-566373,#566373)',display:'flex',alignItems:'center',gap:5}}><Icon name="lightbulb" size={13}/> Sparhinweis</div>
             {visibleOpps.length>1&&(
               <div style={{display:'flex',alignItems:'center',gap:4}}>
                 <button aria-label="Vorheriger Sparhinweis" onClick={()=>setSavingIdx(i=>Math.max(0,i-1))} disabled={clampedIdx===0}
@@ -5179,7 +5180,7 @@ function MobileDashboardView({userName='',betriebName='',onEditProfile,recipes, 
       )}
 
       {/* Kritische Rezepte */}
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:10}}>Kritische Rezepte</div>
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:10}}>Kritische Rezepte</div>
       <div className="mobile-secondary-card" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,overflow:'hidden',marginBottom:14}}>
         {critRecs.length===0&&<Empty style={{padding:20}} title="Noch keine Rezepte" hint="Hier erscheinen die Rezepte mit dem höchsten Wareneinsatz, sobald du welche anlegst."/>}
         {critRecs.map((r,i)=>{
@@ -6177,7 +6178,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
                         <React.Fragment key={lief}>
                           <tr style={{background:'var(--b-f8fafc,#f8fafc)'}}>
                             <td colSpan={6} style={{padding:'7px 12px'}}>
-                              <span style={{fontWeight:700,fontSize:12,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-475569,#475569)'}}>{liefLabel(lief)}</span>
+                              <span style={{fontWeight:700,fontSize:12,color:'var(--t-475569,#475569)'}}>{liefLabel(lief)}</span>
                               <span className="badge badge-gray" style={{marginLeft:8}}>{rows.length}</span>
                               <span style={{float:'right',fontWeight:600,color:'var(--t-5e6e7f,#5e6e7f)'}}>{fmt(sub)}</span>
                             </td>
@@ -6647,7 +6648,7 @@ function InventurCount({client, plan, rows=[], locs=[], artLoc={}, articles=[], 
           {ids.length===0 && <div style={{padding:'16px 0',fontSize:14}}>Dieser Plan enthält keine aktiven Bestandsartikel.</div>}
           {secs.map(sec=>(
             <div key={sec.loc.id||'ohne'}>
-              <div style={{position:'sticky',top:0,background:'var(--b-fff,#fff)',zIndex:1,fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',padding:'12px 0 4px',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}><Icon name="map-pin" size={12} style={{verticalAlign:'-1px'}}/> {sec.loc.name}</div>
+              <div style={{position:'sticky',top:0,background:'var(--b-fff,#fff)',zIndex:1,fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',padding:'12px 0 4px',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}><Icon name="map-pin" size={12} style={{verticalAlign:'-1px'}}/> {sec.loc.name}</div>
               {sec.ids.map(id=>{
                 const r = rowOf(id), rc = recount[id], key = id+'|'+sec.loc.id;
                 const others = locsOfArticle(id, artLoc, locs).filter(l=>l.id!==sec.loc.id);
@@ -6816,7 +6817,7 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], 
           {day!==today && <span style={{fontSize:12,color:'var(--t-b45309,#b45309)'}}>wird als nachgetragen gespeichert</span>}
         </div>
         {recIds.length>0 && <>
-          <div style={{fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',marginBottom:4}}>Verkauft am Zähltag</div>
+          <div style={{fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:4}}>Verkauft am Zähltag</div>
           {recIds.map(id=>(
             <div key={id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'6px 0',borderBottom:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
               <span style={{fontSize:14}}>{recName(id)}</span>
@@ -6827,7 +6828,7 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], 
           ))}
           <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',margin:'4px 0 14px'}}>Kommt später eine Zahl aus Lightspeed, ersetzt sie den Handeintrag.</div>
         </>}
-        <div style={{fontSize:12,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',marginBottom:6}}>{first!=null?'Bitte noch einmal zählen':'Gezählter Bestand'}</div>
+        <div style={{fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:6}}>{first!=null?'Bitte noch einmal zählen':'Gezählter Bestand'}</div>
         {first!=null && <div style={{fontSize:13,background:'var(--b-fff7ed,#fff7ed)',border:'1px solid var(--d-fed7aa,#fed7aa)',borderRadius:8,padding:'8px 10px',marginBottom:10,lineHeight:1.5}}>
           Die Zählung ({fmtNum(first)} {unit}) weicht mehr als {fmtNum(sc.toleranz_pct)} % vom erwarteten Verbrauch ab. Bitte noch einmal in Ruhe nachzählen – auch angebrochene Packungen und andere Lagerorte. Die zweite Zählung wird gespeichert.
         </div>}
@@ -6910,7 +6911,7 @@ function SpotcheckReport({client, sc, name, unit, faktor, art, usage=[], recipes
       : {c:'orange', t:`Minderverbrauch ${fmtQ(-tot.diff)} (${fmtNum(totPct,1)} %). Mögliche Ursachen: Verkäufe nicht vollständig erfasst, Wareneingang nicht gebucht, Portionen kleiner als im Rezept.`};
     const vc = {green:'var(--t-166534,#166534)', red:'var(--t-991b1b,#991b1b)', orange:'var(--t-9a3412,#9a3412)', gray:'var(--t-374151,#374151)'}[verdict.c];
     const vb = {green:'var(--b-f0fdf4,#f0fdf4)', red:'var(--b-fef2f2,#fef2f2)', orange:'var(--b-fff7ed,#fff7ed)', gray:'var(--b-f8fafc,#f8fafc)'}[verdict.c];
-    const th = {textAlign:'right',padding:'6px 8px',fontSize:11,textTransform:'uppercase',letterSpacing:'.3px',color:'var(--t-566373,#566373)',whiteSpace:'nowrap'};
+    const th = {textAlign:'right',padding:'6px 8px',fontSize:11,color:'var(--t-566373,#566373)',whiteSpace:'nowrap'};
     const td = {textAlign:'right',padding:'6px 8px',fontSize:13,whiteSpace:'nowrap'};
     body = <>
       <div style={{background:vb,color:vc,borderRadius:8,padding:'10px 12px',fontSize:14,lineHeight:1.5,marginBottom:12}}>{verdict.t}</div>
@@ -7033,7 +7034,7 @@ function StockLossReport({client, rows=[], articles=[], recipes=[], usage=[], sc
     const weniger = list.filter(x=>x.eur<0).reduce((s,x)=>s+x.eur,0);
     const bruch = list.reduce((s,x)=>s+(x.bruchEur||0),0);
     const noEur = list.filter(x=>x.diff!=null && x.eur==null).length;
-    const th = {textAlign:'right',padding:'6px 8px',fontSize:11,textTransform:'uppercase',letterSpacing:'.3px',color:'var(--t-566373,#566373)',whiteSpace:'nowrap'};
+    const th = {textAlign:'right',padding:'6px 8px',fontSize:11,color:'var(--t-566373,#566373)',whiteSpace:'nowrap'};
     const td = {textAlign:'right',padding:'7px 8px',fontSize:13,whiteSpace:'nowrap'};
     const col = x => x.pct==null ? 'inherit' : Math.abs(x.pct)<=10 ? 'var(--t-16a34a,#16a34a)' : x.diff>0 ? 'var(--t-dc2626,#dc2626)' : 'var(--t-d97706,#d97706)';
     body = list.length===0 ? (
@@ -7377,7 +7378,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
             {!scForm && <button className="btn btn-secondary btn-sm" onClick={()=>{setScForm(true);setScReport(null);}}>+ Spotcheck</button>}
           </div>
           {suggestions.length>0 && <div style={{background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,padding:'8px 12px',marginBottom:10}}>
-            <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.4px',color:'var(--t-566373,#566373)',marginBottom:2}}>Vorschläge</div>
+            <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:2}}>Vorschläge</div>
             {suggestions.slice(0,5).map(sg=>(
               <div key={sg.article_id} style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding:'6px 0',borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)'}}>
                 <span style={{width:9,height:9,borderRadius:'50%',background:SEV_DOT[sg.sev],flexShrink:0}} aria-hidden="true"/>
@@ -7857,7 +7858,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
       </div>
 
       {/* Historie */}
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:8}}>
         Historie {month} <span style={{fontWeight:400,textTransform:'none'}}>· Lücken bleiben sichtbar, Nachträge werden markiert (ⁿ)</span>
       </div>
       <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,overflowX:'auto',marginBottom:18}}>
@@ -7888,7 +7889,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
 
       {/* Geräte & Grenzwerte */}
       <details open={devices.length===0||undefined}>
-        <summary style={{fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.4px',cursor:'pointer',userSelect:'none',listStyle:'none',display:'flex',alignItems:'center',gap:6}}>
+        <summary style={{fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',cursor:'pointer',userSelect:'none',listStyle:'none',display:'flex',alignItems:'center',gap:6}}>
           <span style={{fontSize:10}}>▶</span> Geräte &amp; Grenzwerte
         </summary>
         <div style={{marginTop:12,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
