@@ -44,6 +44,9 @@ footer{display:flex;flex-wrap:wrap;gap:20px;padding:24px 0 40px;border-top:1px s
  <p class="muted" id="empty" hidden style="margin-top:14px">Keine Einträge in dieser Ansicht.</p>
  <p class="muted">„Löschen“ entfernt nur den Wartelisteneintrag und verschickt keine Benachrichtigung. Eine erneute Anmeldung ist möglich. Bestehende App-Konten und Betriebe bleiben erhalten.</p>
  <p class="muted" style="margin-top:18px">„Einladen“ legt einen neuen Betrieb an, ordnet die Person als Inhaber zu und schickt die Bildad-Einladungsmail. Unbestätigte Anmeldungen (ohne Double-Opt-in) können nicht eingeladen werden.</p>
+ <h2 style="margin-top:36px">App-Feedback</h2>
+ <p class="muted" id="fb-empty" hidden>Noch kein Feedback eingegangen.</p>
+ <div style="overflow-x:auto"><table><thead><tr><th>Eingegangen</th><th>Betrieb</th><th>Art</th><th>Note</th><th>Nachricht</th></tr></thead><tbody id="fb-rows"></tbody></table></div>
 </section>
 </main>
 <footer class="wrap"><span>© 2026 · Bildad ist eine Marke der Simple Sandwich Hamburg GmbH</span><a href="/impressum" style="color:#46594F">Impressum</a><a href="/datenschutz" style="color:#46594F">Datenschutz</a></footer>
@@ -56,7 +59,7 @@ const LS = "bildad-admin-session";
 const $ = (id) => document.getElementById(id);
 const BT = { restaurant: "Restaurant", qsr: "Schnellgastro / Imbiss", other: "Andere" };
 const RO = { owner: "Inhaber:in", kitchen: "Küche", operations: "Betrieb / Ops", other: "Andere" };
-let rows = [], filter = "ok", armed = null, busy = false;
+let rows = [], feedback = [], filter = "ok", armed = null, busy = false;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (d) => d ? new Date(d).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -90,13 +93,20 @@ function showLogin() { $("login").hidden = false; $("dash").hidden = true; $("wh
 async function load() {
   try {
     const j = await api("GET");
-    rows = j.rows; $("me").textContent = j.me; $("who").hidden = false; $("login").hidden = true; $("dash").hidden = false; render();
+    rows = j.rows; feedback = j.feedback || []; $("me").textContent = j.me; $("who").hidden = false; $("login").hidden = true; $("dash").hidden = false; render();
   } catch (e) {
     if (/Kein Zugriff/.test(e.message)) { localStorage.removeItem(LS); showLogin(); show($("lmsg"), "Dieses Konto hat keinen Admin-Zugang.", false); }
     else if (!$("login").hidden) show($("lmsg"), e.message, false); else show($("msg"), e.message, false);
   }
 }
+const FA = { "7-tage": "Nach 7 Tagen", wunsch: "Wunsch", fehler: "Fehler", sonstiges: "Sonstiges" };
+function renderFeedback() {
+  $("fb-empty").hidden = feedback.length > 0;
+  $("fb-rows").innerHTML = feedback.map((f) =>
+    `<tr><td>${fmt(f.created_at)}</td><td>${esc(f.betrieb_name || "–")}</td><td>${esc(FA[f.art] || f.art || "–")}</td><td>${f.bewertung ? esc(f.bewertung) + " / 5" : "–"}</td><td style="white-space:pre-wrap">${esc(f.text)}</td></tr>`).join("");
+}
 function render() {
+  renderFeedback();
   const c = { all: rows.length, ok: 0, inv: 0, wait: 0, off: 0 };
   rows.forEach((r) => c[status(r)]++);
   $("s-all").textContent = c.all; $("s-ok").textContent = c.ok; $("s-inv").textContent = c.inv; $("s-wait").textContent = c.wait;

@@ -1,5 +1,5 @@
 // Bildad · Admin-Dashboard für die Warteliste (getbildad.com/admin)
-// Nur martin@asimple.world: Wartelisten-Einträge ansehen, einladen und ohne Benachrichtigung löschen.
+// Nur martin@asimple.world: Wartelisten-Einträge ansehen, einladen und ohne Benachrichtigung löschen; App-Feedback lesen.
 // = neuen Betrieb anlegen, Person als Inhaber zuordnen, Supabase-Einladungsmail schicken.
 import postgres from "npm:postgres@3.4.5";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
@@ -36,7 +36,12 @@ Deno.serve(async (req) => {
                w.unsubscribed_at, w.invited_at, w.invite_error, w.utm_source, w.utm_medium, w.utm_campaign, b.name as betrieb_name
         from bildad.waitlist w left join public.betrieb b on b.id = w.invited_betrieb_id
         order by w.created_at desc`;
-      return json({ rows, me: user.email });
+      // App-Feedback der Betriebe (statt Mail): neueste zuerst
+      const feedback = await sql`
+        select f.id, f.created_at, f.art, f.bewertung, f.text, b.name as betrieb_name
+        from public.app_feedback f left join public.betrieb b on b.id = f.betrieb_id
+        order by f.created_at desc limit 200`;
+      return json({ rows, feedback, me: user.email });
     }
     if (req.method !== "POST") return json({ error: "method" }, 405);
 
