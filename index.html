@@ -4171,10 +4171,12 @@ function userDisplayName(user) {
   const metadata=user?.user_metadata||{};
   return [metadata.display_name,metadata.full_name,metadata.name].find(v=>typeof v==='string'&&v.trim())?.trim()||'';
 }
-function personalGreeting(name='',date=new Date(),firma='') {
+function personalGreeting(name='',date=new Date()) {
   const first=typeof name==='string'?name.trim().split(/\s+/)[0]:'';
-  return greeting(date)+(first?', '+first:firma?', '+firma:'')+'.';   // ohne persönlichen Namen: Betriebsname
+  return greeting(date)+(first?', '+first:'')+'.';
 }
+// Ohne persönlichen Namen begrüßt das Dashboard den Betrieb
+const firmaGreeting = (firma, date=new Date()) => greeting(date)+', '+firma+'.';
 function UserNameSettings({client,userName='',onUserNameChange}) {
   const [name,setName]=useState(userName),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   useEffect(()=>setName(userName),[userName]);
@@ -4363,7 +4365,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,recip
     <div className="tab-content desktop-dashboard">
       <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:12,marginBottom:16}}>
         <div>
-          <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{personalGreeting(userName,undefined,betriebName)}</h2>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
+          <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{userName||!betriebName?personalGreeting(userName):firmaGreeting(betriebName)}</h2>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
           <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:2}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} · Stand {new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</div>
         </div>
         <NewMenu onNewArticle={onNewArticle} onNewRecipe={onNewRecipe} onNewVP={onNewVP} onKiImport={onKiImport}/>
@@ -5116,7 +5118,7 @@ function MobileDashboardView({userName='',betriebName='',onEditProfile,recipes, 
   return (
     <div className="mobile-dashboard">
       <div style={{marginBottom:8,overflowWrap:'anywhere'}}>
-        <p style={{fontSize:16,fontWeight:600}}>{personalGreeting(userName,undefined,betriebName)}</p>
+        <p style={{fontSize:16,fontWeight:600}}>{userName||!betriebName?personalGreeting(userName):firmaGreeting(betriebName)}</p>
         {!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
       </div>
       <h1>Heute</h1>
