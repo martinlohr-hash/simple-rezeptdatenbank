@@ -453,6 +453,50 @@ const {
 
 const fmt = (n) => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n||0);
 const todayStr = () => new Date().toLocaleDateString('sv-SE');   // heute als YYYY-MM-DD in Ortszeit (toISOString wäre UTC und nachts noch „gestern“)
+
+// ── Artikelzuordnung nach Namen ───────────────────────────────────────────────
+// Vergleicht Wörter statt Zeichenfolgen: Reihenfolge, Marke („Goldsteig“), Packungsangaben, Endungen
+// („geriebener“ ≙ „gerieben“) und kleine Tippfehler („gereiben“) spielen keine Rolle.
+// Treffer nur, wenn alle Wörter des einen Namens im anderen vorkommen (und mindestens die Hälfte umgekehrt);
+// bei gleichem Wert für zwei Artikel gibt es keinen Treffer, damit nie geraten wird.
+const NAME_STOP = new Set(['kg','g','gr','l','ml','cl','stk','st','stueck','pck','pkg','packung','beutel','eimer','karton','kiste','dose','flasche','fl','glas','tray','sack','btl','ca','je','x','mit','und','in','vom','von','der','die','das','im','aus','bio']);
+function nameTokens(name) {
+  return String(name||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+    .normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z0-9]+/)
+    .filter(t=>t.length>=2 && !/\d/.test(t) && !NAME_STOP.has(t));
+}
+function nameStem(t) { return t.length>5 ? t.replace(/(er|en|em|es|e|n|s)$/,'') : t; }
+function editDistanceLE1(a, b) {   // Damerau: ein Einfügen/Löschen/Ersetzen/Vertauschen
+  if (a===b) return true;
+  if (Math.abs(a.length-b.length)>1) return false;
+  let i=0; while (i<a.length && i<b.length && a[i]===b[i]) i++;
+  if (a.length===b.length) return a.slice(i+1)===b.slice(i+1) || (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+  const [long,short] = a.length>b.length ? [a,b] : [b,a];
+  return long.slice(i+1)===short.slice(i);
+}
+function nameTokenMatch(x, y) {
+  if (x===y) return true;
+  const [s,l] = x.length<=y.length ? [x,y] : [y,x];
+  if (s.length>=4 && l.startsWith(s) && s.length/l.length>=0.6) return true;
+  if (s.length>=5 && l.includes(s)) return true;                 // Zusammensetzung: „tomaten“ in „cherrytomaten“
+  if (nameStem(x)===y || x===nameStem(y) || nameStem(x)===nameStem(y)) return true;
+  return s.length>=5 && editDistanceLE1(x, y);
+}
+function matchArticleByName(name, articles=[]) {
+  const q = nameTokens(name); if (!q.length) return null;
+  let best = null, bestScore = 0, tie = false;
+  for (const a of articles) {
+    if (a.archiv) continue;
+    const t = nameTokens(a.name); if (!t.length) continue;
+    const covA = t.filter(x=>q.some(y=>nameTokenMatch(x,y))).length / t.length;   // Anteil der Artikelwörter im Text
+    const covQ = q.filter(y=>t.some(x=>nameTokenMatch(x,y))).length / q.length;   // Anteil der Textwörter im Artikel
+    if (!((covA===1 && covQ>=0.5) || (covQ===1 && covA>=0.5))) continue;
+    const score = covA + covQ;
+    if (score>bestScore) { best=a; bestScore=score; tie=false; } else if (score===bestScore && best && best.id!==a.id) tie=true;
+  }
+  return tie ? null : best;
+}
+// ── Ende Artikelzuordnung
 const fmtPct = (n) => (n||0).toFixed(1).replace('.',',')+' %';
 const fmtKg = (n) => (n||0).toFixed(3).replace('.',',')+'  kg';
 
@@ -2742,7 +2786,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
       } else setLiefHinweis(invoiceLief ? '' : 'Der Lieferant konnte nicht erkannt werden. Bitte oben auswählen.');
       // Match gegen Artikelliste
       const positions = (parsed.positionen||[]).map(p=>{
-        const found = articles.find(a=>!a.archiv&&a.name.toLowerCase().includes(p.name.toLowerCase().slice(0,6)));
+        const found = matchArticleByName(p.name, articles);
         const ppu = p.preisProEinheit||p.preisNetto;
         const currentPpu = found ? pricePerUnit(found, variantLiefFor(found, liefName)) : null;
         const diff = (found&&currentPpu) ? ((ppu-currentPpu)/currentPpu*100) : null;
@@ -8312,10 +8356,7 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
   const [fehler, setFehler] = useState([]);
   const [rows, setRows] = useState([]);
   const norm = s => (s||'').toLowerCase().replace(/[^a-z0-9äöüß]/g,'');
-  const findArt = name => {
-    const n = norm(name); if (n.length<3) return null;
-    return articles.find(a=>{ if (a.archiv) return false; const m = norm(a.name); return m===n || (n.length>=5 && m.length>=5 && (m.includes(n)||n.includes(m))); }) || null;
-  };
+  const findArt = name => matchArticleByName(name, articles);
   const einheitArt = e => e==='L' ? 'L' : (e==='Stk'||e==='St') ? 'St' : 'KG';
   const patch = (k, p) => setRows(rs=>rs.map(r=>r.k===k ? {...r, ...p} : r));
   const start = async () => {
