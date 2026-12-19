@@ -7621,7 +7621,8 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
 
 // ── HACCP TAB ─────────────────────────────────────────────────────────────────
 
-function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSchedule, log, setLog, upsert, isMobile=false}) {
+function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSchedule, log, setLog, upsert, isMobile=false}) {
+  const devices = useMemo(()=>allDevices.filter(d=>!d.archiv),[allDevices]);   // archivierte Geräte bleiben nur in der Historie
   const today = haccpDateStr();
   const [inputs, setInputs]   = useState({});   // devId -> Eingabe-String (heute)
   const [notes, setNotes]     = useState({});   // devId -> Maßnahme-Text (heute)
@@ -7654,10 +7655,11 @@ function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSche
     return days;
   },[month,today]);
 
+  const monthDevices = allDevices.filter(d=>!d.archiv || monthDays.some(ds=>byKey[ds+'|'+d.id]));
   const exportCSV = () => {
     const rows=[['Datum','Gerät','Temperatur (°C)','Soll (°C)','Erfasst am','Nachgetragen','Maßnahme']];
     [...monthDays].reverse().forEach(ds=>{
-      devices.forEach(dev=>{
+      monthDevices.forEach(dev=>{
         const e=entryFor(ds,dev.id);
         rows.push([ds, dev.name,
           e?String(e.temp).replace('.',','):'keine Messung',
@@ -7677,10 +7679,10 @@ function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSche
   const printMonth = () => {
     // Alle dynamischen Werte escapen — Geräte-/Maßnahmen-Texte stammen aus DB/Config
     const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const head=devices.map(d=>`<th>${esc(d.name)}<br><small>${esc(d.min)} bis ${esc(d.max)} °C</small></th>`).join('');
+    const head=monthDevices.map(d=>`<th>${esc(d.name)}<br><small>${esc(d.min)} bis ${esc(d.max)} °C</small></th>`).join('');
     const rowsHtml=[...monthDays].reverse().map(ds=>{
       const label=new Date(ds+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'});
-      const cells=devices.map(dev=>{
+      const cells=monthDevices.map(dev=>{
         const e=entryFor(ds,dev.id);
         if(!e) return '<td class="miss">keine Messung</td>';
         const bad=!haccpInRange(dev,e.temp);
@@ -7844,7 +7846,7 @@ function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSche
           <thead>
             <tr style={{borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
               <th style={{padding:'9px 12px',fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textAlign:'left',whiteSpace:'nowrap'}}>Datum</th>
-              {devices.map(d=>(
+              {monthDevices.map(d=>(
                 <th key={d.id} style={{padding:'9px 10px',fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textAlign:'left'}}>
                   {d.name}<div style={{fontWeight:400,color:'var(--t-94a3b8,#94a3b8)'}}>{d.min} bis {d.max} °C</div>
                 </th>
@@ -7858,7 +7860,7 @@ function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSche
                   {new Date(ds+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}
                   {!haccpIsOpenDay(ds,schedule)&&<span style={{marginLeft:6,fontWeight:400}}>Ruhetag</span>}
                 </td>
-                {devices.map(dev=>renderHistCell(ds,dev))}
+                {monthDevices.map(dev=>renderHistCell(ds,dev))}
               </tr>
             ))}
           </tbody>
@@ -7866,26 +7868,45 @@ function HaccpTab({devices, setDevices, schedule=HACCP_SCHEDULE_DEFAULT, setSche
       </div>
 
       {/* Geräte & Grenzwerte */}
-      <details>
+      <details open={devices.length===0||undefined}>
         <summary style={{fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',textTransform:'uppercase',letterSpacing:'.4px',cursor:'pointer',userSelect:'none',listStyle:'none',display:'flex',alignItems:'center',gap:6}}>
           <span style={{fontSize:10}}>▶</span> Geräte &amp; Grenzwerte
         </summary>
         <div style={{marginTop:12,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
-          {devices.map((dev,i)=>(
-            <div key={dev.id} style={{display:'flex',alignItems:'center',gap:8,marginBottom:i<devices.length-1?8:0,flexWrap:'wrap'}}>
-              <input type="text" value={dev.name}
-                onChange={e=>setDevices(devices.map((d,j)=>j===i?{...d,name:e.target.value}:d))}
+          {devices.length===0&&<div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:12}}>Noch keine Geräte. Wähl eine Vorlage oder leg ein eigenes Gerät an, dann erscheint es in der täglichen Kontrolle.</div>}
+          {devices.map((dev,i)=>{
+            const upd = patch => setDevices(allDevices.map(d=>d.id===dev.id?{...d,...patch}:d));
+            const hatMessungen = log.some(e=>e.geraet===dev.id);
+            return (
+            <div key={dev.id} style={{display:'flex',alignItems:'center',gap:8,marginBottom:8,flexWrap:'wrap'}}>
+              <input type="text" value={dev.name} aria-label="Gerätename"
+                onChange={e=>upd({name:e.target.value})}
                 style={{flex:1,minWidth:140,padding:'7px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13,fontWeight:600}}/>
-              <input type="number" value={dev.min} step={0.5}
-                onChange={e=>setDevices(devices.map((d,j)=>j===i?{...d,min:parseFloat(e.target.value)||0}:d))}
+              <input type="number" value={dev.min} step={0.5} aria-label="Mindesttemperatur"
+                onChange={e=>upd({min:parseFloat(e.target.value)||0})}
                 style={{width:70,padding:'7px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13,textAlign:'right'}}/>
               <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>bis</span>
-              <input type="number" value={dev.max} step={0.5}
-                onChange={e=>setDevices(devices.map((d,j)=>j===i?{...d,max:parseFloat(e.target.value)||0}:d))}
+              <input type="number" value={dev.max} step={0.5} aria-label="Höchsttemperatur"
+                onChange={e=>upd({max:parseFloat(e.target.value)||0})}
                 style={{width:70,padding:'7px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13,textAlign:'right'}}/>
               <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>°C</span>
-            </div>
-          ))}
+              <button type="button" className="btn btn-secondary" style={{minHeight:36,padding:'0 10px'}}
+                aria-label={`${dev.name||'Gerät'} entfernen`}
+                title={hatMessungen?'Hat schon Messungen: wird archiviert, die Historie bleibt':'Entfernen'}
+                onClick={()=>{
+                  if (!window.confirm(hatMessungen ? `„${dev.name}“ archivieren? Es wird nicht mehr abgefragt, bisherige Messungen bleiben in der Historie.` : `„${dev.name}“ entfernen?`)) return;
+                  setDevices(hatMessungen ? allDevices.map(d=>d.id===dev.id?{...d,archiv:true}:d) : allDevices.filter(d=>d.id!==dev.id));
+                }}><Icon name="trash-2" size={15}/></button>
+              {dev.min>=dev.max && <span role="alert" style={{flexBasis:'100%',fontSize:12,color:'var(--caution)'}}>Mindesttemperatur muss unter der Höchsttemperatur liegen.</span>}
+            </div>);
+          })}
+          <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',margin:'4px 0 6px'}}>
+            <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Gerät hinzufügen:</span>
+            {[['Tiefkühler',-25,-18],['Kühlschrank',2,7],['Kühlhaus',2,7],['Vitrine',2,8],['Eigenes Gerät',2,7]].map(([name,min,max])=>(
+              <button key={name} type="button" className="btn btn-secondary" style={{minHeight:34,padding:'0 12px',fontSize:13}}
+                onClick={()=>setDevices([...allDevices,{id:'g'+uid(),name:name==='Eigenes Gerät'?'':name,min,max,v:3}])}>+ {name}{name!=='Eigenes Gerät'&&` (${min} bis ${max} °C)`}</button>
+            ))}
+          </div>
           <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:10}}>Grenzwerte gelten für die Ampel und die Maßnahmen-Pflicht. Werden geräteübergreifend synchronisiert.</div>
           {setSchedule&&(
             <div style={{borderTop:'1px solid var(--d-f1f5f9,#f1f5f9)',marginTop:14,paddingTop:12,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
@@ -8633,8 +8654,9 @@ function App({client, account}) {
   const warnCount  = recipes.filter(r=>!r.archiv&&ampelWE(r.wePct)==='red').length;
   const staleCount = articles.filter(a=>!a.archiv&&bestPriceAge(a,warnDays,alertDays)==='red').length;
   const haccpToday = haccpDateStr();
+  const haccpActive = useMemo(()=>haccpDevices.filter(d=>!d.archiv),[haccpDevices]);
   const haccpOpenCount = haccpReminderDue(haccpSchedule)
-    ? haccpDevices.filter(d=>!haccpLog.some(e=>e.datum===haccpToday&&e.geraet===d.id)).length : 0;
+    ? haccpActive.filter(d=>!haccpLog.some(e=>e.datum===haccpToday&&e.geraet===d.id)).length : 0;
 
   // Suchtreffer öffnen (⌘K-Palette und Handy-Suche)
   const goSearch = g => {
@@ -8667,7 +8689,7 @@ function App({client, account}) {
 
   if (quickTemp) return (
     <>
-      <TempQuickView devices={haccpDevices} log={haccpLog} setLog={setHaccpLog} upsert={upsert} connected={!!client}
+      <TempQuickView devices={haccpActive} log={haccpLog} setLog={setHaccpLog} upsert={upsert} connected={!!client}
         onExit={()=>{ history.replaceState(null,'',window.location.pathname); setQuickTemp(false); setTab(10); }}/>
       <Toasts toasts={toasts} onDismiss={dismissToast}/>
     </>
@@ -8706,7 +8728,7 @@ function App({client, account}) {
           <div className="page-head"><h1>{TABS[tab].name}</h1><p>{TABS[tab].sub}</p></div>
         )}
         {tab===0&&<DashboardTab userName={account.userName} onEditProfile={()=>setShowSettings(true)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
-          haccpOpenCount={haccpOpenCount} haccpTotal={haccpDevices.length} onOpenHaccp={()=>setTab(10)}
+          haccpOpenCount={haccpOpenCount} haccpTotal={haccpActive.length} onOpenHaccp={()=>setTab(10)}
           taskCtl={{snz:taskSnooze, hide:hideTask, restore:restoreTasks}}
           todayTasks={buildTodayTasks({orderDue:orderDueToday({suppliers, list:shopping, articles, bestandRows}), bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
             plans:spotHist.plans, moves:spotHist.moves,
