@@ -4171,9 +4171,9 @@ function userDisplayName(user) {
   const metadata=user?.user_metadata||{};
   return [metadata.display_name,metadata.full_name,metadata.name].find(v=>typeof v==='string'&&v.trim())?.trim()||'';
 }
-function personalGreeting(name='',date=new Date()) {
+function personalGreeting(name='',date=new Date(),firma='') {
   const first=typeof name==='string'?name.trim().split(/\s+/)[0]:'';
-  return greeting(date)+(first?', '+first:'')+'.';
+  return greeting(date)+(first?', '+first:firma?', '+firma:'')+'.';   // ohne persönlichen Namen: Betriebsname
 }
 function UserNameSettings({client,userName='',onUserNameChange}) {
   const [name,setName]=useState(userName),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
@@ -4222,7 +4222,7 @@ function NewMenu({onNewArticle, onNewRecipe, onNewVP, onKiImport}) {
   );
 }
 
-function DashboardTab({userName='',onEditProfile,onKiImport,recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
+function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,recipes, articles, vps=[], priceLog=[], onNewArticle, onNewRecipe, onNewVP, onEditArticle, onSaveArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, suppliers=[], warnDays=90, alertDays=180, targetWePct=22, targetDB=7, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
   const [isMobile, setIsMobile] = React.useState(()=>window.innerWidth<768);
   React.useEffect(()=>{const h=()=>setIsMobile(window.innerWidth<768);window.addEventListener('resize',h,{passive:true});return()=>window.removeEventListener('resize',h);},[]);
   const [view, setView] = React.useState('db');
@@ -4337,7 +4337,7 @@ function DashboardTab({userName='',onEditProfile,onKiImport,recipes, articles, v
   const heute = new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
   if (isMobile) return (
-    <MobileDashboardView userName={userName} onEditProfile={onEditProfile}
+    <MobileDashboardView userName={userName} betriebName={betriebName} onEditProfile={onEditProfile}
       recipes={recipes} articles={articles} vps={vps} priceLog={priceLog}
       warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
       onNewArticle={onNewArticle} onNewRecipe={onNewRecipe}
@@ -4363,7 +4363,7 @@ function DashboardTab({userName='',onEditProfile,onKiImport,recipes, articles, v
     <div className="tab-content desktop-dashboard">
       <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:12,marginBottom:16}}>
         <div>
-          <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{personalGreeting(userName)}</h2>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
+          <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-.5px'}}>{personalGreeting(userName,undefined,betriebName)}</h2>{!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
           <div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:2}}>{new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} · Stand {new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</div>
         </div>
         <NewMenu onNewArticle={onNewArticle} onNewRecipe={onNewRecipe} onNewVP={onNewVP} onKiImport={onKiImport}/>
@@ -5076,7 +5076,7 @@ function MobileNav({tab, setTab, recipes, articles, vps, suppliers, onGo}) {
   );
 }
 
-function MobileDashboardView({userName='',onEditProfile,recipes, articles, vps, priceLog, warnDays, alertDays, targetWePct=22, targetDB=7,
+function MobileDashboardView({userName='',betriebName='',onEditProfile,recipes, articles, vps, priceLog, warnDays, alertDays, targetWePct=22, targetDB=7,
   onNewArticle, onNewRecipe, onEditArticle, onNavigateToRecipe, onNavigateToVP, onShowUnknownPrices, todayTasks=[], onTask, taskCtl, haccpOpenCount=0, haccpTotal=0, onOpenHaccp}) {
 
   const SOLL = targetWePct;
@@ -5116,7 +5116,7 @@ function MobileDashboardView({userName='',onEditProfile,recipes, articles, vps, 
   return (
     <div className="mobile-dashboard">
       <div style={{marginBottom:8,overflowWrap:'anywhere'}}>
-        <p style={{fontSize:16,fontWeight:600}}>{personalGreeting(userName)}</p>
+        <p style={{fontSize:16,fontWeight:600}}>{personalGreeting(userName,undefined,betriebName)}</p>
         {!userName&&onEditProfile&&<button className="btn btn-ghost btn-sm" onClick={onEditProfile}>Namen ergänzen</button>}
       </div>
       <h1>Heute</h1>
@@ -8866,7 +8866,7 @@ function App({client, account}) {
         {!isMobile&&TABS[tab].sub&&(
           <div className="page-head"><h1>{TABS[tab].name}</h1><p>{TABS[tab].sub}</p></div>
         )}
-        {tab===0&&<DashboardTab onKiImport={setKiImport} userName={account.userName} onEditProfile={()=>setShowSettings(true)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
+        {tab===0&&<DashboardTab onKiImport={setKiImport} userName={account.userName} betriebName={account.betriebName} onEditProfile={()=>setShowSettings(true)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers} priceLog={priceLog} warnDays={warnDays} alertDays={alertDays} targetWePct={targetWePct} targetDB={targetDB}
           haccpOpenCount={haccpOpenCount} haccpTotal={haccpActive.length} onOpenHaccp={()=>setTab(10)}
           taskCtl={{snz:taskSnooze, hide:hideTask, restore:restoreTasks}}
           todayTasks={buildTodayTasks({orderDue:orderDueToday({suppliers, list:shopping, articles, bestandRows}), bestandRows, haccpOpenCount, recipes, articles, vps, warnDays, alertDays, spotDue:spotchecksDue(spotchecks, spotCounts, haccpSchedule),
