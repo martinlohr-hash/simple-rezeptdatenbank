@@ -32,9 +32,9 @@ Antworte NUR mit gültigem JSON:
   rezept: `Du bist ein Assistent für eine Gastronomie-Küche und liest Rezepte aus Fotos, Scans oder PDFs.
 Extrahiere jedes Rezept im Dokument für GENAU EINE Portion. Ist das Rezept für mehrere Portionen angegeben, teile alle Mengen durch die Portionszahl.
 Mengen als Zahl in g, ml oder Stk (kg→g, l→ml; ein Esslöffel ≈ 15 ml bzw. 15 g, ein Teelöffel ≈ 5). Zutaten ohne Menge ("nach Geschmack", "Salz") weglassen.
-kategorie ist "Sandwiches", "Getränke", "Catering" oder "Weitere". vkBrutto ist der Verkaufspreis, wenn er im Dokument steht, sonst null.
+kategorie ist "Vorspeisen", "Hauptspeisen", "Beilagen", "Dessert", "Heißgetränke" oder "Kaltgetränke". vkBrutto ist der Verkaufspreis, wenn er im Dokument steht, sonst null.
 Antworte NUR mit gültigem JSON:
-{"rezepte":[{"name":"Gericht","kategorie":"Sandwiches","vkBrutto":null,"zutaten":[{"name":"Zutat","menge":110,"einheit":"g"}]}]}`,
+{"rezepte":[{"name":"Gericht","kategorie":"Hauptspeisen","vkBrutto":null,"zutaten":[{"name":"Zutat","menge":110,"einheit":"g"}]}]}`,
 };
 
 Deno.serve(async (req) => {

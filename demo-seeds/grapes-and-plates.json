@@ -136,7 +136,7 @@
     {
       "id": "R001",
       "name": "Aubergine & Grapes",
-      "kategorie": "Sandwiches",
+      "kategorie": "Hauptspeisen",
       "vkBrutto": 13.5,
       "mwst": 7,
       "anzahl": 20,
@@ -170,7 +170,7 @@
     {
       "id": "R002",
       "name": "Tomato Tonnato",
-      "kategorie": "Sandwiches",
+      "kategorie": "Hauptspeisen",
       "vkBrutto": 14.5,
       "mwst": 7,
       "anzahl": 20,
@@ -204,7 +204,7 @@
     {
       "id": "R003",
       "name": "Sardinen Brioche",
-      "kategorie": "Sandwiches",
+      "kategorie": "Hauptspeisen",
       "vkBrutto": 12.5,
       "mwst": 7,
       "anzahl": 20,

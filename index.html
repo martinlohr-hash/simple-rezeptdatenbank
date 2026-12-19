@@ -7117,7 +7117,7 @@ const BESTAND_MODES = {
   inventur:  {label:'Inventur', hint:'Gezählten Bestand eintragen (morgens vor Lieferung und Service).'},
   eingang:   {label:'Wareneingang', hint:'Gelieferte Menge eintragen.'},
   ausschuss: {label:'Bruch', hint:'Bruch, Verderb, Fehlproduktion, Personalessen.'},
-  verkauf:   {label:'Verkäufe', hint:'Verkaufte Sandwiches pro Tag (Lightspeed inkl. Lieferdienst).'},
+  verkauf:   {label:'Verkäufe', hint:'Verkaufte Gerichte pro Tag (Lightspeed inkl. Lieferdienst).'},
 };
 // Zählweise eines Bestandsartikels: Zähleinheit, Umrechnung zur Artikeleinheit (faktor), Mindestbestand, mitgezählte Artikel.
 // faktor = Artikel-Basiseinheit je Zähleinheit (Dose Sica = 2,65 kg). Gleiche Einheit → faktor 1.
@@ -8303,7 +8303,7 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
         const e = await kiCall(client, mode, files[i]);
         if (isR) (e.positionen||[]).forEach(p=>{ const m = findArt(p.name);
           out.push({k:out.length, lieferant:(e.lieferant||'').trim(), name:p.name||'', einheit:einheitArt(p.einheit), ppu:Number(p.preisProEinheit||p.preisNetto)||0, match:m, an:!m}); });
-        else (e.rezepte||[]).forEach(r=>out.push({k:out.length, name:r.name||'', kategorie:r.kategorie||'Weitere', vk:r.vkBrutto||'', an:true,
+        else (e.rezepte||[]).forEach(r=>out.push({k:out.length, name:r.name||'', kategorie:DEFAULT_RECIPE_CATEGORIES.includes(r.kategorie)?r.kategorie:'Hauptspeisen', vk:r.vkBrutto||'', an:true,
           zutaten:(r.zutaten||[]).map(z=>({name:z.name||'', menge:z.menge, einheit:z.einheit==='Stk'?'St':z.einheit, art:(findArt(z.name)||{}).id||''}))}));
       } catch(err) { fl.push(`${files[i].name}: ${err.message}`); if (/Kontingent/.test(err.message)) break; }
     }
@@ -8375,7 +8375,7 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
                 <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:8}}>
                   <input type="checkbox" aria-label="Anlegen" checked={r.an} onChange={e=>patch(r.k,{an:e.target.checked})}/>
                   <input type="text" aria-label="Rezeptname" value={r.name} onChange={e=>patch(r.k,{name:e.target.value})} style={{flex:1,minWidth:150,fontWeight:700}}/>
-                  <select aria-label="Kategorie" value={r.kategorie} onChange={e=>patch(r.k,{kategorie:e.target.value})}>{['Sandwiches','Getränke','Catering','Weitere'].map(k=><option key={k}>{k}</option>)}</select>
+                  <select aria-label="Kategorie" value={r.kategorie} onChange={e=>patch(r.k,{kategorie:e.target.value})}>{DEFAULT_RECIPE_CATEGORIES.map(k=><option key={k}>{k}</option>)}</select>
                   <input type="number" step="0.1" placeholder="VK brutto €" aria-label="Verkaufspreis brutto" value={r.vk} onChange={e=>patch(r.k,{vk:e.target.value})} style={{width:110,textAlign:'right'}}/>
                 </div>
                 {r.zutaten.map((z,j)=>(
