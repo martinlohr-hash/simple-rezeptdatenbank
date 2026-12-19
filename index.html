@@ -7857,38 +7857,8 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
         {devices.map(renderToday)}
       </div>
 
-      {/* Historie */}
-      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:8}}>
-        Historie {month} <span style={{fontWeight:400,textTransform:'none'}}>· Lücken bleiben sichtbar, Nachträge werden markiert (ⁿ)</span>
-      </div>
-      <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:14,overflowX:'auto',marginBottom:18}}>
-        <table style={{borderCollapse:'collapse',width:'100%',minWidth:560}}>
-          <thead>
-            <tr style={{borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
-              <th style={{padding:'9px 12px',fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textAlign:'left',whiteSpace:'nowrap'}}>Datum</th>
-              {monthDevices.map(d=>(
-                <th key={d.id} style={{padding:'9px 10px',fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textAlign:'left'}}>
-                  {d.name}<div style={{fontWeight:400,color:'var(--t-94a3b8,#94a3b8)'}}>{d.min} bis {d.max} °C</div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {monthDays.map((ds,i)=>(
-              <tr key={ds} style={{borderBottom:i<monthDays.length-1?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',background:ds===today?'#fffbeb40':'transparent'}}>
-                <td style={{padding:'8px 12px',fontSize:12,fontWeight:ds===today?700:500,color:haccpIsOpenDay(ds,schedule)?'var(--t-374151,#374151)':'var(--t-94a3b8,#94a3b8)',whiteSpace:'nowrap'}}>
-                  {new Date(ds+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}
-                  {!haccpIsOpenDay(ds,schedule)&&<span style={{marginLeft:6,fontWeight:400}}>Ruhetag</span>}
-                </td>
-                {monthDevices.map(dev=>renderHistCell(ds,dev))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
       {/* Geräte & Grenzwerte */}
-      <details open={devices.length===0||undefined}>
+      <details open={devices.length===0||undefined} style={{marginBottom:22}}>
         <summary style={{fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',cursor:'pointer',userSelect:'none',listStyle:'none',display:'flex',alignItems:'center',gap:6}}>
           <span style={{fontSize:10}}>▶</span> Geräte &amp; Grenzwerte
         </summary>
@@ -7940,6 +7910,36 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
           )}
         </div>
       </details>
+
+      {/* Historie */}
+      <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:8}}>
+        Historie {month} <span style={{fontWeight:400,textTransform:'none'}}>· Lücken bleiben sichtbar, Nachträge werden markiert (ⁿ)</span>
+      </div>
+      <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:14,overflowX:'auto',marginBottom:18}}>
+        <table style={{borderCollapse:'collapse',width:'100%',minWidth:560}}>
+          <thead>
+            <tr style={{borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
+              <th style={{padding:'9px 12px',fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textAlign:'left',whiteSpace:'nowrap'}}>Datum</th>
+              {monthDevices.map(d=>(
+                <th key={d.id} style={{padding:'9px 10px',fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',textAlign:'left'}}>
+                  {d.name}<div style={{fontWeight:400,color:'var(--t-94a3b8,#94a3b8)'}}>{d.min} bis {d.max} °C</div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {monthDays.map((ds,i)=>(
+              <tr key={ds} style={{borderBottom:i<monthDays.length-1?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',background:ds===today?'#fffbeb40':'transparent'}}>
+                <td style={{padding:'8px 12px',fontSize:12,fontWeight:ds===today?700:500,color:haccpIsOpenDay(ds,schedule)?'var(--t-374151,#374151)':'var(--t-94a3b8,#94a3b8)',whiteSpace:'nowrap'}}>
+                  {new Date(ds+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}
+                  {!haccpIsOpenDay(ds,schedule)&&<span style={{marginLeft:6,fontWeight:400}}>Ruhetag</span>}
+                </td>
+                {monthDevices.map(dev=>renderHistCell(ds,dev))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* Nachtragen-Modal */}
       {backfill&&bfDev&&(
