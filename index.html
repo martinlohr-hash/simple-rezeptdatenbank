@@ -8372,6 +8372,39 @@ function OnboardingTour({betriebId, tab, setTab, onKi, onDone}) {
   );
 }
 
+// Feedback nach 7 Tagen Demo: einmal fragen, „Später“ fragt nach 2 Tagen wieder, Antwort oder „Nicht mehr fragen“ beendet es
+function FeedbackCard({client, betriebId, onDone}) {
+  const [note, setNote] = useState(0);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const key = 'bildad_fb_'+betriebId;
+  const merk = v => { try { localStorage.setItem(key, v); } catch(e) {} onDone(); };
+  const senden = async () => {
+    if (!note && text.trim().length<3) return setMsg('Eine Note oder ein paar Worte reichen.');
+    setBusy(true); setMsg('');
+    const {error} = await client.from('app_feedback').insert({betrieb_id:betriebId, bewertung:note||null, text:text.trim()});
+    if (error) { setMsg('Das hat nicht geklappt: '+error.message); setBusy(false); return; }
+    merk('done');
+  };
+  return (
+    <div role="dialog" aria-label="Feedback zu Bildad" className="tour-card">
+      <h2 style={{fontSize:18,fontWeight:700,margin:'0 0 6px'}}>Wie gefällt dir Bildad?</h2>
+      <p style={{fontSize:15,margin:'0 0 12px'}}>Du testest Bildad seit einer Woche. Was gefällt dir, was fehlt, was nervt?</p>
+      <div role="group" aria-label="Gesamteindruck von 1 bis 5" style={{display:'flex',gap:6,margin:'0 0 12px'}}>
+        {[1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={note===n} className={'btn '+(note===n?'btn-primary':'btn-secondary')} style={{minHeight:40,minWidth:40,padding:0,justifyContent:'center'}} onClick={()=>setNote(note===n?0:n)}>{n}</button>)}
+      </div>
+      <textarea aria-label="Dein Feedback" rows={4} value={text} onChange={e=>setText(e.target.value)} placeholder="Ein paar Sätze reichen" style={{width:'100%',marginBottom:10}}/>
+      {msg && <div role="alert" style={{fontSize:13,color:'var(--caution)',marginBottom:8}}>{msg}</div>}
+      <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+        <button type="button" className="btn btn-primary" style={{minHeight:40}} disabled={busy} onClick={senden}>{busy?'Einen Moment …':'Senden'}</button>
+        <button type="button" className="btn btn-secondary" style={{minHeight:40}} onClick={()=>merk('snooze:'+(Date.now()+2*864e5))}>Später</button>
+        <button type="button" className="auth-link" style={{marginLeft:'auto'}} onClick={()=>merk('done')}>Nicht mehr fragen</button>
+      </div>
+    </div>
+  );
+}
+
 function App({client, account}) {
   const categories = useRecipeCategories(client, account?.betriebId||'local');
   const [tab, setTabRaw] = useState(()=>tabFromHash() ?? 0);
@@ -8397,6 +8430,7 @@ function App({client, account}) {
     if (tabFromHash()==null) history.replaceState(null,'',url); else history.pushState(null,'',url);
   },[tab, quickTemp]);
   const [showSettings, setShowSettings] = useState(false);
+  const [fbDone, setFbDone] = useState(()=>{ try { const v = localStorage.getItem('bildad_fb_'+account.betriebId); return v==='done' || (v||'').startsWith('snooze:') && Date.now() < Number(v.slice(7)); } catch(e) { return false; } });
   const [kiImport, setKiImport] = useState(null);   // null | 'rechnung' | 'rezept'
   const [tourDone, setTourDone] = useState(()=>{ try { return localStorage.getItem('bildad_tour_'+account.betriebId)==='1'; } catch(e) { return false; } });
   const [sideCollapsed, setSideCollapsed] = useLS('simple_sidebar_collapsed', false);
@@ -8967,6 +9001,8 @@ function App({client, account}) {
 
       <CommandPalette open={showSearch} onClose={()=>setShowSearch(false)} recipes={recipes} articles={articles} vps={vps} suppliers={suppliers}
         onGo={goSearch}/>
+      {!fbDone && account.demo && account.demoSeit && Date.now()-new Date(account.demoSeit) >= 7*864e5 && (tourDone || !tourOn) &&
+        <FeedbackCard client={client} betriebId={account.betriebId} onDone={()=>setFbDone(true)}/>}
       {kiImport && <KiImport key={kiImport} mode={kiImport} client={client} articles={articles} setArticles={setArticles} suppliers={suppliers} setSuppliers={setSuppliers} setRecipes={setRecipes} upsert={upsert} addToast={addToast} onClose={()=>setKiImport(null)}/>}
       {!tourDone && tourOn &&
         <OnboardingTour betriebId={account.betriebId} tab={tab} setTab={setTab} onKi={setKiImport} onDone={()=>setTourDone(true)}/>}
@@ -9268,7 +9304,7 @@ function Root() {
   const uid = session && session.user.id;
   useEffect(()=>{
     if (!uid) { setMember(undefined); return; }
-    client.from('mitglied').select('betrieb_id,rolle,aktiv,created_at,betrieb(name,plan,standorte,preisliste,abo_status,stripe_customer_id,demo_slug,demo_bis)').eq('user_id', uid)
+    client.from('mitglied').select('betrieb_id,rolle,aktiv,created_at,betrieb(name,plan,standorte,preisliste,abo_status,stripe_customer_id,demo_slug,demo_bis,created_at)').eq('user_id', uid)
       .order('aktiv',{ascending:false}).order('created_at').limit(1).maybeSingle()
       .then(({data, error})=>{
         if (error) { setMember(null); return; }
@@ -9315,7 +9351,7 @@ function Root() {
         <p role="status" style={{fontSize:15,color:'var(--muted)',margin:0}}>Das dauert meist nur ein paar Sekunden.</p>
       </div></div>
     : <TarifWahl client={client} rolle={member.rolle} betriebName={b.name||''} preisliste={b.preisliste} aboStatus={aboStatus} onSignOut={signOut}/>;
-  const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, demo:!!b.demo_slug, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
+  const account = {client,userName:userDisplayName(session.user),onUserNameChange:user=>setSession(s=>s?{...s,user}:s), email:session.user.email, rolle:member.rolle, betriebId:member.betrieb_id, betriebName:b.name||'', plan:b.plan||'basic', standorte:b.standorte||1, hatAbo:!!b.stripe_customer_id, demo:!!b.demo_slug, demoSeit:b.created_at, onSignOut:signOut, onBetriebChange:name=>setMember(m=>({...m,betrieb:{...m.betrieb,name}}))};
   const demoTage = b.demo_slug && !b.stripe_customer_id && b.demo_bis ? Math.max(0, Math.ceil((new Date(b.demo_bis) - Date.now())/864e5)) : null;
   // Die Leiste sitzt im Hauptbereich (neben der Seitenleiste), sonst schiebt sie die Seitenleiste unter den Bildschirmrand
   account.demoBar = demoTage===null ? null : (

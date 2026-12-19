@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     const demoSlug = b?.demo_slug ?? `${d.slug}-${crypto.randomUUID().slice(0, 6)}`;
     if (!b) {
       // plan 'pro' + abo_status null → App öffnet direkt, ohne Tarifwahl
-      const r = await admin.from('betrieb').insert({ name: d.name, plan: 'pro', abo_status: null, demo_slug: demoSlug, demo_bis: bis }).select('id, demo_slug').single();
+      const r = await admin.from('betrieb').insert({ name: d.name, plan: 'pro', abo_status: null, preisliste: 'regulaer', demo_slug: demoSlug, demo_bis: bis }).select('id, demo_slug').single();
       if (r.error) return json({ error: r.error.message }, 500);
       b = r.data;
     } else await admin.from('betrieb').update({ demo_bis: bis }).eq('id', b.id);
