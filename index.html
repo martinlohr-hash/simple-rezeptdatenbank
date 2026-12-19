@@ -8381,7 +8381,7 @@ function FeedbackCard({client, betriebId, onDone}) {
   const key = 'bildad_fb_'+betriebId;
   const merk = v => { try { localStorage.setItem(key, v); } catch(e) {} onDone(); };
   const senden = async () => {
-    if (!note && text.trim().length<3) return setMsg('Eine Note oder ein paar Worte reichen.');
+    if (text.trim().length<3) return setMsg('Bitte schreib uns ein paar Worte, das hilft uns am meisten.');
     setBusy(true); setMsg('');
     const {error} = await client.from('app_feedback').insert({betrieb_id:betriebId, bewertung:note||null, text:text.trim()});
     if (error) { setMsg('Das hat nicht geklappt: '+error.message); setBusy(false); return; }
@@ -8390,11 +8390,12 @@ function FeedbackCard({client, betriebId, onDone}) {
   return (
     <div role="dialog" aria-label="Feedback zu Bildad" className="tour-card">
       <h2 style={{fontSize:18,fontWeight:700,margin:'0 0 6px'}}>Wie gefällt dir Bildad?</h2>
-      <p style={{fontSize:15,margin:'0 0 12px'}}>Du testest Bildad seit einer Woche. Was gefällt dir, was fehlt, was nervt?</p>
+      <p style={{fontSize:15,margin:'0 0 12px'}}>Du testest Bildad seit einer Woche. Was gefällt dir, was fehlt, was nervt? Schreib uns einfach, was dir einfällt.</p>
+      <textarea aria-label="Dein Feedback" rows={5} value={text} onChange={e=>setText(e.target.value)} placeholder="Was gefällt dir, was fehlt, was nervt?" required style={{width:'100%',marginBottom:12}}/>
+      <div style={{fontSize:13,color:'var(--muted)',margin:'0 0 6px'}}>Gesamteindruck (optional)</div>
       <div role="group" aria-label="Gesamteindruck von 1 bis 5" style={{display:'flex',gap:6,margin:'0 0 12px'}}>
         {[1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={note===n} className={'btn '+(note===n?'btn-primary':'btn-secondary')} style={{minHeight:40,minWidth:40,padding:0,justifyContent:'center'}} onClick={()=>setNote(note===n?0:n)}>{n}</button>)}
       </div>
-      <textarea aria-label="Dein Feedback" rows={4} value={text} onChange={e=>setText(e.target.value)} placeholder="Ein paar Sätze reichen" style={{width:'100%',marginBottom:10}}/>
       {msg && <div role="alert" style={{fontSize:13,color:'var(--caution)',marginBottom:8}}>{msg}</div>}
       <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
         <button type="button" className="btn btn-primary" style={{minHeight:40}} disabled={busy} onClick={senden}>{busy?'Einen Moment …':'Senden'}</button>
