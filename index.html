@@ -888,6 +888,7 @@ const LUCIDE = {
   'arrow-right':"<path d='M5 12h14m-6-6 6 6-6 6' />",
   'clock':"<circle cx='12' cy='12' r='10' /><path d='M12 6v6l4 2' />",
   'plus':"<path d='M12 5v14M5 12h14' />",
+  'message-square':"<path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />",
   'trash-2':"<path d='M3 6h18' /><path d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6' /><path d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2' /><path d='M10 11v6M14 11v6' />",
   'archive':"<rect width='20' height='5' x='2' y='3' rx='1' /><path d='M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8' /><path d='M10 12h4' />",
   'arrow-down-a-z':"<path d='m3 16 4 4 4-4' /><path d='M7 20V4' /><path d='M20 8h-5' /><path d='M15 10V6.5a2.5 2.5 0 0 1 5 0V10' /><path d='M15 14h5l-5 6h5' />",
@@ -5245,7 +5246,7 @@ const NavIcon = ({type, size=20, flip=false}) => (
   <Icon name={NAV_ICON[type]||type} size={size} sw={1.8} style={flip?{transform:'scaleX(-1)'}:undefined}/>
 );
 
-function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSettings, sync}) {
+function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSettings, onFeedback, sync}) {
   return (
     <nav className={`side${collapsed?' collapsed':''}`} aria-label="Hauptnavigation">
       <div className="side-brand">
@@ -5271,6 +5272,9 @@ function DesktopSidebar({tab, setTab, badges={}, collapsed, setCollapsed, onSett
         </div>
       ))}
       <div className="side-foot">
+        {onFeedback&&<button className="side-item" onClick={onFeedback} aria-label="Feedback geben" title={collapsed?'Feedback geben':undefined}>
+          <NavIcon type="message-square"/><span className="side-label">Feedback</span>
+        </button>}
         <button className="side-item" onClick={onSettings} aria-label="Einstellungen" title={collapsed?'Einstellungen':undefined}>
           <NavIcon type="gear"/><span className="side-label">Einstellungen</span>
         </button>
@@ -8433,7 +8437,7 @@ function FeedbackCard({client, betriebId, onDone}) {
   const senden = async () => {
     if (text.trim().length<3) return setMsg('Bitte schreib uns ein paar Worte, das hilft uns am meisten.');
     setBusy(true); setMsg('');
-    const {error} = await client.from('app_feedback').insert({betrieb_id:betriebId, bewertung:note||null, text:text.trim()});
+    const {error} = await client.from('app_feedback').insert({betrieb_id:betriebId, art:'7-tage', bewertung:note||null, text:text.trim()});
     if (error) { setMsg('Das hat nicht geklappt: '+error.message); setBusy(false); return; }
     merk('done');
   };
@@ -8452,6 +8456,46 @@ function FeedbackCard({client, betriebId, onDone}) {
         <button type="button" className="btn btn-secondary" style={{minHeight:40}} onClick={()=>merk('snooze:'+(Date.now()+2*864e5))}>Später</button>
         <button type="button" className="auth-link" style={{marginLeft:'auto'}} onClick={()=>merk('done')}>Nicht mehr fragen</button>
       </div>
+    </div>
+  );
+}
+
+// Jederzeit erreichbarer Feedback-Dialog für Testbetriebe (Funktionswunsch, Fehler, Sonstiges)
+const FEEDBACK_ARTEN = [['wunsch','Funktion wünschen'],['fehler','Fehler melden'],['sonstiges','Sonstiges']];
+function FeedbackDialog({client, betriebId, addToast, onClose}) {
+  const [art, setArt] = useState('wunsch');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(()=>{ const k = e => { if (e.key==='Escape') onClose(); }; window.addEventListener('keydown', k); return ()=>window.removeEventListener('keydown', k); }, [onClose]);
+  const senden = async e => {
+    e.preventDefault();
+    if (text.trim().length<3) return setMsg('Bitte schreib uns ein paar Worte.');
+    setBusy(true); setMsg('');
+    const {error} = await client.from('app_feedback').insert({betrieb_id:betriebId, art, text:text.trim()});
+    if (error) { setMsg('Das hat nicht geklappt: '+error.message); setBusy(false); return; }
+    addToast && addToast('success','Danke für dein Feedback');
+    onClose();
+  };
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <form className="modal" role="dialog" aria-label="Feedback geben" style={{maxWidth:480}} onSubmit={senden}>
+        <div className="modal-header"><h3>Feedback an das Bildad-Team</h3>
+          <button type="button" aria-label="Schließen" className="btn btn-ghost" onClick={onClose}><Icon name="x"/></button></div>
+        <div style={{padding:'16px 20px',display:'grid',gap:14}}>
+          <p style={{margin:0,fontSize:14,color:'var(--muted)'}}>Du siehst eine Funktion, die fehlt, oder etwas funktioniert nicht? Schreib es uns, wir lesen jede Nachricht.</p>
+          <div role="group" aria-label="Worum geht es?" style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+            {FEEDBACK_ARTEN.map(([k,l])=><button key={k} type="button" aria-pressed={art===k} className={'btn '+(art===k?'btn-primary':'btn-secondary')} style={{minHeight:36}} onClick={()=>setArt(k)}>{l}</button>)}
+          </div>
+          <textarea aria-label="Dein Feedback" rows={6} autoFocus required value={text} onChange={e=>setText(e.target.value)}
+            placeholder={art==='wunsch'?'Was soll Bildad können?':art==='fehler'?'Was ist passiert, und wo in der App?':'Was möchtest du uns sagen?'} style={{width:'100%'}}/>
+          {msg && <div role="alert" style={{fontSize:14,color:'var(--caution)'}}>{msg}</div>}
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Abbrechen</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy?'Einen Moment …':'Senden'}</button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -8482,6 +8526,7 @@ function App({client, account}) {
   },[tab, quickTemp]);
   const [showSettings, setShowSettings] = useState(false);
   const [fbDone, setFbDone] = useState(()=>{ try { const v = localStorage.getItem('bildad_fb_'+account.betriebId); return v==='done' || (v||'').startsWith('snooze:') && Date.now() < Number(v.slice(7)); } catch(e) { return false; } });
+  const [showFeedback, setShowFeedback] = useState(false);
   const [kiImport, setKiImport] = useState(null);   // null | 'rechnung' | 'rezept'
   const [tourDone, setTourDone] = useState(()=>{ try { return localStorage.getItem('bildad_tour_'+account.betriebId)==='1'; } catch(e) { return false; } });
   const [sideCollapsed, setSideCollapsed] = useLS('simple_sidebar_collapsed', false);
@@ -8940,7 +8985,7 @@ function App({client, account}) {
   return (
     <div className={`app${isMobile?'':' desk'}`}>
       {!isMobile&&<DesktopSidebar tab={tab} setTab={setTab} collapsed={sideCollapsed} setCollapsed={setSideCollapsed}
-        onSettings={()=>setShowSettings(true)} sync={si}
+        onSettings={()=>setShowSettings(true)} onFeedback={account.demo?()=>setShowFeedback(true):undefined} sync={si}
         badges={{
           3:{n:warnCount, title:`${warnCount} Rezepte mit Wareneinsatz über ${weLimits().crit} %`},
           10:{n:haccpOpenCount, warn:true, title:`Heute noch ${haccpOpenCount} Geräte ohne Messung`},
@@ -8963,6 +9008,7 @@ function App({client, account}) {
       {isMobile&&<MobileHeader
         title={TABS[tab].name}
         right={<span style={{display:'flex',gap:2}}>
+          {account.demo&&<button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',padding:'4px 6px',lineHeight:1,minWidth:44,minHeight:44}} onClick={()=>setShowFeedback(true)} aria-label="Feedback geben" title="Feedback geben"><Icon name="message-square" size={20}/></button>}
           <button className="btn btn-ghost" style={{color:'var(--t-5e6e7f,#5e6e7f)',fontSize:19,padding:'4px 6px',lineHeight:1,minWidth:44,minHeight:44}} onClick={()=>setShowSettings(true)} aria-label="Einstellungen" title="Einstellungen"><Icon name="settings" size={20}/></button>
         </span>}
       />}
@@ -9054,6 +9100,7 @@ function App({client, account}) {
         onGo={goSearch}/>
       {!fbDone && account.demo && account.demoSeit && Date.now()-new Date(account.demoSeit) >= 7*864e5 && (tourDone || !tourOn) &&
         <FeedbackCard client={client} betriebId={account.betriebId} onDone={()=>setFbDone(true)}/>}
+      {showFeedback && <FeedbackDialog client={client} betriebId={account.betriebId} addToast={addToast} onClose={()=>setShowFeedback(false)}/>}
       {kiImport && <KiImport key={kiImport} mode={kiImport} client={client} articles={articles} setArticles={setArticles} suppliers={suppliers} setSuppliers={setSuppliers} setRecipes={setRecipes} upsert={upsert} addToast={addToast} onClose={()=>setKiImport(null)}/>}
       {!tourDone && tourOn &&
         <OnboardingTour betriebId={account.betriebId} tab={tab} setTab={setTab} onKi={setKiImport} onDone={()=>setTourDone(true)}/>}
