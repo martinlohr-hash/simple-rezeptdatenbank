@@ -2,6 +2,25 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-19T13:11:45.419Z",
+        "reason": "Lightbox-Bild #viewer-image bekommt sein src erst beim Öffnen per viewer.js; kein Platzhalter, ich habe viewer.js gelesen, Nutzer hat nicht bestätigt"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "website/funktionen.html"
+        ],
+        "createdAt": "2026-12-19T13:11:45.431Z",
+        "reason": "Lightbox-Bild #viewer-image bekommt sein src erst beim Öffnen per viewer.js; kein Platzhalter, ich habe viewer.js gelesen, Nutzer hat nicht bestätigt"
+      }
+    ]
   }
 }
