@@ -9507,7 +9507,7 @@ function Root() {
   // Die Leiste sitzt im Hauptbereich (neben der Seitenleiste), sonst schiebt sie die Seitenleiste unter den Bildschirmrand
   account.demoBar = demoTage===null ? null : (
     <div role="status" style={{background:'var(--accent-soft)',color:'var(--brand)',fontSize:14,padding:'8px 16px',display:'flex',gap:12,alignItems:'center',justifyContent:'center',flexWrap:'wrap'}}>
-      <span>Demo: noch {demoTage} {demoTage===1?'Tag':'Tage'} – danach wählst du deinen Tarif, deine Daten bleiben.</span>
+      <span>Demo: noch {demoTage} {demoTage===1?'Tag':'Tage'} – {probeDemo?'danach endet die Demo. Trag dich auf die Warteliste ein, dann melden wir uns.':'danach wählst du deinen Tarif, deine Daten bleiben.'}</span>
       {demoKonto && <button type="button" className="btn btn-secondary" style={{minHeight:36}} onClick={()=>setDemoSicht('konto')}>{probeDemo?'Auf die Warteliste':'Eigenes Konto anlegen'}</button>}
     </div>);
   return <App key={member.betrieb_id} client={client} account={account}/>;
