@@ -35,7 +35,7 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .side-brand{display:flex;align-items:center;gap:10px;padding:0 6px 18px}
 .side-logo{height:32px;width:auto;display:block;flex-shrink:0}
 .side.collapsed .side-logo{height:24px}
-.side-toggle{margin-left:auto;background:var(--brand-deep);border:1px solid var(--on-brand-divider);color:var(--on-brand-muted);border-radius:7px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.side-toggle{margin-left:auto;background:var(--brand-deep);border:1px solid var(--on-brand-divider);color:var(--on-brand-muted);border-radius:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .side-toggle:hover{color:#fff}
 .side.collapsed .side-brand{flex-direction:column;padding-bottom:12px}
 .side.collapsed .side-toggle{margin-left:0}
@@ -44,7 +44,7 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .side-item{display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;border:none;background:none;color:var(--on-brand-muted);font:inherit;font-size:14px;font-weight:500;border-radius:8px;cursor:pointer;text-align:left;position:relative;transition:background-color .12s ease-out,color .12s ease-out}
 .side-item:hover{background:var(--brand-deep);color:#fff}
 .side-item.active{background:var(--brand-deep);color:var(--accent)}
-.side-item.active::before{content:'';position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.side-item.active::before{content:'';position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:0 6px 6px 0;background:var(--accent)}
 .side-item svg{flex-shrink:0}
 .side-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .side.collapsed .side-item{justify-content:center;padding:9px 0}
@@ -71,7 +71,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;background:var(--b-fff,
 thead th{background:var(--b-f1f5f9,#f1f5f9);padding:9px 12px;text-align:left;font-weight:600;color:var(--t-566373,#566373);font-size:12px;border-bottom:2px solid var(--d-e2e8f0,#e2e8f0);white-space:nowrap}
 tbody tr{border-bottom:1px solid var(--d-f1f5f9,#f1f5f9)}
 td{padding:8px 12px;vertical-align:middle;font-variant-numeric:tabular-nums}
-.card{background:var(--b-fff,#fff);border-radius:8px;border:1px solid var(--d-e2e8f0,#e2e8f0);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
+.card{background:var(--b-fff,#fff);border-radius:16px;border:1px solid var(--d-e2e8f0,#e2e8f0);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
 /* Tabellenkopf bleibt beim Scrollen stehen: overflow:clip statt hidden, sonst greift sticky nicht */
 .card.tbl-sticky{overflow:clip}
 /* Rezept-Vollansicht: links Bearbeitung, rechts mitlaufende Kalkulation */
@@ -91,9 +91,9 @@ td{padding:8px 12px;vertical-align:middle;font-variant-numeric:tabular-nums}
 th.sortable{cursor:pointer;user-select:none}
 th.sortable:hover{color:var(--t-1a1a1a,#1a1a1a)}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
-.search{padding:8px 12px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:7px;font-size:13px;max-width:260px;width:100%;outline:none;background:var(--b-fff,#fff)}
+.search{padding:8px 12px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:10px;font-size:13px;max-width:260px;width:100%;outline:none;background:var(--b-fff,#fff)}
 .search:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(23,61,50,.13)}
-.btn{padding:7px 14px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:background-color 150ms ease-out,transform 150ms ease-out;display:inline-flex;align-items:center;gap:6px;letter-spacing:-.1px}
+.btn{padding:7px 14px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:background-color 150ms ease-out,transform 150ms ease-out;display:inline-flex;align-items:center;gap:6px;letter-spacing:-.1px}
 .btn:active{transform:scale(0.97)}
 .btn-primary{background:var(--brand);color:#fff}
 .btn-secondary{background:var(--b-f1f5f9,#f1f5f9);color:var(--t-475569,#475569)}
@@ -102,7 +102,7 @@ th.sortable:hover{color:var(--t-1a1a1a,#1a1a1a)}
 .btn-sm{padding:4px 10px;font-size:12px}
 .btn-xs{padding:2px 8px;font-size:11px}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:250;display:flex;align-items:center;justify-content:center;padding:20px}
-.modal{background:var(--b-fff,#fff);border-radius:12px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.22)}
+.modal{background:var(--b-fff,#fff);border-radius:16px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.22)}
 .modal-lg{max-width:760px}
 .modal-header{padding:16px 20px;border-bottom:1px solid var(--d-e2e8f0,#e2e8f0);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--b-fff,#fff);z-index:1}
 .modal-header h3{font-size:15px;font-weight:600}
@@ -110,21 +110,21 @@ th.sortable:hover{color:var(--t-1a1a1a,#1a1a1a)}
 .modal-footer{padding:14px 20px;border-top:1px solid var(--d-e2e8f0,#e2e8f0);display:flex;justify-content:flex-end;gap:8px}
 .form-row{margin-bottom:14px}
 .form-row label{display:block;font-size:11px;font-weight:600;color:var(--t-566373,#566373);margin-bottom:4px;}
-input[type=text],input[type=number],input[type=date],.inp-plain,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:7px;font-size:13px;outline:none;font-family:inherit}
+input[type=text],input[type=number],input[type=date],.inp-plain,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:10px;font-size:13px;outline:none;font-family:inherit}
 input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(23,61,50,.13)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .ampel{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:12px}
 .ampel.green{color:var(--t-15803d,#15803d)}.ampel.yellow{color:var(--t-b45309,#b45309)}.ampel.red{color:var(--t-dc2626,#dc2626)}
 .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
-.badge{display:inline-flex;padding:2px 8px;border-radius:100px;font-size:11px;font-weight:600}
+.badge{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
 .badge-gray{background:var(--b-f1f5f9,#f1f5f9);color:var(--t-566373,#566373)}
 .badge-blue{background:var(--b-eff6ff,#eff6ff);color:var(--t-1d4ed8,#1d4ed8)}
 .badge-orange{background:var(--b-fff7ed,#fff7ed);color:var(--t-c2410c,#c2410c)}
 .badge-green{background:var(--b-f0fdf4,#f0fdf4);color:var(--t-15803d,#15803d)}
 .badge-red{background:var(--b-fef2f2,#fef2f2);color:var(--t-dc2626,#dc2626)}
 .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
-.stat-card{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:8px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
+.stat-card{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:16px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04)}
 .stat-label{font-size:11px;color:var(--t-566373,#566373);font-weight:600;margin-bottom:6px}
 .stat-value{font-size:26px;font-weight:700;letter-spacing:-.5px}
 .stat-sub{font-size:11px;color:var(--t-5e6e7f,#5e6e7f);margin-top:2px}
@@ -159,7 +159,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .switch{position:relative;display:inline-block;width:36px;height:20px}
 .switch input{opacity:0;width:0;height:0}
-.slider{position:absolute;cursor:pointer;inset:0;background:var(--b-e2e8f0,#e2e8f0);border-radius:20px;transition:background-color 200ms ease-out}
+.slider{position:absolute;cursor:pointer;inset:0;background:var(--b-e2e8f0,#e2e8f0);border-radius:16px;transition:background-color 200ms ease-out}
 .slider:before{position:absolute;content:'';height:14px;width:14px;left:3px;bottom:3px;background:var(--b-fff,#fff);border-radius:50%;transition:transform 200ms ease-out}
 input:checked+.slider{background:var(--brand)}
 input:checked+.slider:before{transform:translateX(16px)}
@@ -227,14 +227,14 @@ input:checked+.slider:before{transform:translateX(16px)}
 /* Mehr: Karte poppt aus dem Knopf auf */
 .mob-pop-scrim{position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.14);opacity:0;pointer-events:none;transition:opacity .2s ease}
 .mob-pop-scrim.open{opacity:1;pointer-events:auto}
-.mob-pop{position:fixed;right:12px;bottom:calc(var(--dock-h) + 20px + env(safe-area-inset-bottom,0px));z-index:300;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - var(--dock-h) - 60px - env(safe-area-inset-bottom,0px));overflow-y:auto;border-radius:22px;padding:6px;background:var(--b-fff,#fff);box-shadow:0 18px 50px rgba(0,0,0,.22),0 0 0 .5px var(--glass-edge);transform-origin:calc(100% - 92px) calc(100% + 30px);opacity:0;transform:scale(.6) translateY(16px);pointer-events:none;transition:opacity .16s ease,transform .26s cubic-bezier(.2,.9,.25,1.05)}
+.mob-pop{position:fixed;right:12px;bottom:calc(var(--dock-h) + 20px + env(safe-area-inset-bottom,0px));z-index:300;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - var(--dock-h) - 60px - env(safe-area-inset-bottom,0px));overflow-y:auto;border-radius:16px;padding:6px;background:var(--b-fff,#fff);box-shadow:0 18px 50px rgba(0,0,0,.22),0 0 0 .5px var(--glass-edge);transform-origin:calc(100% - 92px) calc(100% + 30px);opacity:0;transform:scale(.6) translateY(16px);pointer-events:none;transition:opacity .16s ease,transform .26s cubic-bezier(.2,.9,.25,1.05)}
 .mob-pop.open{opacity:1;transform:none;pointer-events:auto}
 .mob-pop-item{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:none;background:none;border-radius:14px;text-align:left;cursor:pointer;color:inherit;font:inherit;min-height:52px;-webkit-tap-highlight-color:transparent}
 .mob-pop-item:active,.mob-pop-item.active{background:var(--glass-on)}
 .mob-pop-item{position:relative}
 .mob-pop-item+.mob-pop-item::before{content:'';position:absolute;top:0;left:58px;right:10px;height:1px;background:var(--d-f1f5f9,#f1f5f9)}
 .mob-pop-item.active::before,.mob-pop-item.active+.mob-pop-item::before{opacity:0}
-.mob-tile{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mob-tile{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 /* Suche unten: Ergebnis-Karten über dem Feld, bester Treffer am Daumen */
 .msearch{position:fixed;inset:0;z-index:400;pointer-events:none}
 .msearch-scrim{position:absolute;inset:0;background:rgba(15,15,20,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
@@ -276,14 +276,14 @@ input:checked+.slider:before{transform:translateX(16px)}
 #today-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 #today-grid:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 #today-grid:has(> :only-child){grid-template-columns:1fr}
-#today-grid .today-task-card{padding:18px 24px;min-height:198px;border-radius:22px}
+#today-grid .today-task-card{padding:18px 24px;min-height:198px;border-radius:16px}
 #today-grid h2{font-size:21px}
 #today-grid .today-task-actions{max-width:380px}
 #today-grid button:hover{filter:brightness(.93);box-shadow:0 0 0 2px #ffffff66}
 #today-grid button:focus-visible{outline:2px solid white;outline-offset:3px}
-.today-clear{display:flex;align-items:center;gap:10px;padding:18px;border-radius:18px;background:var(--accent-soft);color:var(--brand);font-weight:600}
+.today-clear{display:flex;align-items:center;gap:10px;padding:18px;border-radius:16px;background:var(--accent-soft);color:var(--brand);font-weight:600}
 .desktop-dashboard>.dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.dashboard-metrics .stat-card{border-radius:18px;padding:18px;min-width:0}
+.dashboard-metrics .stat-card{border-radius:16px;padding:18px;min-width:0}
 .dashboard-metrics .stat-label{text-transform:none;letter-spacing:0;font-size:13px}
 .dashboard-metrics .stat-value{font-size:28px;overflow-wrap:anywhere}
 .desktop-dashboard #auswertungen{margin:28px 0 12px;scroll-margin-top:72px}
@@ -295,7 +295,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 }
 .sup-ov{position:fixed;inset:0;z-index:240;display:flex;align-items:flex-start;justify-content:center;padding:28px}
 .sup-ov-scrim{position:absolute;inset:0;background:rgba(15,15,20,.28);-webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%);animation:supFade .22s ease-out}
-.sup-panel{position:relative;width:min(1120px,100%);height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;background:var(--b-f3f4f6,#f3f4f6);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.32),0 0 0 .5px var(--glass-edge);animation:supIn .3s cubic-bezier(.2,.8,.2,1)}
+.sup-panel{position:relative;width:min(1120px,100%);height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;background:var(--b-f3f4f6,#f3f4f6);border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.32),0 0 0 .5px var(--glass-edge);animation:supIn .3s cubic-bezier(.2,.8,.2,1)}
 .sup-panel-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-bottom:.5px solid var(--glass-edge)}
 .sup-nav{display:flex;align-items:center;gap:2px;background:var(--glass-on);border-radius:999px;padding:2px}
 .sup-nav button{width:40px;height:40px;border-radius:50%;border:none;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .12s}
@@ -312,7 +312,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 @keyframes supFlipPrev{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 @media(max-width:767px){
   .sup-ov{align-items:flex-end;padding:calc(10px + env(safe-area-inset-top,0px)) 0 0}
-  .sup-panel{height:100%;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sup-panel{height:100%;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
   @keyframes supIn{from{transform:translateY(40%)}to{transform:none}}
   .sup-body{padding:12px 12px 24px}
 }
@@ -325,7 +325,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 @media(prefers-reduced-transparency:reduce){.glass{background:var(--b-fff,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}.msearch-scrim{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,15,20,.45)}}
 @media(prefers-reduced-motion:reduce){.mob-pop,.msearch-panel,.mob-dock{transform:none!important;transition:opacity .15s ease}.mob-nav-item,.mob-search-btn,.msearch-card{transition:none}.mob-nav-item:active,.mob-search-btn:active,.msearch-card:active{transform:none}}
 /* ── MOBILE ARTICLE CARDS ───────────────────────────────────────────────────*/
-.mob-art-card{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:12px;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mob-art-card{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:14px;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mob-stat-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .mob-stat-chip{background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:10px;padding:10px 8px 8px;text-align:center}
 .mob-stat-chip-value{font-size:21px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums}
@@ -342,7 +342,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 .shop-progress{height:8px;border-radius:6px;background:var(--b-e2e8f0,#e2e8f0);overflow:hidden}
 .shop-progress-bar{height:100%;background:var(--positive);transition:width .25s ease-out}
 .shop-group-title{font-size:12px;font-weight:700;color:var(--t-475569,#475569);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
-.shop-row{display:flex;align-items:center;gap:12px;padding:13px 12px;background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:12px;margin-bottom:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease-out,opacity .12s ease-out}
+.shop-row{display:flex;align-items:center;gap:12px;padding:13px 12px;background:var(--b-fff,#fff);border:1px solid var(--d-e2e8f0,#e2e8f0);border-radius:14px;margin-bottom:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease-out,opacity .12s ease-out}
 .shop-row:active{background:var(--b-f8fafc,#f8fafc)}
 .shop-row.checked{opacity:.5}
 .shop-cb{width:28px;height:28px;border-radius:8px;border:2px solid var(--d-cbd5e1,#cbd5e1);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:transparent;transition:background-color .12s ease-out,border-color .12s ease-out}
@@ -363,7 +363,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:24px;max-width:1200px;margin:auto}
 .settings-card{overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}.settings-card h2{font-size:20px;letter-spacing:-.3px;margin:0 0 22px}.settings-subtitle{font-size:14px;margin:0 0 12px}
 .settings-fields{border:0;padding:0;margin:0;display:grid;gap:18px;min-width:0}.settings-field{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600;min-width:0}
-.settings-field input,.settings-field textarea,.settings-field select{width:100%;min-width:0;border:1px solid var(--control-line);border-radius:8px;padding:11px 12px;font:inherit;font-weight:400;background:#fff}.settings-field textarea{resize:vertical}
+.settings-field input,.settings-field textarea,.settings-field select{width:100%;min-width:0;border:1px solid var(--control-line);border-radius:10px;padding:11px 12px;font:inherit;font-weight:400;background:#fff}.settings-field textarea{resize:vertical}
 .settings-unit{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400}.settings-unit input{flex:1;min-width:0}.settings-unit>span{white-space:nowrap}
 .settings-thresholds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.settings-note{font-size:13px;line-height:1.6;color:var(--muted);margin:10px 0 16px}.settings-error{max-width:1200px;margin:0 auto 20px;color:var(--caution)}
 .settings-fields>.btn{justify-self:start;min-height:44px}.settings-card .btn{max-width:100%;white-space:normal}.settings-card input{min-width:0}.settings-card [role=status]{overflow-wrap:anywhere}
@@ -381,20 +381,20 @@ input:checked+.slider:before{transform:translateX(16px)}
 .mobile-dashboard h1{font-size:44px;line-height:1.12;letter-spacing:-1.6px;font-weight:700;margin:4px 0 20px}
 .today-carousel{display:flex;gap:12px;width:calc(100% + 16px);padding:0 16px 0 0;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y pinch-zoom}
 .today-carousel::-webkit-scrollbar{display:none}
-.today-carousel:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:28px}
-.today-task-card{flex:0 0 calc(100% - 20px);min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:16px 17px;border-radius:28px;color:#fff;background:linear-gradient(112deg,var(--brand-deep) 0%,var(--brand) 48%,#537A64 100%);scroll-snap-align:start;scroll-snap-stop:normal}
+.today-carousel:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:16px}
+.today-task-card{flex:0 0 calc(100% - 20px);min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:16px 17px;border-radius:16px;color:#fff;background:linear-gradient(112deg,var(--brand-deep) 0%,var(--brand) 48%,#537A64 100%);scroll-snap-align:start;scroll-snap-stop:normal}
 .today-task-card:only-child{flex-basis:100%}
 .today-task-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
-.today-task-badge{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 10px;border-radius:100px;background:#ffffff20;font-size:12px;font-weight:700;line-height:1.3}
+.today-task-badge{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 10px;border-radius:999px;background:#ffffff20;font-size:12px;font-weight:700;line-height:1.3}
 .today-task-urgent{font-size:11px;font-weight:700;white-space:nowrap}
 .today-task-badge{flex-wrap:wrap;row-gap:2px}
-.today-task-done{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;min-height:38px;padding:0 11px;background:#ffffff14;color:white;border:1px solid #ffffff85;border-radius:100px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}
+.today-task-done{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;min-height:38px;padding:0 11px;background:#ffffff14;color:white;border:1px solid #ffffff85;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}
 .today-task-done:is(:hover,:focus-visible,:active){background:var(--accent-soft);color:var(--brand-deep)}
 .today-task-done:active{transform:scale(.96)}
 .today-task-card h2{font-size:25px;line-height:1.15;letter-spacing:-.4px;overflow-wrap:anywhere;font-weight:700}
 .today-task-description{font-size:14px;line-height:1.5;margin-top:6px;color:#fff;overflow-wrap:anywhere}
 .today-task-actions{display:flex;gap:9px;align-items:stretch;margin-top:3px}
-.today-task-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;border-radius:100px;font:inherit;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere}
+.today-task-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere}
 .today-task-open{flex:1;min-width:0;background:var(--accent-soft);color:var(--brand-deep);border:1px solid var(--accent-soft)}
 .today-task-later{flex:0 0 auto;background:transparent;color:var(--accent-soft);border:1px solid #ffffff70}
 .today-task-actions button:active{filter:brightness(.94)}
@@ -410,16 +410,16 @@ input:checked+.slider:before{transform:translateX(16px)}
 .today-carousel-hint{display:flex;gap:4px;align-items:center;white-space:nowrap}
 .today-task-restore{display:flex;gap:6px;align-items:center;margin:-4px 0 12px auto;min-height:44px;padding:5px 0;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
 .mobile-dashboard .mobile-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px}
-.mobile-dashboard .mobile-kpi{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:70px;padding:12px 14px;border:0;border-radius:20px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.mobile-dashboard .mobile-kpi{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:70px;padding:12px 14px;border:0;border-radius:16px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
 .mobile-kpi-value{font-size:25px;font-weight:700;letter-spacing:-.5px;line-height:1.05;overflow-wrap:anywhere}
 .mobile-kpi-label{font-size:13px;line-height:1.3;color:var(--muted)}
 .mobile-dashboard .mobile-section-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 9px;font-size:19px;line-height:1.3;font-weight:700;letter-spacing:-.2px}
 .mobile-section-title>span{font-size:12px;font-weight:400;letter-spacing:0;color:var(--muted);flex-shrink:0}
 .mobile-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
-.mobile-quick-actions button{display:flex;gap:9px;align-items:center;min-height:54px;padding:9px;border:0;border-radius:20px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;line-height:1.3;cursor:pointer;overflow-wrap:anywhere}
-.mobile-card-icon{display:flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;border-radius:11px;background:var(--accent-soft);color:var(--brand-deep)}
+.mobile-quick-actions button{display:flex;gap:9px;align-items:center;min-height:54px;padding:9px;border:0;border-radius:16px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;line-height:1.3;cursor:pointer;overflow-wrap:anywhere}
+.mobile-card-icon{display:flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:var(--accent-soft);color:var(--brand-deep)}
 .mobile-data-checks{scroll-margin-top:70px;margin-bottom:18px}
-.mobile-check-list{border-radius:20px;background:#fff;padding:0 12px}
+.mobile-check-list{border-radius:16px;background:#fff;padding:0 12px}
 .mobile-check-list button{display:flex;align-items:center;gap:10px;min-height:60px;width:100%;padding:10px 0;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .mobile-check-list button+button{border-top:1px solid var(--line)}
 .mobile-check-copy{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -427,14 +427,14 @@ input:checked+.slider:before{transform:translateX(16px)}
 .mobile-check-copy>span{display:block;font-size:12px;line-height:1.4;margin-top:3px;color:var(--muted)}
 .mobile-dashboard .mobile-more-stats{margin-bottom:18px}
 .mobile-dashboard .mobile-more-stats .mobile-kpis{margin-bottom:0}
-.mobile-dashboard .mobile-secondary-card{border:0!important;border-radius:20px!important;background:#fff!important}
+.mobile-dashboard .mobile-secondary-card{border:0!important;border-radius:16px!important;background:#fff!important}
 .mobile-dashboard .mobile-quick-actions button:active,.mobile-dashboard .mobile-kpi:active,.mobile-check-list button:active{background:var(--accent-soft)}
 @media(max-width:359px){.today-carousel-hint{display:none}.today-task-card{padding:15px}.today-task-card h2{font-size:23px}.today-task-actions button{padding-inline:10px}.mobile-quick-actions{gap:9px}.mobile-quick-actions button{gap:7px;font-size:13px}.mobile-dashboard h1{font-size:40px}}
 @media(prefers-reduced-motion:reduce){.today-carousel{scroll-behavior:auto}.today-task-card button{transition:none}}
 </style>
 </head>
 <body>
-<div id="root"><div aria-busy="true" aria-label="Wird geladen" style="min-height:100vh;background:var(--b-f3f4f6,#f3f4f6);padding:28px 16px;max-width:1200px;margin:0 auto"><span class="skel" style="width:180px;height:26px"></span><div style="display:flex;gap:8px;margin:18px 0"><span class="skel" style="width:220px;height:36px"></span><span class="skel" style="width:90px;height:36px"></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:12px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div></div></div></div>
+<div id="root"><div aria-busy="true" aria-label="Wird geladen" style="min-height:100vh;background:var(--b-f3f4f6,#f3f4f6);padding:28px 16px;max-width:1200px;margin:0 auto"><span class="skel" style="width:180px;height:26px"></span><div style="display:flex;gap:8px;margin:18px 0"><span class="skel" style="width:220px;height:36px"></span><span class="skel" style="width:90px;height:36px"></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"><div style="background:var(--b-fff,#fff);border-radius:14px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:14px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:14px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:14px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:14px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div><div style="background:var(--b-fff,#fff);border-radius:14px;padding:16px;display:grid;gap:12px"><span class="skel" style="width:60%;height:14px"></span><span class="skel" style="width:35%;height:24px"></span><span class="skel" style="width:80%;height:12px"></span></div></div></div></div>
 <script src="config.js"></script>
 <script type="text/babel">
 const {useState,useEffect,useCallback,useMemo,useRef} = React;
@@ -1053,9 +1053,9 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
 
       {/* Filter row */}
       <div style={{display:'flex',gap:8,marginBottom:14,alignItems:'center'}}>
-        <button onClick={()=>setShowFav(s=>!s)} style={{padding:'6px 12px',borderRadius:20,border:'1px solid',fontSize:13,fontWeight:600,cursor:'pointer',WebkitTapHighlightColor:'transparent',borderColor:showFav?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)',background:showFav?'var(--b-fff7ed,#fff7ed)':'var(--b-fff,#fff)',color:showFav?'var(--brand)':'var(--t-566373,#566373)'}}><Icon name="star" size={14} fill={showFav?'currentColor':'none'} style={{verticalAlign:'-2px'}}/> Favoriten</button>
-        <button onClick={()=>setShowArchiv(s=>!s)} style={{padding:'6px 12px',borderRadius:20,border:'1px solid',fontSize:13,fontWeight:600,cursor:'pointer',WebkitTapHighlightColor:'transparent',borderColor:showArchiv?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)',background:showArchiv?'var(--b-fff7ed,#fff7ed)':'var(--b-fff,#fff)',color:showArchiv?'var(--brand)':'var(--t-566373,#566373)'}}><Icon name="archive" size={14} style={{verticalAlign:'-2px'}}/> Archiv</button>
-        {onNewArticle&&<button onClick={onNewArticle} style={{marginLeft:'auto',padding:'6px 14px',borderRadius:20,border:'none',background:'var(--brand)',color:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',WebkitTapHighlightColor:'transparent'}}>+ Artikel</button>}
+        <button onClick={()=>setShowFav(s=>!s)} style={{padding:'6px 12px',borderRadius:16,border:'1px solid',fontSize:13,fontWeight:600,cursor:'pointer',WebkitTapHighlightColor:'transparent',borderColor:showFav?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)',background:showFav?'var(--b-fff7ed,#fff7ed)':'var(--b-fff,#fff)',color:showFav?'var(--brand)':'var(--t-566373,#566373)'}}><Icon name="star" size={14} fill={showFav?'currentColor':'none'} style={{verticalAlign:'-2px'}}/> Favoriten</button>
+        <button onClick={()=>setShowArchiv(s=>!s)} style={{padding:'6px 12px',borderRadius:16,border:'1px solid',fontSize:13,fontWeight:600,cursor:'pointer',WebkitTapHighlightColor:'transparent',borderColor:showArchiv?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)',background:showArchiv?'var(--b-fff7ed,#fff7ed)':'var(--b-fff,#fff)',color:showArchiv?'var(--brand)':'var(--t-566373,#566373)'}}><Icon name="archive" size={14} style={{verticalAlign:'-2px'}}/> Archiv</button>
+        {onNewArticle&&<button onClick={onNewArticle} style={{marginLeft:'auto',padding:'6px 14px',borderRadius:16,border:'none',background:'var(--brand)',color:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',WebkitTapHighlightColor:'transparent'}}>+ Artikel</button>}
       </div>
 
       {/* Cards */}
@@ -1094,7 +1094,7 @@ function MobileArticleView({articles, warnDays, alertDays, onEdit, onToggleFav, 
                       <span style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)'}}> / {a.e}</span>
                     </div>
                     <div style={{display:'flex',alignItems:'center',gap:6}}>
-                      {a.lief&&<span style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',background:'var(--b-f1f5f9,#f1f5f9)',padding:'2px 8px',borderRadius:100}}>{a.lief}</span>}
+                      {a.lief&&<span style={{fontSize:11,fontWeight:600,color:'var(--t-566373,#566373)',background:'var(--b-f1f5f9,#f1f5f9)',padding:'2px 8px',borderRadius:999}}>{a.lief}</span>}
                       <span style={{color:'var(--control-line)',fontSize:16,lineHeight:1}}>›</span>
                     </div>
                   </div>
@@ -1153,7 +1153,7 @@ function ArticleLagerort({art}) {
         {locs.map(l=>{
           const on = sel.includes(l.id);
           return <button key={l.id} type="button" disabled={busy} aria-pressed={on} onClick={()=>toggle(l.id)}
-            style={{minHeight:34,padding:'4px 10px',borderRadius:7,border:'1px solid '+(on?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)'),background:on?'var(--brand)':'transparent',color:on?'#fff':'inherit',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
+            style={{minHeight:34,padding:'4px 10px',borderRadius:8,border:'1px solid '+(on?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)'),background:on?'var(--brand)':'transparent',color:on?'#fff':'inherit',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
             <Icon name="map-pin" size={14}/> {l.name}</button>;
         })}
       </div>
@@ -1248,10 +1248,10 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[],
                   {ALLERGENS.map(a=>{
                     const on = sel && sel.includes(a.c);
                     return <button key={a.c} type="button" aria-pressed={!!on} onClick={()=>toggle(a.c)}
-                      style={{minHeight:34,padding:'4px 10px',borderRadius:7,border:'1px solid '+(on?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)'),background:on?'var(--brand)':'transparent',color:on?'#fff':'var(--t-374151,#374151)',fontSize:12,fontWeight:600,cursor:'pointer'}}>{a.c} · {a.n}</button>;
+                      style={{minHeight:34,padding:'4px 10px',borderRadius:8,border:'1px solid '+(on?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)'),background:on?'var(--brand)':'transparent',color:on?'#fff':'var(--t-374151,#374151)',fontSize:12,fontWeight:600,cursor:'pointer'}}>{a.c} · {a.n}</button>;
                   })}
                   <button type="button" aria-pressed={sel!==null&&sel.length===0} onClick={()=>f('allergene', [])}
-                    style={{minHeight:34,padding:'4px 10px',borderRadius:7,border:'1px solid '+(sel&&sel.length===0?'var(--positive)':'var(--d-e2e8f0,#e2e8f0)'),background:sel&&sel.length===0?'var(--positive)':'transparent',color:sel&&sel.length===0?'#fff':'var(--t-374151,#374151)',fontSize:12,fontWeight:600,cursor:'pointer'}}>Keine</button>
+                    style={{minHeight:34,padding:'4px 10px',borderRadius:8,border:'1px solid '+(sel&&sel.length===0?'var(--positive)':'var(--d-e2e8f0,#e2e8f0)'),background:sel&&sel.length===0?'var(--positive)':'transparent',color:sel&&sel.length===0?'#fff':'var(--t-374151,#374151)',fontSize:12,fontWeight:600,cursor:'pointer'}}>Keine</button>
                   {sel!==null&&<button type="button" className="btn btn-ghost btn-sm" onClick={()=>f('allergene', null)} title="Zurück auf „nicht erfasst“">zurücksetzen</button>}
                 </div>
               </div>
@@ -1308,7 +1308,7 @@ function ArticleModal({art, onSave, onClose, suppliers=[], onDelete, recipes=[],
             return (
               <div className="form-row">
                 <label>Verwendet in {uses.filter(u=>!u.archiv).length} {uses.filter(u=>!u.archiv).length===1?'Rezept/Vorprodukt':'Rezepten/Vorprodukten'}</label>
-                <div style={{border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,overflow:'hidden'}}>
+                <div style={{border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,overflow:'hidden'}}>
                   {uses.map((u,i)=>{
                     const go = u.type==='recipe' ? onOpenRecipe : onOpenVP;
                     return (
@@ -1914,7 +1914,7 @@ function RecipeCategoryManager({categories,recipes=[],client=null}) {
     <form onSubmit={submit} style={{marginTop:12}}>
       <label htmlFor={inputId} style={{display:'block',fontSize:13,fontWeight:600,marginBottom:6}}>{editing?'Neuer Name':'Eigene Kategorie'}</label>
       <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
-        <input id={inputId} data-recipe-category-name value={name} onChange={e=>setName(e.target.value)} maxLength={60} placeholder="z. B. Frühstück" disabled={disabled} style={{flex:'1 1 160px',minWidth:0,padding:10,border:'1px solid var(--line)',borderRadius:7}}/>
+        <input id={inputId} data-recipe-category-name value={name} onChange={e=>setName(e.target.value)} maxLength={60} placeholder="z. B. Frühstück" disabled={disabled} style={{flex:'1 1 160px',minWidth:0,padding:10,border:'1px solid var(--line)',borderRadius:8}}/>
         <button type="submit" className="btn btn-primary" disabled={disabled||!name.trim()}>{editing?'Speichern':'Hinzufügen'}</button>
         {editing&&<button type="button" className="btn btn-ghost" disabled={disabled} onClick={()=>{setEditing(null);setName('');}}>Abbrechen</button>}
       </div>
@@ -2180,7 +2180,7 @@ function RecipeModal({recipe, onSave, onClose, articles=[], templates=[], delive
                   {drivers.map(d=>(
                     <div key={d.name} style={{marginBottom:6}}>
                       <div style={{display:'flex',justifyContent:'space-between',fontSize:13}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{d.name}</span><b style={{fontVariantNumeric:'tabular-nums'}}>{fmt(d.k)}</b></div>
-                      <div style={{height:4,background:'var(--b-f1f5f9,#f1f5f9)',borderRadius:2,marginTop:3}}><div style={{height:4,width:Math.min(100,d.k/(weEuro||1)*100)+'%',background:'var(--t-94a3b8,#94a3b8)',borderRadius:2}}/></div>
+                      <div style={{height:4,background:'var(--b-f1f5f9,#f1f5f9)',borderRadius:6,marginTop:3}}><div style={{height:4,width:Math.min(100,d.k/(weEuro||1)*100)+'%',background:'var(--t-94a3b8,#94a3b8)',borderRadius:6}}/></div>
                     </div>
                   ))}
                 </div>
@@ -3930,7 +3930,7 @@ function CommandPalette({open, onClose, recipes=[], articles=[], vps=[], supplie
   };
   return (
     <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()} style={{alignItems:'flex-start',paddingTop:'10vh'}}>
-      <div role="dialog" aria-label="Suche" style={{background:'var(--b-fff,#fff)',borderRadius:12,width:'min(620px, calc(100vw - 32px))',boxShadow:'0 20px 50px rgba(0,0,0,.25)',overflow:'hidden'}}>
+      <div role="dialog" aria-label="Suche" style={{background:'var(--b-fff,#fff)',borderRadius:14,width:'min(620px, calc(100vw - 32px))',boxShadow:'0 20px 50px rgba(0,0,0,.25)',overflow:'hidden'}}>
         <input ref={inputRef} value={q} onChange={e=>setQ(e.target.value)} onKeyDown={onKey}
           placeholder="Rezept, Artikel, Lieferant oder Bereich suchen …" aria-label="Suchbegriff"
           role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-activedescendant={results[sel]?'cmdk-'+sel:undefined}
@@ -4363,7 +4363,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff
 
   const SubBtn = ({k,label}) => (
     <button onClick={()=>setView(k)} style={{
-      padding:'6px 18px',border:'1px solid',borderRadius:100,fontSize:13,fontWeight:500,
+      padding:'6px 18px',border:'1px solid',borderRadius:999,fontSize:13,fontWeight:500,
       cursor:'pointer',outline:'none',transition:'all .15s',
       borderColor:view===k?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)',
       color:view===k?'var(--brand)':'var(--t-566373,#566373)',
@@ -4476,7 +4476,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff
               >
                 <div style={{width:150,fontSize:13,color:isArchiv?'var(--t-5e6e7f,#5e6e7f)':'var(--t-374151,#374151)',textAlign:'right',paddingRight:14,flexShrink:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',fontStyle:isArchiv?'italic':'normal'}}>{r.name}</div>
                 <div style={{flex:1,height:26,position:'relative'}}>
-                  <div style={{width:barPct+'%',minWidth:4,height:'100%',background:barColor,borderRadius:4,display:'flex',alignItems:'center',paddingLeft:8}}>
+                  <div style={{width:barPct+'%',minWidth:4,height:'100%',background:barColor,borderRadius:6,display:'flex',alignItems:'center',paddingLeft:8}}>
                     {barPct>18&&<span style={{fontSize:11,fontWeight:700,color:'var(--bar-on,white)'}}>{r.wePct.toFixed(1)}%</span>}
                   </div>
                   <div style={{position:'absolute',top:0,bottom:0,left:sollPos+'%',borderLeft:'2px dashed var(--d-5e6e7f,#5e6e7f)',pointerEvents:'none'}}/>
@@ -4542,7 +4542,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff
               >
                 <div style={{width:150,fontSize:13,color:'var(--t-374151,#374151)',textAlign:'right',paddingRight:14,flexShrink:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{r.name}</div>
                 <div style={{flex:1,height:26,position:'relative'}}>
-                  <div style={{width:barPct+'%',minWidth:4,height:'100%',background:dbColor,borderRadius:4,display:'flex',alignItems:'center',paddingLeft:8}}>
+                  <div style={{width:barPct+'%',minWidth:4,height:'100%',background:dbColor,borderRadius:6,display:'flex',alignItems:'center',paddingLeft:8}}>
                     {barPct>20&&<span style={{fontSize:11,fontWeight:700,color:'var(--bar-on,white)'}}>{fmt(r.dbNetto)}</span>}
                   </div>
                   {barPct<=20&&<span style={{position:'absolute',left:barPct+'%',top:'50%',transform:'translateY(-50%)',paddingLeft:6,fontSize:11,color:'var(--t-374151,#374151)',fontWeight:600}}>{fmt(r.dbNetto)}</span>}
@@ -4597,7 +4597,7 @@ function DashboardTab({userName='',betriebName='',onEditProfile,onKiImport,kiOff
               >
                 <div style={{width:150,fontSize:13,color:'var(--t-374151,#374151)',textAlign:'right',paddingRight:14,flexShrink:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{r.name}</div>
                 <div style={{flex:1,height:26,position:'relative'}}>
-                  <div style={{width:barPct+'%',minWidth:4,height:'100%',background:barColor,borderRadius:4,display:'flex',alignItems:'center',paddingLeft:8}}>
+                  <div style={{width:barPct+'%',minWidth:4,height:'100%',background:barColor,borderRadius:6,display:'flex',alignItems:'center',paddingLeft:8}}>
                     {barPct>20&&<span style={{fontSize:11,fontWeight:700,color:'var(--bar-on,white)'}}>{fmt(r.weEuro)}</span>}
                   </div>
                   {barPct<=20&&<span style={{position:'absolute',left:barPct+'%',top:'50%',transform:'translateY(-50%)',paddingLeft:6,fontSize:11,color:'var(--t-374151,#374151)',fontWeight:600}}>{fmt(r.weEuro)}</span>}
@@ -5169,7 +5169,7 @@ function MobileDashboardView({userName='',betriebName='',onEditProfile,recipes, 
 
       {/* Sparhinweis */}
       {bestSaving&&(
-        <div className="mobile-secondary-card" onClick={()=>onEditArticle&&onEditArticle(bestSaving.art)} style={{background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:12,padding:'14px',marginBottom:20,display:'flex',alignItems:'flex-start',gap:10,cursor:onEditArticle?'pointer':'default',WebkitTapHighlightColor:'transparent'}}>
+        <div className="mobile-secondary-card" onClick={()=>onEditArticle&&onEditArticle(bestSaving.art)} style={{background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',borderRadius:14,padding:'14px',marginBottom:20,display:'flex',alignItems:'flex-start',gap:10,cursor:onEditArticle?'pointer':'default',WebkitTapHighlightColor:'transparent'}}>
           <span style={{flexShrink:0,marginTop:1,color:'var(--t-d97706,#d97706)'}}><Icon name="lightbulb" size={18}/></span>
           <div style={{flex:1,fontSize:13,lineHeight:1.5,color:'var(--t-166534,#166534)'}}>
             Wenn du bei <strong>{bestSaving.art.name}</strong> auf <strong>{bestSaving.cheapestV.lief}</strong> wechselst, sparst du{' '}
@@ -5181,7 +5181,7 @@ function MobileDashboardView({userName='',betriebName='',onEditProfile,recipes, 
 
       {/* Kritische Rezepte */}
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:10}}>Kritische Rezepte</div>
-      <div className="mobile-secondary-card" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,overflow:'hidden',marginBottom:14}}>
+      <div className="mobile-secondary-card" style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:14,overflow:'hidden',marginBottom:14}}>
         {critRecs.length===0&&<Empty style={{padding:20}} title="Noch keine Rezepte" hint="Hier erscheinen die Rezepte mit dem höchsten Wareneinsatz, sobald du welche anlegst."/>}
         {critRecs.map((r,i)=>{
           const barPct=Math.min(r.wePct/50*100,100); const col=weColor(r.wePct);
@@ -5190,8 +5190,8 @@ function MobileDashboardView({userName='',betriebName='',onEditProfile,recipes, 
               style={{display:'flex',alignItems:'center',gap:10,padding:'11px 14px',borderBottom:i<critRecs.length-1?'1px solid var(--d-f1f5f9,#f1f5f9)':'none',cursor:'pointer'}}>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:13,fontWeight:600,color:'var(--t-1a1a1a,#1a1a1a)',marginBottom:5,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.name}</div>
-                <div style={{height:6,background:'var(--b-f1f5f9,#f1f5f9)',borderRadius:3,overflow:'hidden'}}>
-                  <div style={{width:barPct+'%',height:'100%',background:col,borderRadius:3}}/>
+                <div style={{height:6,background:'var(--b-f1f5f9,#f1f5f9)',borderRadius:6,overflow:'hidden'}}>
+                  <div style={{width:barPct+'%',height:'100%',background:col,borderRadius:6}}/>
                 </div>
               </div>
               <div style={{fontSize:13,fontWeight:700,color:col,flexShrink:0,minWidth:44,textAlign:'right'}}>{r.wePct.toFixed(1)} %</div>
@@ -5408,7 +5408,7 @@ Unbekannte Werte auf null.`;
       {error && <div className="warn-banner" style={{background:'var(--b-fef2f2,#fef2f2)',borderColor:'var(--d-fca5a5,#fca5a5)',color:'var(--t-b91c1c,#b91c1c)',marginTop:10}}><Icon name="triangle-alert" size={14}/> {error}</div>}
 
       {res && (
-        <div style={{marginTop:10,border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:14,background:'var(--b-f8fafc,#f8fafc)'}}>
+        <div style={{marginTop:10,border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:14,padding:14,background:'var(--b-f8fafc,#f8fafc)'}}>
           {verdict ? (
             <div style={{background:verdict.b,border:`1px solid ${verdict.d}`,borderRadius:10,padding:'12px 14px',marginBottom:12}}>
               <div style={{fontSize:18,fontWeight:800,color:verdict.c,display:'flex',alignItems:'center',gap:8}}><Icon name={verdict.i} size={20}/> {verdict.t}</div>
@@ -5578,13 +5578,13 @@ function ShoppingArticleInput({articles,onAdd}) {
         {expanded&&<div ref={listRef} id={id+'-list'} role="listbox" aria-label="Passende Artikel" style={{position:'absolute',top:'calc(100% + 4px)',left:0,right:0,zIndex:20,maxHeight:'min(320px,40svh)',overflowY:'auto',overscrollBehavior:'contain',background:'var(--b-fff,#fff)',border:'1px solid var(--line)',borderRadius:8,boxShadow:'0 10px 24px #172B2420',padding:4}}>
           {matches.map((article,index)=><div key={article.id} id={optionId(index)} role="option" aria-selected={active===index}
             {...optionEvents(index)}
-            style={{padding:'10px 12px',minHeight:48,borderRadius:5,cursor:'pointer',background:active===index?'var(--accent-soft)':undefined,overflowWrap:'anywhere'}}>
+            style={{padding:'10px 12px',minHeight:48,borderRadius:6,cursor:'pointer',background:active===index?'var(--accent-soft)':undefined,overflowWrap:'anywhere'}}>
             <div style={{fontWeight:600,fontSize:14}}>{article.name}</div>
             <div style={{fontSize:12,color:'var(--muted)',marginTop:3}}>{article.lief||'Ohne Lieferant'} · {article.id}{article.g>0?' · '+fmtNum(article.g)+' '+unitLabel(article.e):''}</div>
           </div>)}
           <div id={optionId(matches.length)} role="option" aria-selected={active===matches.length}
             {...optionEvents(matches.length)}
-            style={{padding:'12px',minHeight:44,borderTop:matches.length?'1px solid var(--line)':undefined,borderRadius:5,cursor:'pointer',fontSize:13,overflowWrap:'anywhere',background:active===matches.length?'var(--accent-soft)':undefined}}>
+            style={{padding:'12px',minHeight:44,borderTop:matches.length?'1px solid var(--line)':undefined,borderRadius:6,cursor:'pointer',fontSize:13,overflowWrap:'anywhere',background:active===matches.length?'var(--accent-soft)':undefined}}>
             „{text.trim()}“ als freien Eintrag übernehmen
           </div>
         </div>}
@@ -5936,7 +5936,7 @@ function AllergenBadges({codes=[], missing=0}) {
   if (!codes.length && !missing) return <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>keine</span>;
   return (
     <span style={{display:'inline-flex',gap:3,flexWrap:'wrap',alignItems:'center'}} title={codes.map(c=>`${c} = ${ALLERGEN_NAME[c]}`).join('\n')+(missing?`\n${missing} Zutat(en) ohne Angabe`:'')}>
-      {codes.map(c=><span key={c} style={{fontSize:11,fontWeight:700,padding:'1px 5px',borderRadius:4,background:'var(--b-f1f5f9,#f1f5f9)',color:'var(--t-374151,#374151)'}}>{c}</span>)}
+      {codes.map(c=><span key={c} style={{fontSize:11,fontWeight:700,padding:'1px 5px',borderRadius:6,background:'var(--b-f1f5f9,#f1f5f9)',color:'var(--t-374151,#374151)'}}>{c}</span>)}
       {missing>0&&<span style={{fontSize:11,fontWeight:700,color:'var(--t-d97706,#d97706)'}} aria-label={`${missing} Zutaten ohne Allergenangabe`}>?</span>}
     </span>
   );
@@ -6058,7 +6058,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
     return (
       <tr key={r.art.id} style={{cursor:'pointer',opacity:done?0.4:1}} onClick={()=>toggleCheck(r.art.id)}>
         <td style={{width:30,paddingRight:0}}>
-          <span style={{display:'inline-flex',width:18,height:18,borderRadius:5,border:'2px solid '+(done?'var(--positive)':'var(--d-cbd5e1,#cbd5e1)'),background:done?'var(--positive)':'var(--b-fff,#fff)',color:'#fff',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,verticalAlign:'middle'}}>{done?'✓':''}</span>
+          <span style={{display:'inline-flex',width:18,height:18,borderRadius:6,border:'2px solid '+(done?'var(--positive)':'var(--d-cbd5e1,#cbd5e1)'),background:done?'var(--positive)':'var(--b-fff,#fff)',color:'#fff',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,verticalAlign:'middle'}}>{done?'✓':''}</span>
         </td>
         <td><strong style={{textDecoration:done?'line-through':'none'}}>{r.art.name}</strong></td>
         {showLief && <td style={{color:'var(--t-5e6e7f,#5e6e7f)'}}>{liefLabel(r.lief)}</td>}
@@ -6146,7 +6146,7 @@ function EventTab({recipes, articles, vps, items, setItems, evName, setEvName, c
           </div>
 
           <div className="toolbar" style={{justifyContent:'space-between',marginBottom:12}}>
-            <div style={{display:'inline-flex',background:'var(--b-f1f5f9,#f1f5f9)',borderRadius:9,padding:3,gap:2}}>
+            <div style={{display:'inline-flex',background:'var(--b-f1f5f9,#f1f5f9)',borderRadius:10,padding:3,gap:2}}>
               {[['lief',<><Icon name="store" size={14}/> Nach Händler</>],['art',<><Icon name="arrow-down-a-z" size={14}/> Nach Artikel</>]].map(([v,l])=>(
                 <button key={v} onClick={()=>setView(v)} className="btn btn-sm"
                   style={{background:view===v?'var(--b-fff,#fff)':'transparent',color:view===v?'var(--t-111,#111)':'var(--t-5e6e7f,#5e6e7f)',boxShadow:view===v?'0 1px 2px rgba(0,0,0,.08)':'none',fontWeight:600}}>{l}</button>
@@ -6407,7 +6407,7 @@ function InventurPlanForm({client, plan=null, rows=[], articles=[], onClose, onS
     } catch(e) { addToast ? addToast('error','Speichern fehlgeschlagen: '+(e.message||e)) : alert(e.message||e); }
     setSaving(false);
   };
-  const inp = {padding:'9px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:16,width:'100%',boxSizing:'border-box',background:'var(--b-fff,#fff)',color:'inherit'};
+  const inp = {padding:'9px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:16,width:'100%',boxSizing:'border-box',background:'var(--b-fff,#fff)',color:'inherit'};
   const lab = {fontSize:13,fontWeight:600,display:'block',marginBottom:3};
   return (
     <div className="card" style={{padding:16,marginBottom:16}}>
@@ -6523,7 +6523,7 @@ function LagerortManager({client, locs=[], rows=[], artLoc={}, onChanged, onClos
     const next = cur.includes(locId) ? cur.filter(x=>x!==locId) : [...cur, locId];
     run(()=>client.from('bestand_artikel').update({lagerorte:next}).eq('article_id', artId));
   };
-  const inp = {padding:'8px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:15,background:'var(--b-fff,#fff)',color:'inherit',minWidth:0};
+  const inp = {padding:'8px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:15,background:'var(--b-fff,#fff)',color:'inherit',minWidth:0};
   return (
     <div className="card" style={{padding:16,marginBottom:16}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8}}>
@@ -6632,7 +6632,7 @@ function InventurCount({client, plan, rows=[], locs=[], artLoc={}, articles=[], 
     setSaving(false);
   };
   const doneCount = ids.filter(id=>saved[id]).length;
-  const inp = {padding:'10px 12px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:18,textAlign:'right',width:110,background:'var(--b-fff,#fff)',color:'inherit'};
+  const inp = {padding:'10px 12px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:18,textAlign:'right',width:110,background:'var(--b-fff,#fff)',color:'inherit'};
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.5)',zIndex:1000,display:'flex',alignItems:isMobile?'flex-end':'center',justifyContent:'center'}}>
       <div className="card" onClick={e=>e.stopPropagation()} style={{width:isMobile?'100%':520,maxWidth:'100%',maxHeight:'94vh',display:'flex',flexDirection:'column',borderRadius:isMobile?'16px 16px 0 0':12}}>
@@ -6713,7 +6713,7 @@ function SpotcheckForm({client, articles=[], recipes=[], initial=null, onClose, 
     } catch(e) { addToast ? addToast('error','Speichern fehlgeschlagen: '+(e.message||e)) : alert(e.message||e); }
     setSaving(false);
   };
-  const inp = {padding:'9px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:16,width:'100%',boxSizing:'border-box',background:'var(--b-fff,#fff)',color:'inherit'};
+  const inp = {padding:'9px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:16,width:'100%',boxSizing:'border-box',background:'var(--b-fff,#fff)',color:'inherit'};
   return (
     <div className="card" style={{padding:16,marginBottom:16}}>
       <div style={{fontWeight:700,fontSize:16}}>Spotcheck starten</div>
@@ -6805,7 +6805,7 @@ function SpotcheckCount({client, sc, name, unit, usage=[], recipes=[], locs=[], 
     setSaving(false);
   };
 
-  const inp = {padding:'10px 12px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:16,textAlign:'right',background:'var(--b-fff,#fff)',color:'inherit'};
+  const inp = {padding:'10px 12px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:16,textAlign:'right',background:'var(--b-fff,#fff)',color:'inherit'};
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.5)',zIndex:1000,display:'flex',alignItems:isMobile?'flex-end':'center',justifyContent:'center'}}>
       <div className="card" onClick={e=>e.stopPropagation()} style={{width:isMobile?'100%':460,maxWidth:'100%',maxHeight:'92vh',overflowY:'auto',padding:20,borderRadius:isMobile?'16px 16px 0 0':12,paddingBottom:isMobile?'calc(20px + env(safe-area-inset-bottom))':20}}>
@@ -7352,7 +7352,7 @@ function BestandTab({client, recipes=[], articles=[], isMobile=false, addToast, 
     if(error) addToast && addToast('error', error.message); else load();
   };
 
-  const inp = {width:90,padding:'8px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:16,textAlign:'right'};
+  const inp = {width:90,padding:'8px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:16,textAlign:'right'};
   return (
     <div className="tab-content">
       <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginBottom:14,padding:isMobile?'0 4px':0}}>
@@ -7745,7 +7745,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
     };
     const ok = e && haccpInRange(dev, e.temp);
     return (
-      <div key={dev.id} style={{background:'var(--b-fff,#fff)',border:`1px solid ${e?(ok?'var(--d-bbf7d0,#bbf7d0)':'var(--d-fca5a5,#fca5a5)'):'var(--d-e2e8f0,#e2e8f0)'}`,borderRadius:12,padding:'14px'}}>
+      <div key={dev.id} style={{background:'var(--b-fff,#fff)',border:`1px solid ${e?(ok?'var(--d-bbf7d0,#bbf7d0)':'var(--d-fca5a5,#fca5a5)'):'var(--d-e2e8f0,#e2e8f0)'}`,borderRadius:14,padding:'14px'}}>
         <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8,marginBottom:8}}>
           <div style={{fontSize:13,fontWeight:700,color:'var(--t-1a1a1a,#1a1a1a)'}}>{dev.name}</div>
           <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',flexShrink:0}}>Soll {dev.min} bis {dev.max} °C</div>
@@ -7756,7 +7756,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
               <span style={{fontSize:24,fontWeight:700,letterSpacing:'-.5px',color:ok?'var(--t-16a34a,#16a34a)':'var(--t-dc2626,#dc2626)'}}>{haccpFmtTemp(e.temp)}</span>
               <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',flex:1}}>
                 {ok?<Icon name="check" size={14}/>:<Icon name="triangle-alert" size={14}/>} {e.zeit?new Date(e.zeit).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':''}
-                {e.nachgetragen&&<span style={{marginLeft:6,fontSize:10,fontWeight:700,color:'var(--t-b45309,#b45309)',background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',borderRadius:4,padding:'1px 5px'}}>nachgetragen</span>}
+                {e.nachgetragen&&<span style={{marginLeft:6,fontSize:10,fontWeight:700,color:'var(--t-b45309,#b45309)',background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',borderRadius:6,padding:'1px 5px'}}>nachgetragen</span>}
               </span>
               <button aria-label="Wert korrigieren" className="btn btn-ghost btn-sm" style={{color:'var(--t-5e6e7f,#5e6e7f)'}} title="Wert korrigieren"
                 onClick={()=>{setEditing(p=>({...p,[dev.id]:true}));setInputs(p=>({...p,[dev.id]:String(e.temp).replace('.',',')}));setNotes(p=>({...p,[dev.id]:e.massnahme||''}));}}><Icon name="pencil"/></button>
@@ -7834,7 +7834,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
             href={HACCP_CONCEPT_URL}
             title="HACCP-Konzept mit allen Kontrollpunkten (Wareneingang, CCPs, Reinigung, Schulungen)"><Icon name="clipboard-list"/> HACCP-Konzept</a>}
           <input type="month" value={month} max={today.slice(0,7)} onChange={e=>setMonth(e.target.value||today.slice(0,7))}
-            style={{padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13}}/>
+            style={{padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:13}}/>
           <button className="btn btn-secondary btn-sm" onClick={exportCSV}>CSV</button>
           <button className="btn btn-secondary btn-sm" onClick={printMonth}>Drucken</button>
         </div>
@@ -7861,7 +7861,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
       <div style={{fontSize:11,fontWeight:700,color:'var(--t-566373,#566373)',marginBottom:8}}>
         Historie {month} <span style={{fontWeight:400,textTransform:'none'}}>· Lücken bleiben sichtbar, Nachträge werden markiert (ⁿ)</span>
       </div>
-      <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,overflowX:'auto',marginBottom:18}}>
+      <div style={{background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:14,overflowX:'auto',marginBottom:18}}>
         <table style={{borderCollapse:'collapse',width:'100%',minWidth:560}}>
           <thead>
             <tr style={{borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
@@ -7892,7 +7892,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
         <summary style={{fontSize:12,fontWeight:700,color:'var(--t-566373,#566373)',cursor:'pointer',userSelect:'none',listStyle:'none',display:'flex',alignItems:'center',gap:6}}>
           <span style={{fontSize:10}}>▶</span> Geräte &amp; Grenzwerte
         </summary>
-        <div style={{marginTop:12,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:12,padding:'14px'}}>
+        <div style={{marginTop:12,background:'var(--b-fff,#fff)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:14,padding:'14px'}}>
           {devices.length===0&&<div style={{fontSize:13,color:'var(--t-5e6e7f,#5e6e7f)',marginBottom:12}}>Noch keine Geräte. Wähl eine Vorlage oder leg ein eigenes Gerät an, dann erscheint es in der täglichen Kontrolle.</div>}
           {devices.map((dev,i)=>{
             const upd = patch => setDevices(allDevices.map(d=>d.id===dev.id?{...d,...patch}:d));
@@ -7901,14 +7901,14 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
             <div key={dev.id} style={{display:'flex',alignItems:'center',gap:8,marginBottom:8,flexWrap:'wrap'}}>
               <input type="text" value={dev.name} aria-label="Gerätename"
                 onChange={e=>upd({name:e.target.value})}
-                style={{flex:1,minWidth:140,padding:'7px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13,fontWeight:600}}/>
+                style={{flex:1,minWidth:140,padding:'7px 10px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:13,fontWeight:600}}/>
               <input type="number" value={dev.min} step={0.5} aria-label="Mindesttemperatur"
                 onChange={e=>upd({min:parseFloat(e.target.value)||0})}
-                style={{width:70,padding:'7px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13,textAlign:'right'}}/>
+                style={{width:70,padding:'7px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:13,textAlign:'right'}}/>
               <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>bis</span>
               <input type="number" value={dev.max} step={0.5} aria-label="Höchsttemperatur"
                 onChange={e=>upd({max:parseFloat(e.target.value)||0})}
-                style={{width:70,padding:'7px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13,textAlign:'right'}}/>
+                style={{width:70,padding:'7px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:13,textAlign:'right'}}/>
               <span style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>°C</span>
               <button type="button" className="btn btn-secondary" style={{minHeight:36,padding:'0 10px'}}
                 aria-label={`${dev.name||'Gerät'} entfernen`}
@@ -7930,11 +7930,11 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
                 const on=(schedule.days||[]).includes(d);
                 return <button key={d} type="button" aria-pressed={on}
                   onClick={()=>setSchedule({...schedule,days:on?schedule.days.filter(x=>x!==d):[...(schedule.days||[]),d].sort()})}
-                  style={{minWidth:40,minHeight:36,borderRadius:7,border:'1px solid '+(on?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)'),background:on?'var(--brand)':'transparent',color:on?'#fff':'var(--t-566373,#566373)',fontWeight:600,fontSize:12,cursor:'pointer'}}>{WEEKDAYS_SHORT[d]}</button>;
+                  style={{minWidth:40,minHeight:36,borderRadius:8,border:'1px solid '+(on?'var(--brand)':'var(--d-e2e8f0,#e2e8f0)'),background:on?'var(--brand)':'transparent',color:on?'#fff':'var(--t-566373,#566373)',fontWeight:600,fontSize:12,cursor:'pointer'}}>{WEEKDAYS_SHORT[d]}</button>;
               })}
               <span style={{fontSize:13,fontWeight:600,margin:'0 4px 0 12px'}}>Erinnerung ab</span>
               <input type="time" value={schedule.remindAt||'11:30'} onChange={e=>e.target.value&&setSchedule({...schedule,remindAt:e.target.value})}
-                style={{padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:7,fontSize:13}}/>
+                style={{padding:'6px 8px',border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:8,fontSize:13}}/>
               <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',width:'100%'}}>An Ruhetagen gibt es keine Erinnerung und keine Lücke in der Historie. Messen ist trotzdem jederzeit möglich.</div>
             </div>
           )}
@@ -7964,7 +7964,7 @@ function HaccpTab({devices:allDevices, setDevices, schedule=HACCP_SCHEDULE_DEFAU
                   onKeyDown={e=>e.key==='Enter'&&bfSave()}
                   style={{width:'100%',padding:'9px 12px',border:'1px solid var(--d-fca5a5,#fca5a5)',borderRadius:8,fontSize:13,marginBottom:10}}/>
               )}
-              <div style={{fontSize:11,color:'var(--t-b45309,#b45309)',background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',borderRadius:7,padding:'8px 10px'}}>
+              <div style={{fontSize:11,color:'var(--t-b45309,#b45309)',background:'var(--b-fffbeb,#fffbeb)',border:'1px solid var(--d-fcd34d,#fcd34d)',borderRadius:8,padding:'8px 10px'}}>
                 Der Eintrag wird dauerhaft als <strong>nachgetragen</strong> markiert (Erfassungszeitpunkt = jetzt).
               </div>
             </div>
@@ -8031,15 +8031,15 @@ function TempQuickView({devices, log, setLog, upsert, onExit, connected=false}) 
           <div>
             <div style={{display:'flex',gap:10}}>
               <button type="button" onClick={toggleSign} title="Vorzeichen wechseln" className="btn btn-secondary"
-                style={{height:72,minWidth:64,fontSize:30,fontWeight:700,borderRadius:12,flexShrink:0}}>±</button>
+                style={{height:72,minWidth:64,fontSize:30,fontWeight:700,borderRadius:14,flexShrink:0}}>±</button>
               <input type="text" inputMode="decimal" enterKeyHint="done" autoFocus={idx===devices.findIndex(d=>!entryFor(d.id))}
                 placeholder="°C" value={raw}
                 onChange={ev=>setInputs(p=>({...p,[dev.id]:ev.target.value}))}
                 onKeyDown={ev=>ev.key==='Enter'&&doSave()}
-                style={{flex:1,minWidth:0,height:72,padding:'0 16px',borderRadius:12,fontSize:36,fontWeight:700,textAlign:'center',
+                style={{flex:1,minWidth:0,height:72,padding:'0 16px',borderRadius:14,fontSize:36,fontWeight:700,textAlign:'center',
                   border:`2px solid ${out?'var(--d-fca5a5,#fca5a5)':'var(--d-cbd5e1,#cbd5e1)'}`}}/>
               <button className="btn btn-primary" onClick={doSave} disabled={!canSave}
-                style={{height:72,minWidth:88,fontSize:20,fontWeight:700,borderRadius:12,opacity:canSave?1:.4,flexShrink:0}}>OK</button>
+                style={{height:72,minWidth:88,fontSize:20,fontWeight:700,borderRadius:14,opacity:canSave?1:.4,flexShrink:0}}>OK</button>
             </div>
             {out&&(
               <div style={{marginTop:10}}>
@@ -8068,7 +8068,7 @@ function TempQuickView({devices, log, setLog, upsert, onExit, connected=false}) 
           {new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})} · {doneCount} von {devices.length} erfasst
         </div>
         {allDone&&(
-          <div style={{padding:'14px 16px',borderRadius:12,marginBottom:14,background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',
+          <div style={{padding:'14px 16px',borderRadius:14,marginBottom:14,background:'var(--b-f0fdf4,#f0fdf4)',border:'1px solid var(--d-bbf7d0,#bbf7d0)',
             fontSize:16,fontWeight:700,color:'var(--t-166534,#166534)'}}><Icon name="circle-check" size={18} style={{verticalAlign:"-3px"}}/> Alles erfasst für heute.</div>
         )}
         {devices.length===0&&(
@@ -9000,7 +9000,7 @@ function App({client, account}) {
         <div className="topbar">
           <div className="crumb">{TABS[tab].group&&<>{TABS[tab].group}&nbsp;&nbsp;/&nbsp;&nbsp;</>}<b>{TABS[tab].name}</b></div>
           <button className="chip" onClick={()=>setShowSearch(true)} style={{marginLeft:16,color:'var(--t-5e6e7f,#5e6e7f)',borderColor:'var(--d-e2e8f0,#e2e8f0)',fontWeight:500,minWidth:220,justifyContent:'space-between'}} title="Suche (⌘K)">
-            <span>Suchen …</span><kbd style={{fontFamily:'inherit',fontSize:11,border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:4,padding:'0 5px'}}>⌘K</kbd>
+            <span>Suchen …</span><kbd style={{fontFamily:'inherit',fontSize:11,border:'1px solid var(--d-e2e8f0,#e2e8f0)',borderRadius:6,padding:'0 5px'}}>⌘K</kbd>
           </button>
           <div style={{marginLeft:'auto',display:'flex',gap:8,alignItems:'center'}}>
             {haccpOpenCount>0&&<button className="chip chip-orange" onClick={()=>setTab(10)} title="Tägliche Temperaturkontrolle noch unvollständig"><Icon name="thermometer" size={14}/> HACCP {haccpDevices.length-haccpOpenCount}/{haccpDevices.length}</button>}
@@ -9226,7 +9226,7 @@ function TarifWahl({client, rolle, betriebName, preisliste, aboStatus, onSignOut
   };
   const Karte = ({id, titel, text}) => (
     <button type="button" onClick={()=>setPlan(id)} aria-pressed={plan===id}
-      style={{textAlign:'left',padding:'14px 16px',borderRadius:12,border:`2px solid ${plan===id?'var(--brand)':'var(--line)'}`,background:plan===id?'var(--accent-soft)':'transparent',cursor:'pointer',width:'100%',font:'inherit',color:'inherit'}}>
+      style={{textAlign:'left',padding:'14px 16px',borderRadius:14,border:`2px solid ${plan===id?'var(--brand)':'var(--line)'}`,background:plan===id?'var(--accent-soft)':'transparent',cursor:'pointer',width:'100%',font:'inherit',color:'inherit'}}>
       <div style={{display:'flex',justifyContent:'space-between',gap:12,fontWeight:700,fontSize:16}}>
         <span>{titel}</span><span>{eur(p[id])}</span>
       </div>
