@@ -14,7 +14,7 @@ for name in required:
 stage=Path(tempfile.mkdtemp(prefix='bildad-landing-deploy-'))
 for item in root.iterdir():
  if item.is_file() and item.suffix in {'.html','.css','.js','.xml','.txt'} or item.name=='vercel.json':shutil.copy2(item,stage/item.name)
-for name in ['Bildad-Logo','mail','media','assets']:shutil.copytree(root/name,stage/name)
+for name in ['Bildad-Logo','mail','media','assets','for']:shutil.copytree(root/name,stage/name)
 (stage/'.vercel').mkdir()
 (stage/'.vercel/project.json').write_text(json.dumps({'projectId':'prj_SdAHDoPWFtxXrirCznKJJ6oDWz3o','orgId':'team_jwD1H7yDEkoJ6LOk16HlNGlX','projectName':'bildad-landing'}))
 print(stage)
