@@ -23,6 +23,7 @@
 :root{color-scheme:light;--ink:#172B24;--brand:#173D32;--brand-deep:#0F2E25;--paper:#F8FAF7;--muted:#46594F;--control-line:#7D8C83;--line:#D9DED8;--accent:#C9E66F;--accent-soft:#F1F8DA;--soft:#EEF2EC;--caution:#8A4B18;--positive:#2E6D55;--on-brand-muted:#C5D4CB;--on-brand-subtle:#9FB5A8;--on-brand-divider:#375347;--b-e2e8f0:#D9DED8;--b-eff6ff:#F1F8DA;--b-f0fdf4:#F1F8DA;--b-f1f5f9:#EEF2EC;--b-f3f4f6:#F8FAF7;--b-f5f3ff:#EEF2EC;--b-f7f8fb:#F8FAF7;--b-f8fafc:#F8FAF7;--b-fafbfc:#F8FAF7;--b-fecaca:#EEF2EC;--b-fee2e2:#EEF2EC;--b-fef2f2:#EEF2EC;--b-fef9f0:#EEF2EC;--b-fff:#FFFFFF;--b-fff7ed:#F1F8DA;--b-fff7f3:#F1F8DA;--b-fffbeb:#EEF2EC;--d-5e6e7f:#46594F;--d-86efac:#D9DED8;--d-93c5fd:#D9DED8;--d-bbf7d0:#D9DED8;--d-bfdbfe:#D9DED8;--d-cbd5e1:#7D8C83;--d-ddd6fe:#D9DED8;--d-e2e8f0:#D9DED8;--d-f1f5f9:#D9DED8;--d-fca5a5:#8A4B18;--d-fcd34d:#D9DED8;--d-fde68a:#D9DED8;--d-fecaca:#D9DED8;--d-fed7aa:#D9DED8;--t-111:#172B24;--t-15803d:#2E6D55;--t-166534:#2E6D55;--t-16a34a:#2E6D55;--t-1a1a1a:#172B24;--t-1d4ed8:#173D32;--t-1e40af:#173D32;--t-374151:#172B24;--t-3b82f6:#173D32;--t-475569:#46594F;--t-566373:#46594F;--t-5b21b6:#173D32;--t-5e6e7f:#46594F;--t-6366f1:#173D32;--t-64748b:#46594F;--t-6d28d9:#173D32;--t-7c3aed:#173D32;--t-92400e:#8A4B18;--t-94a3b8:#7D8C83;--t-991b1b:#8A4B18;--t-b45309:#8A4B18;--t-b91c1c:#8A4B18;--t-c2410c:#8A4B18;--t-d1d5db:#D9DED8;--t-d97706:#8A4B18;--t-dc2626:#8A4B18;}
 /* Bildad v1: kein Dark Mode (CD-Manual 2.4) */
 *{box-sizing:border-box;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit}   /* Browser setzen Formularelemente sonst in der Systemschrift */
 input[type=text],input[type=number],input[type=date],input[type=password],input[type=email],input[type=search],.inp-plain,select,textarea{background-color:var(--b-fff,#fff);color:var(--t-1a1a1a,#1a1a1a)}
 body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;background:var(--b-f3f4f6,#f3f4f6);color:var(--t-1a1a1a,#1a1a1a);min-height:100vh}
 .app{display:flex;flex-direction:column;min-height:100vh}
@@ -2663,7 +2664,8 @@ function VPTab({vps, setVPs, articles, setArticles, upsert, pendingModal=null, o
 
 // ── INVOICE TAB ───────────────────────────────────────────────────────────────
 
-function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upsert, suppliers=[], recipes=[]}) {
+function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upsert, suppliers=[], setSuppliers, recipes=[]}) {
+  const [liefHinweis, setLiefHinweis] = useState('');
   const [file, setFile] = useState(null);
   const [invoiceLief, setInvoiceLief] = useState('');
   const [scanning, setScanning] = useState(false);
@@ -2675,7 +2677,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
   const [impactModal, setImpactModal] = useState(null);
   const dropRef = useRef();
 
-  const handleFile = (f) => { setFile(f); setResult(null); setConfirmed({}); setMatchOverrides({}); };
+  const handleFile = (f) => { setFile(f); setLiefHinweis(''); setResult(null); setConfirmed({}); setMatchOverrides({}); };
 
   // Schreibt einen neuen Preis NIE blind in den Default-Slot (art.ek/art.lief) —
   // nur wenn invoiceLief tatsächlich der Default-Lieferant ist (oder der Artikel
@@ -2693,7 +2695,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     }
     return {...art, varianten:[...varianten,{lief,ek:newEk,datum:dateStr}]};
   };
-  const variantLiefFor = (art) => (invoiceLief && art.lief && invoiceLief!==art.lief) ? invoiceLief : null;
+  const variantLiefFor = (art, lief=invoiceLief) => (lief && art.lief && lief!==art.lief) ? lief : null;
 
   const getRowMatch = (p, i) => {
     if (i in matchOverrides) return matchOverrides[i] ? articles.find(a=>a.id===matchOverrides[i]) : null;
@@ -2711,16 +2713,24 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     setScanning(true); setResult(null);
     try {
       const parsed = await kiCall(client, 'rechnung', file);
-      // Lieferant aus der Rechnung vorbelegen, wenn er in der Liste steht
-      if (!invoiceLief && parsed.lieferant) {
-        const hit = suppliers.find(s=>s.name.toLowerCase()===String(parsed.lieferant).trim().toLowerCase());
-        if (hit) setInvoiceLief(hit.name);
-      }
+      // Lieferant der Rechnung: vorhandenen zuordnen oder neu anlegen (die Auswahl oben bleibt änderbar)
+      let liefName = invoiceLief;
+      const erkannt = String(parsed.lieferant||'').trim();
+      if (erkannt) {
+        const hit = kiMatchSupplier(erkannt, suppliers);
+        if (hit) { liefName = hit.name; setLiefHinweis(`Lieferant erkannt: ${hit.name}`); }
+        else {
+          const neu = {id:'SUP'+uid(), name:erkannt, kdnr:'', url:'', notizen:''};
+          setSuppliers(prev=>[...prev, neu]); upsert && upsert('suppliers', neu, {silent:true});
+          liefName = neu.name; setLiefHinweis(`Neuer Lieferant angelegt: ${neu.name}`);
+        }
+        setInvoiceLief(liefName);
+      } else setLiefHinweis(invoiceLief ? '' : 'Der Lieferant konnte nicht erkannt werden. Bitte oben auswählen.');
       // Match gegen Artikelliste
       const positions = (parsed.positionen||[]).map(p=>{
         const found = articles.find(a=>!a.archiv&&a.name.toLowerCase().includes(p.name.toLowerCase().slice(0,6)));
         const ppu = p.preisProEinheit||p.preisNetto;
-        const currentPpu = found ? pricePerUnit(found, variantLiefFor(found)) : null;
+        const currentPpu = found ? pricePerUnit(found, variantLiefFor(found, liefName)) : null;
         const diff = (found&&currentPpu) ? ((ppu-currentPpu)/currentPpu*100) : null;
         return {...p, matched:found, currentPpu, diff, flagged: diff!==null && Math.abs(diff)>3};
       });
@@ -2821,7 +2831,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
           </select>
         </div>
         <div style={{fontSize:11,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:6}}>
-          Entscheidet, welchem Lieferanten-Preis (Default oder Variante) übernommene Preise zugeordnet werden — ein anderer Lieferant überschreibt nie den Preis eines fremden Lieferanten.
+          {liefHinweis ? <strong style={{color:'var(--brand)'}}>{liefHinweis}. </strong> : 'Die KI erkennt den Lieferanten beim Scannen und legt ihn bei Bedarf neu an. '}Entscheidet, welchem Lieferanten-Preis (Default oder Variante) übernommene Preise zugeordnet werden — ein anderer Lieferant überschreibt nie den Preis eines fremden Lieferanten.
         </div>
       </div>
 
@@ -2835,13 +2845,13 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
       </div>
 
       <div style={{display:'flex',gap:10,margin:'14px 0',alignItems:'center'}}>
-        <button className="btn btn-primary" onClick={scan} disabled={!file||!invoiceLief||scanning} style={{minWidth:160}}>
+        <button className="btn btn-primary" onClick={scan} disabled={!file||scanning} style={{minWidth:160}}>
           {scanning?<><Icon name="loader-circle" className="spin"/> Analysiere…</>:<><Icon name="sparkles"/> Mit KI scannen</>}
         </button>
         {flags.length>0&&<button className="btn btn-secondary" onClick={confirmAll} disabled={!invoiceLief}>
           ✓ Alle {flags.length} Preisänderungen übernehmen
         </button>}
-        {!invoiceLief&&<span style={{fontSize:12,color:'var(--t-d97706,#d97706)'}}><Icon name="triangle-alert" size={14}/> Bitte zuerst Lieferant auswählen</span>}
+        {result&&!invoiceLief&&<span style={{fontSize:12,color:'var(--t-d97706,#d97706)'}}><Icon name="triangle-alert" size={14}/> Bitte Lieferant auswählen</span>}
       </div>
 
       {/* Results */}
@@ -8184,6 +8194,12 @@ const kiPrepare = async file => {
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return {mediaType:'image/jpeg', data:c.toDataURL('image/jpeg', .85).split(',')[1]};
 };
+// Lieferant aus der Rechnung dem vorhandenen zuordnen (Rechtsform und Sonderzeichen egal, „Metro“ trifft „Metro Cash & Carry“)
+const kiSupKey = n => String(n||'').toLowerCase().replace(/\b(gmbh|mbh|ag|kg|ohg|ug|co|und|e\.k|ek)\b/g,' ').replace(/[^a-z0-9äöüß]/g,'');
+const kiMatchSupplier = (name, list) => {
+  const k = kiSupKey(name); if (k.length<3) return null;
+  return list.find(s=>kiSupKey(s.name)===k) || list.find(s=>{ const m=kiSupKey(s.name); return m.length>=5 && k.length>=5 && (m.includes(k)||k.includes(m)); }) || null;
+};
 const kiEigenerKey = () => { try { return JSON.parse(localStorage.getItem('simple_ki_eigen')||'false') ? (JSON.parse(localStorage.getItem('sk_simple_apikey')||'""')||null) : null; } catch(e) { return null; } };
 const kiCall = async (client, task, file) => {
   const {mediaType, data} = await kiPrepare(file);
@@ -8237,11 +8253,12 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
   };
   const anlegenRechnung = () => {
     const sel = rows.filter(r=>r.an && r.name.trim());
-    const kanon = {}; const neueSup = [];
-    suppliers.forEach(s=>{ kanon[s.name.toLowerCase()] = s.name; });
-    sel.forEach(r=>{ const l = r.lieferant; if (l && !kanon[l.toLowerCase()]) { kanon[l.toLowerCase()] = l; neueSup.push({id:'SUP'+uid(), name:l, kdnr:'', url:'', notizen:''}); } });
+    const neueSup = []; const liefName = {};
+    sel.forEach(r=>{ const l = r.lieferant; if (!l || liefName[l]) return;
+      const hit = kiMatchSupplier(l, [...suppliers, ...neueSup]);
+      if (hit) liefName[l] = hit.name; else { neueSup.push({id:'SUP'+uid(), name:l, kdnr:'', url:'', notizen:''}); liefName[l] = l; } });
     const heute = new Date().toISOString().slice(0,10);
-    const neueArt = sel.map(r=>({id:'A'+uid(), name:r.name.trim(), g:1, e:r.einheit, ek:+Number(r.ppu).toFixed(4), lief:r.lieferant ? kanon[r.lieferant.toLowerCase()] : '', datum:heute, archiv:false, varianten:[], kat:'Food'}));
+    const neueArt = sel.map(r=>({id:'A'+uid(), name:r.name.trim(), g:1, e:r.einheit, ek:+Number(r.ppu).toFixed(4), lief:r.lieferant ? liefName[r.lieferant] : '', datum:heute, archiv:false, varianten:[], kat:'Food'}));
     if (neueSup.length) { setSuppliers(p=>[...p, ...neueSup]); neueSup.forEach(s=>upsert('suppliers', s, {silent:true})); }
     setArticles(p=>[...p, ...neueArt]); neueArt.forEach(a=>upsert('articles', a, {silent:true}));
     addToast && addToast('success', `${neueArt.length} Artikel${neueSup.length?` und ${neueSup.length} Lieferant${neueSup.length>1?'en':''}`:''} angelegt`);
@@ -8285,7 +8302,7 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
             {rows.length===0 && <p>Es wurde nichts gefunden, das angelegt werden kann.</p>}
             {isR && lieferanten.map(l=>(
               <div key={l||'-'} style={{marginBottom:16}}>
-                <div style={{fontWeight:700,margin:'8px 0'}}>{l||'Lieferant unbekannt'}{l && !suppliers.some(s=>s.name.toLowerCase()===l.toLowerCase()) && <span style={{fontWeight:400,color:'var(--muted)'}}> · wird neu angelegt</span>}</div>
+                <div style={{fontWeight:700,margin:'8px 0'}}>{l||'Lieferant unbekannt'}{l && !kiMatchSupplier(l, suppliers) && <span style={{fontWeight:400,color:'var(--muted)'}}> · wird neu angelegt</span>}</div>
                 {rows.filter(r=>r.lieferant===l).map(r=>(
                   <div key={r.k} style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:6}}>
                     <input type="checkbox" aria-label="Anlegen" checked={r.an} onChange={e=>patch(r.k,{an:e.target.checked})}/>
@@ -8918,7 +8935,7 @@ function App({client, account}) {
           pendingStatusFilter={pendingStatusFilter} onPendingStatusFilterClear={()=>setPendingStatusFilter(null)}
           syncFav={syncFav}
         />}
-        {tab===2&&<InvoiceTab client={client} articles={articles} setArticles={setArticles} priceLog={priceLog} setPriceLog={setPriceLog} upsert={upsert} suppliers={suppliers} recipes={recipes}/>}
+        {tab===2&&<InvoiceTab client={client} setSuppliers={setSuppliers} articles={articles} setArticles={setArticles} priceLog={priceLog} setPriceLog={setPriceLog} upsert={upsert} suppliers={suppliers} recipes={recipes}/>}
         {tab===3&&<RecipeTab categories={categories} client={client} recipes={recipes} setRecipes={setRecipes} upsert={upsert} del={del} pendingFilter={pendingRecipeFilter} onPendingFilterClear={()=>setPendingRecipeFilter(null)} articles={articles} templates={templates} deliveryRate={deliveryRate}
           pendingModal={pendingRecipeModal} onPendingClear={()=>setPendingRecipeModal(null)}
         />}
