@@ -452,6 +452,7 @@ const {
 // ── UTILS ─────────────────────────────────────────────────────────────────────
 
 const fmt = (n) => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n||0);
+const todayStr = () => new Date().toLocaleDateString('sv-SE');   // heute als YYYY-MM-DD in Ortszeit (toISOString wäre UTC und nachts noch „gestern“)
 const fmtPct = (n) => (n||0).toFixed(1).replace('.',',')+' %';
 const fmtKg = (n) => (n||0).toFixed(3).replace('.',',')+'  kg';
 
@@ -1481,7 +1482,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
     <div className="tab-content">
       <MobileArticleView articles={articles} warnDays={warnDays} alertDays={alertDays} onEdit={handleMobileEdit} onToggleFav={toggleFav}
         statusFilter={statusFilter} onClearStatus={()=>setStatusFilter('all')}
-        onNewArticle={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false})}/>
+        onNewArticle={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:todayStr(),archiv:false})}/>
       {quickEditArt&&<QuickPriceModal art={quickEditArt} onClose={()=>setQuickEditArt(null)}
         onSave={art=>{doSaveArt(art);setQuickEditArt(null);}}/>}
       {modal&&<ArticleModal art={modal} onSave={saveArt} onClose={()=>setModal(null)} suppliers={suppliers} onDelete={handleDeleteRequest}
@@ -1529,7 +1530,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
           <span className="switch"><input type="checkbox" checked={showArchiv} onChange={e=>setShowArchiv(e.target.checked)}/><span className="slider"></span></span>
           Archiv
         </label>
-        <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false})}>
+        <button className="btn btn-primary" style={{marginLeft:'auto'}} onClick={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:todayStr(),archiv:false})}>
           + Artikel
         </button>
       </div>
@@ -1620,7 +1621,7 @@ function ArticleTab({articles, setArticles, priceLog, setPriceLog, upsert, del, 
           })}
           {filtered.length===0&&<tr><td colSpan={9}>{(q||showFav||statusFilter!=='all'||lieferantFilter!=='all')
             ? <Empty title="Keine Artikel gefunden" hint="Nichts passt zu Suche oder Filter." action="Filter zurücksetzen" onAction={()=>{setQ('');setShowFav(false);setStatusFilter('all');setLieferantFilter('all');}}/>
-            : <Empty title="Noch keine Artikel" hint="Hier stehen deine Zutaten mit Lieferant und Preis." action="+ Artikel anlegen" onAction={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false})}/>}</td></tr>}
+            : <Empty title="Noch keine Artikel" hint="Hier stehen deine Zutaten mit Lieferant und Preis." action="+ Artikel anlegen" onAction={()=>setModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:todayStr(),archiv:false})}/>}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -9041,7 +9042,7 @@ function App({client, account}) {
             else if (go.startsWith('spotcheck:')) { setPendingSpotcheck(go.slice(10)); setTab(11); }
             else if (go==='daten') document.getElementById('datenpruefung')?.scrollIntoView({behavior:'smooth',block:'start'});
           }}
-          onNewArticle={()=>{setPendingModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:'',archiv:false});setTab(1);}}
+          onNewArticle={()=>{setPendingModal({name:'',g:1,e:'KG',ek:0,lief:'',datum:todayStr(),archiv:false});setTab(1);}}
           onNewRecipe={()=>{setPendingRecipeModal({});setTab(3);}}
           onNewVP={()=>{setPendingVPModal({});setTab(4);}}
           onNavigateToRecipe={r=>{setPendingRecipeModal(r);setTab(3);}}
