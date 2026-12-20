@@ -497,6 +497,103 @@ function matchArticleByName(name, articles=[]) {
   return tie ? null : best;
 }
 // ── Ende Artikelzuordnung
+
+// ── Rechnungspreis je Artikeleinheit
+// Rechnungen nennen Gebinde (Karton, Beutel, Packung), Artikel rechnen in kg, l oder Stück.
+// Beispiel: „Baguette-Stange 20x440g“, 1 Ka zu 21,79 € → für einen Stück-Artikel 1,09 €/Stk, für einen kg-Artikel 2,48 €/kg.
+const MASSEINHEIT = {mg:['KG',0.000001], g:['KG',0.001], gr:['KG',0.001], kg:['KG',1], ml:['L',0.001], cl:['L',0.01], l:['L',1], ltr:['L',1], liter:['L',1]};
+const STUECKEINHEIT = ['stk','st','st.','stck','stück','stueck'];
+const RECHNUNG_PLAUSIBEL = {hoch:100, tief:-50};   // größere Sprünge: Einheit wahrscheinlich falsch, nur nach Prüfung übernehmen
+const zahlDe = s => parseFloat(String(s).replace(',', '.'));
+// Einheit eines Artikels: Masse/Volumen mit Faktor zur Basis (kg, l), Stück oder ein Gebinde (Kt, Dose, Bd …)
+const artikelEinheit = e => {
+  const s = String(e||'').trim().toLowerCase();
+  if (MASSEINHEIT[s]) return {typ:MASSEINHEIT[s][0], faktor:MASSEINHEIT[s][1]};
+  if (STUECKEINHEIT.includes(s)) return {typ:'STK', faktor:1};
+  return {typ:'GEBINDE', faktor:1};
+};
+// Packungsangabe aus einem Text: „20x440g“ → 20 Stück à 0,44 kg · „1,5 kg Beutel“ → 1 × 1,5 kg · „10er“ → 10 Stück
+function gebindeAusText(text) {
+  const s = String(text||'').toLowerCase();
+  const einheit = '(mg|kg|gr|g|ml|cl|ltr|liter|l)(?![a-zäöüß])';
+  let m = s.match(new RegExp('(\\d+)\\s*[x×]\\s*(\\d+(?:[.,]\\d+)?)\\s*' + einheit));
+  if (m) { const [typ,f] = MASSEINHEIT[m[3]]; return {stueck:+m[1], inhalt:zahlDe(m[2])*f, typ}; }
+  m = s.match(new RegExp('(?:^|[^\\d.,])(\\d+(?:[.,]\\d+)?)\\s*' + einheit));
+  if (m) { const [typ,f] = MASSEINHEIT[m[2]]; const inhalt = zahlDe(m[1])*f; if (inhalt>0) return {stueck:1, inhalt, typ}; }
+  m = s.match(/(\d+)\s*(?:stk|stück|stck)\b/) || s.match(/(\d+)er\b/);
+  if (m && +m[1]>1) return {stueck:+m[1], inhalt:null, typ:null};
+  return null;
+}
+const rechnungGebinde = p => gebindeAusText(p && p.packung) || gebindeAusText(p && p.name);
+// Preis eines ganzen Gebindes in die Einheit des Artikels umrechnen
+const gebindeUmrechnen = (preis, pack, ziel) => {
+  if (ziel.typ==='GEBINDE') return preis;
+  if (ziel.typ==='STK') return preis / (pack && pack.stueck || 1);
+  if (pack && pack.inhalt && pack.typ===ziel.typ) return preis / (pack.inhalt * pack.stueck) * ziel.faktor;
+  return null;
+};
+// Preis pro Masseinheit (kg/l) in die Einheit des Artikels umrechnen
+const massUmrechnen = (proBasis, typ, pack, ziel) => {
+  if (ziel.typ===typ) return proBasis * ziel.faktor;
+  if (pack && pack.inhalt && pack.typ===typ) {
+    if (ziel.typ==='STK') return proBasis * pack.inhalt;
+    if (ziel.typ==='GEBINDE') return proBasis * pack.inhalt * pack.stueck;
+  }
+  return null;
+};
+// Preis einer Rechnungszeile in der Einheit des Artikels (art.e). null = nicht sicher umrechenbar.
+// Nie die Zeilensumme als Einzelpreis nehmen: 2 Beutel à 1 kg zu 5,19 € sind 5,19 €/kg, nicht 10,38 €.
+function rechnungsPreisFuer(p, art) {
+  if (!p) return null;
+  const ziel = artikelEinheit(art && art.e);
+  const pack = rechnungGebinde(p);
+  const menge = +p.menge > 0 ? +p.menge : null;
+  const netto = +p.preisNetto > 0 ? +p.preisNetto : null;
+  const ru = String(p.rechnungsEinheit||'').trim().toLowerCase();
+  if (ru) {
+    // Rechnung mit Originaleinheit (Ka, Btl, Pck, kg …) und Einzelpreis je dieser Einheit
+    const preis = +p.einzelpreis > 0 ? +p.einzelpreis : (netto && menge ? netto/menge : null);
+    if (preis==null) return null;
+    if (MASSEINHEIT[ru]) { const [typ,f] = MASSEINHEIT[ru]; return massUmrechnen(preis/f, typ, pack, ziel); }
+    return gebindeUmrechnen(preis, pack, ziel);
+  }
+  // ältere Ergebnisse: nur Grundeinheit (KG, L, Stk) und preisProEinheit
+  const ki = artikelEinheit(p.einheit);
+  const ppu = +p.preisProEinheit > 0 ? +p.preisProEinheit : (netto && menge ? netto/menge : null);
+  if (ppu==null) return null;
+  if (ki.typ==='KG' || ki.typ==='L') return massUmrechnen(ppu, ki.typ, pack, ziel);
+  // Stück: Ist ppu der Preis einer ganzen Packung (passt zur Zeilensumme), wird durch den Inhalt geteilt
+  const proPackung = !menge || !netto || Math.abs(ppu*menge - netto) <= 0.02*netto + 0.01;
+  if (proPackung) return gebindeUmrechnen(ppu, pack, ziel);
+  return ziel.typ==='STK' ? ppu : null;
+}
+const rechnungUnplausibel = d => d!=null && (d > RECHNUNG_PLAUSIBEL.hoch || d < RECHNUNG_PLAUSIBEL.tief);
+// Vorschlag für einen neuen Artikel aus einer Rechnungszeile: ganzes Gebinde als Packungsgröße
+function neuerArtikelAusRechnung(p) {
+  const pack = rechnungGebinde(p);
+  const gebindePreis = rechnungsPreisFuer(p, {e:'Gebinde'});
+  const r2 = x => Math.round(x*100)/100;
+  if (pack && gebindePreis > 0) {
+    if (pack.stueck > 1) return {g:pack.stueck, e:'Stk', ek:r2(gebindePreis)};
+    if (pack.inhalt) return {g:+pack.inhalt.toFixed(3), e:pack.typ, ek:r2(gebindePreis)};
+  }
+  const e = artikelEinheit(p && p.einheit).typ==='L' ? 'L' : artikelEinheit(p && p.einheit).typ==='STK' ? 'Stk' : 'KG';
+  const ek = rechnungsPreisFuer(p, {e});
+  return {g:1, e, ek: ek!=null ? r2(ek) : (+p.preisProEinheit || 0)};
+}
+// Menge einer Rechnungszeile lesbar: „2 Btl à 1 kg“, „1 Ka à 20 × 440 g“ (ältere Ergebnisse: „2 KG (Packung 1 kg)“)
+const zahlText = x => (+x).toLocaleString('de-DE', {maximumFractionDigits:3});
+const inhaltText = (inhalt, typ) => typ==='L' ? (inhalt<1 ? `${zahlText(inhalt*1000)} ml` : `${zahlText(inhalt)} l`) : (inhalt<1 ? `${zahlText(inhalt*1000)} g` : `${zahlText(inhalt)} kg`);
+const packText = pack => !pack ? '' : pack.stueck>1 ? (pack.inhalt ? `${pack.stueck} × ${inhaltText(pack.inhalt, pack.typ)}` : `${pack.stueck} Stk`) : inhaltText(pack.inhalt, pack.typ);
+function rechnungMengeText(p) {
+  if (!p) return '';
+  const pack = rechnungGebinde(p);
+  const ru = p.rechnungsEinheit ? String(p.rechnungsEinheit) : '';
+  const basis = `${p.menge!=null&&p.menge!=='' ? zahlText(p.menge) : ''} ${ru || p.einheit || ''}`.trim();
+  if (!pack) return basis;
+  return ru ? `${basis} à ${packText(pack)}` : `${basis} (Packung ${packText(pack)})`;
+}
+// ── Ende Rechnungspreis
 const fmtPct = (n) => (n||0).toFixed(1).replace('.',',')+' %';
 const fmtKg = (n) => (n||0).toFixed(3).replace('.',',')+'  kg';
 
@@ -2864,17 +2961,27 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     return {...art, varianten:varianten.map(v=>v.lief===lief?{...v,datum:dateStr}:v)};
   };
   const variantLiefFor = (art, lief=invoiceLief) => (lief && art.lief && lief!==art.lief) ? lief : null;
+  // Packungsgröße, auf die sich der EK des Lieferanten bezieht (Variante kann eine eigene haben)
+  const gFuer = (art, lief=invoiceLief) => {
+    const vl = variantLiefFor(art, lief);
+    const v = vl && (art.varianten||[]).find(va=>va.lief===vl);
+    return (v && v.g > 0 ? v.g : art.g) || 1;
+  };
 
   const getRowMatch = (p, i) => {
     if (i in matchOverrides) return matchOverrides[i] ? articles.find(a=>a.id===matchOverrides[i]) : null;
     return p.matched;
   };
+  // Rechnungspreis in der Einheit des zugeordneten Artikels (Karton → Stück, Beutel → kg …)
+  const getRowPrice = (p, match) => match ? rechnungsPreisFuer(p, match) : null;
   const getRowDiff = (p, match) => {
-    if (!match) return null;
-    const ppu = p.preisProEinheit||p.preisNetto;
+    const ppu = getRowPrice(p, match);
+    if (ppu==null) return null;
     const cppu = pricePerUnit(match, variantLiefFor(match));
     return cppu>0 ? (ppu-cppu)/cppu*100 : null;
   };
+  // Zeile darf übernommen werden: Abweichung über 3 %, aber kein unplausibler Sprung
+  const rowUebernehmbar = (p, match) => { const d = getRowDiff(p, match); return d!=null && Math.abs(d)>3 && !rechnungUnplausibel(d); };
 
   // Rechnung per Mail: als „geprüft“ markieren, sobald ihr Ergebnis hier geöffnet ist
   const eingangGeprueft = id => { if (client && id) Promise.resolve(client.from('rechnung_eingang').update({status:'geprueft'}).eq('id', id)).catch(()=>{}); };
@@ -2931,9 +3038,9 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
         let found = artById(gemerkt.get(zuordnungKey(p.name))), quelle = found ? 'gemerkt' : null;
         if (!found) { found = artById(p.artikelId); if (found) quelle = 'KI-Vorschlag'; }
         if (!found) { found = matchArticleByName(p.name, articles); if (found) quelle = 'Namensvergleich'; }
-        const ppu = p.preisProEinheit||p.preisNetto;
+        const ppu = found ? rechnungsPreisFuer(p, found) : null;
         const currentPpu = found ? pricePerUnit(found, variantLiefFor(found, liefName)) : null;
-        const diff = (found&&currentPpu) ? ((ppu-currentPpu)/currentPpu*100) : null;
+        const diff = (found&&currentPpu&&ppu!=null) ? ((ppu-currentPpu)/currentPpu*100) : null;
         return {...p, matched:found, quelle, currentPpu, diff, flagged: diff!==null && Math.abs(diff)>3};
       });
       // Scan-Datum: Preis stimmt mit der Rechnung überein (≤ 3 %) → gilt ab heute als aktuell, auch ohne Preisänderung.
@@ -2960,10 +3067,11 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     const ekVal = parseFloat(newEk)||cur.ek;
     const today = todayStr();
     const vLief = variantLiefFor(cur);
+    const gCur = gFuer(cur);
     zuordnungMerken(client, invoiceLief, p.name, cur.id);
     const newArt = applySupplierPrice(cur, invoiceLief, ekVal, today);
     const log = {id:'L'+uid(),datum:new Date().toISOString(),typ:'Rechnung-Import',
-      produkt:cur.name, altPreis:pricePerUnit(cur,vLief), neuPreis:ekVal/cur.g,
+      produkt:cur.name, altPreis:pricePerUnit(cur,vLief), neuPreis:ekVal/gCur,
       quelle:`Rechnung (${invoiceLief||'Lieferant unbekannt'}): `+(file?.name||''), status:'bestätigt'};
     const impacts = computeImpact(cur.id, newArt, articles, recipes);
     setArticles(prev=>prev.map(a=>a.id===cur.id?newArt:a));
@@ -2972,7 +3080,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     setConfirmed(prev=>({...prev,[p.name]:true}));
     if (impacts.length) setImpactModal({
       title:`Preisauswirkung – ${cur.name}`,
-      subtitle:`${fmt(pricePerUnit(cur,vLief))} → ${fmt(ekVal/(cur.g||1))} / ${cur.e}`,
+      subtitle:`${fmt(pricePerUnit(cur,vLief))} → ${fmt(ekVal/gCur)} / ${cur.e}`,
       impacts
     });
   };
@@ -2985,14 +3093,12 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
       if(confirmed[p.name]||p.error) return null;
       const match = getRowMatch(p,i);
       if(!match) return null;
-      const ppu = p.preisProEinheit||p.preisNetto;
-      const d = getRowDiff(p,match);
-      if(d==null||Math.abs(d)<=3) return null;
-      return {p,match,ppu};
+      if(!rowUebernehmbar(p,match)) return null;   // unplausible Sprünge nur einzeln nach Prüfung
+      return {p,match,ppu:getRowPrice(p,match)};
     }).filter(Boolean);
     updates.forEach(u=>zuordnungMerken(client, invoiceLief, u.p.name, u.match.id));
     const newArtsById = {};
-    updates.forEach(u=>{ newArtsById[u.match.id] = applySupplierPrice(u.match, invoiceLief, u.ppu*u.match.g, today); });
+    updates.forEach(u=>{ newArtsById[u.match.id] = applySupplierPrice(u.match, invoiceLief, u.ppu*gFuer(u.match), today); });
     if (updates.length && recipes.length) {
       const changedIds = new Set(updates.map(u=>u.match.id));
       const newArts = articles.map(a=>newArtsById[a.id]||a);
@@ -3030,9 +3136,10 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
 
   const flags = result ? result.map((p,i)=>({p,i})).filter(({p,i})=>{
     if(p.error||confirmed[p.name]) return false;
-    const m=getRowMatch(p,i); const d=getRowDiff(p,m);
-    return m&&d!=null&&Math.abs(d)>3;
+    const m=getRowMatch(p,i);
+    return m&&rowUebernehmbar(p,m);
   }) : [];
+  const neuArtikel = (p,i) => setNewArtModal({posIndex:i,name:p.name.trim(),...neuerArtikelAusRechnung(p)});
 
   return (
     <div className="tab-content">
@@ -3097,19 +3204,26 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
                 )}
               </div>
               <div className="form-row">
-                <label>Neuer EK (für {confirmModal.match.g} {confirmModal.match.e})</label>
+                <label>Neuer EK (für {gFuer(confirmModal.match)} {confirmModal.match.e})</label>
                 <input type="number" step="0.01" value={confirmModal.newEk}
                   onChange={e=>setConfirmModal(prev=>({...prev,newEk:e.target.value}))}
                   style={{fontWeight:600}}/>
               </div>
               {confirmModal.newEk>0&&(
                 <div style={{fontSize:12,color:'var(--t-6366f1,#6366f1)',marginTop:4}}>
-                  → {fmt(parseFloat(confirmModal.newEk)/(confirmModal.match.g||1))} / {confirmModal.match.e}
+                  → {fmt(parseFloat(confirmModal.newEk)/gFuer(confirmModal.match))} / {confirmModal.match.e}
                 </div>
               )}
               <div style={{fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)',marginTop:10}}>
-                Rechnungspreis: {fmt(confirmModal.p.preisProEinheit||confirmModal.p.preisNetto)} {confirmModal.p.einheit&&`(${confirmModal.p.einheit})`}
+                Rechnung: {rechnungMengeText(confirmModal.p)}{confirmModal.p.preisNetto>0&&` · Zeile ${fmt(confirmModal.p.preisNetto)}`}
+                {getRowPrice(confirmModal.p, confirmModal.match)!=null&&<> · {fmt(getRowPrice(confirmModal.p, confirmModal.match))} / {confirmModal.match.e}</>}
               </div>
+              {rechnungUnplausibel(getRowDiff(confirmModal.p, confirmModal.match))&&(
+                <div className="warn-banner" style={{marginTop:10}}><Icon name="triangle-alert" size={14}/> Großer Preissprung. Bitte prüfen, ob Packungsgröße und Einheit stimmen, bevor du speicherst.</div>
+              )}
+              {getRowPrice(confirmModal.p, confirmModal.match)==null&&(
+                <div className="warn-banner" style={{marginTop:10}}><Icon name="triangle-alert" size={14}/> Rechnungseinheit und Artikeleinheit passen nicht zusammen. Bitte den EK selbst eintragen.</div>
+              )}
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={()=>setConfirmModal(null)}>Abbrechen</button>
@@ -3123,7 +3237,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
       )}
       {newArtModal&&(
         <ArticleModal
-          art={{name:newArtModal.name,g:1,e:newArtModal.einheit||'KG',ek:newArtModal.ek||0,lief:'',datum:todayStr(),archiv:false}}
+          art={{name:newArtModal.name,g:newArtModal.g||1,e:newArtModal.e||'KG',ek:newArtModal.ek||0,lief:invoiceLief||'',datum:todayStr(),archiv:false}}
           suppliers={suppliers}
           onClose={()=>setNewArtModal(null)}
           onSave={art=>{
@@ -3147,9 +3261,12 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
             {result.map((p,i)=>{
               const isDone = confirmed[p.name];
               const eff = getRowMatch(p,i);
-              const ppu = p.preisProEinheit||p.preisNetto;
+              const ppu = getRowPrice(p,eff);
               const diff = getRowDiff(p,eff);
-              const flagged = diff!=null&&Math.abs(diff)>3;
+              const unklar = !!eff && ppu==null;
+              const unplausibel = rechnungUnplausibel(diff);
+              const flagged = (diff!=null&&Math.abs(diff)>3) || unklar;
+              const pack = rechnungGebinde(p);
               return (
                 <tr key={i} style={flagged&&!isDone?{background:'var(--b-fef9f0,#fef9f0)'}:{}}>
                   <td style={{fontSize:13,maxWidth:200,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.name}</td>
@@ -3167,12 +3284,20 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
                       </select>
                       <button aria-label="Neuen Artikel anlegen" className="btn btn-secondary btn-xs" style={{flexShrink:0,padding:'3px 8px',fontWeight:700}}
                         title="Neuen Artikel anlegen"
-                        onClick={()=>setNewArtModal({posIndex:i,name:p.name.trim(),ek:ppu,einheit:p.einheit||'KG'})}>+</button>
+                        onClick={()=>neuArtikel(p,i)}>+</button>
                     </div>
                     {p.quelle&&!(i in matchOverrides)&&<div style={{fontSize:11,color:'var(--muted)',marginTop:3}}>{p.quelle==='gemerkt'?'Von dir gelernt':p.quelle}</div>}
                   </td>
-                  <td style={{whiteSpace:'nowrap'}}>{p.menge} {p.einheit}</td>
-                  <td style={{fontWeight:600}}>{fmt(ppu)}</td>
+                  <td style={{whiteSpace:'nowrap'}}>{rechnungMengeText(p)}</td>
+                  <td style={{fontVariantNumeric:'tabular-nums'}}>
+                    {ppu!=null?<strong>{fmt(ppu)}<span style={{fontWeight:400,fontSize:11,color:'var(--muted)'}}> / {eff.e}</span></strong>
+                      :eff?<span style={{fontSize:12,color:'var(--t-d97706,#d97706)'}}>Einheit unklar</span>
+                      :<strong>{fmt(rechnungsPreisFuer(p,{e:p.einheit})??p.preisProEinheit)}</strong>}
+                    {eff&&ppu!=null&&pack&&pack.stueck>1&&artikelEinheit(eff.e).typ==='STK'&&(
+                      <div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)'}}>{fmt(rechnungsPreisFuer(p,{e:'Gebinde'}))} ÷ {pack.stueck} Stk</div>
+                    )}
+                    {p.preisNetto>0&&+p.menge!==1&&<div style={{fontSize:10,color:'var(--t-5e6e7f,#5e6e7f)'}}>Zeile {fmt(p.preisNetto)}</div>}
+                  </td>
                   <td style={{fontVariantNumeric:'tabular-nums'}}>
                     {eff?fmt(pricePerUnit(eff,variantLiefFor(eff))):'—'}
                     {eff&&invoiceLief&&eff.lief&&invoiceLief!==eff.lief&&(
@@ -3182,17 +3307,24 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
                     )}
                   </td>
                   <td>
-                    {diff!=null?<span className={diff>0?'price-up':'price-down'}>
-                      {diff>0?'▲':'▼'}{Math.abs(diff).toFixed(1)}%
-                    </span>:<span className="price-same">—</span>}
+                    {diff==null?<span className="price-same">—</span>
+                      :Math.abs(diff)<0.05?<span className="price-same">±0.0%</span>
+                      :<span className={diff>0?'price-up':'price-down'}>{diff>0?'▲':'▼'}{Math.abs(diff).toFixed(1)}%</span>}
                   </td>
                   <td>
                     {isDone?<span className="badge badge-green">✓ Übernommen</span>:
+                     eff&&(unplausibel||unklar)?<div>
+                       <div style={{fontSize:11,fontWeight:600,color:'var(--t-d97706,#d97706)',display:'flex',gap:4,alignItems:'center'}}><Icon name="triangle-alert" size={12}/> {unklar?'Einheit prüfen':'Unplausibel'}</div>
+                       <button className="btn btn-ghost btn-xs" style={{padding:'2px 0',textDecoration:'underline'}} onClick={()=>{
+                         const cur=articles.find(a=>a.id===eff.id)||eff;
+                         setConfirmModal({p,i,match:cur,newEk:ppu!=null?+(ppu*gFuer(cur)).toFixed(2):''});
+                       }}>Prüfen</button>
+                     </div>:
                      eff?<button className="btn btn-primary btn-xs" onClick={()=>{
                        const cur=articles.find(a=>a.id===eff.id)||eff;
-                       setConfirmModal({p,i,match:cur,newEk:ppu*cur.g});
+                       setConfirmModal({p,i,match:cur,newEk:+(ppu*gFuer(cur)).toFixed(2)});
                      }}>Übernehmen</button>:
-                     <button className="btn btn-secondary btn-xs" onClick={()=>setNewArtModal({posIndex:i,name:p.name.trim(),ek:ppu,einheit:p.einheit||'KG'})}>+ Neu</button>}
+                     <button className="btn btn-secondary btn-xs" onClick={()=>neuArtikel(p,i)}>+ Neu</button>}
                   </td>
                 </tr>
               );
@@ -3237,7 +3369,7 @@ function PriceLogTab({priceLog, setPriceLog}) {
                 <td><strong>{l.produkt}</strong></td>
                 <td style={{fontVariantNumeric:'tabular-nums'}}>{l.altPreis>0?fmt(l.altPreis):<span style={{fontFamily:'inherit',fontSize:12,color:'var(--t-5e6e7f,#5e6e7f)'}}>Erstpreis</span>}</td>
                 <td style={{fontWeight:600}}>{fmt(l.neuPreis)}</td>
-                <td>{diff!=null?<span className={diff>0?'price-up':'price-down'}>{diff>0?'▲':'▼'}{fmtPct(Math.abs(diff))}</span>:'—'}</td>
+                <td>{diff==null?'—':Math.abs(diff)<0.05?<span className="price-same">±{fmtPct(0)}</span>:<span className={diff>0?'price-up':'price-down'}>{diff>0?'▲':'▼'}{fmtPct(Math.abs(diff))}</span>}</td>
                 <td><span className="badge badge-gray">{l.quelle||'—'}</span></td>
                 <td><span className={`badge badge-${l.status==='bestätigt'?'green':'gray'}`}>{l.status||'—'}</span></td>
               </tr>

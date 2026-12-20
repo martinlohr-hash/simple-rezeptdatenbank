@@ -16,11 +16,19 @@ WICHTIG für preisProEinheit – gib immer den Preis pro BASISEINHEIT an (pro KG
   Beispiel: "Ketchup 11,5 KG Eimer" zu 22,39 € → preisProEinheit: 1.95 (=22.39÷11.5), einheit: "KG"
   Beispiel: "Mozzarella 1 kg Beutel" zu 6,49 € → preisProEinheit: 6.49, einheit: "KG"
   Beispiel: "Balsamico 0,5L Flasche" zu 3,50 € → preisProEinheit: 7.00 (=3.50÷0.5), einheit: "L"
+- Gebinde mit mehreren Stück (z.B. "20x440g", "24 x 0,33L", "10er", "Karton 6 Stück"): preisProEinheit ist der Preis pro STÜCK, einheit: "Stk".
+  Beispiel: "Baguette-Stange 20x440g", 1 Ka zu 21,79 € → preisProEinheit: 1.09 (=21.79÷20), einheit: "Stk"
 - Kein Gewicht/Volumen erkennbar: Einzelpreis pro Stück/Packung verwenden, einheit: "Stk".
 preisNetto = Gesamtpreis der Zeile. Preise in Euro als Dezimalzahl. einheit ist genau eines von "KG", "L", "Stk".
+Zusätzlich je Position, genau wie auf der Rechnung:
+- rechnungsEinheit: die Einheit der Liefermenge auf der Rechnung, z.B. "Ka", "Btl", "Pck", "Stk", "Fl", "kg", "l".
+- menge: die Liefermenge in dieser rechnungsEinheit (2 Beutel → 2, nicht 2 kg).
+- einzelpreis: der Einzelpreis je rechnungsEinheit, wie er auf der Rechnung steht (nicht die Zeilensumme).
+- packung: die Packungsangabe aus dem Artikeltext, z.B. "20x440g", "1 kg", "500g", oder null.
+  Beispiel: "Mozzarella gerieben, 1 kg Beutel", 2 Btl, Einzelpreis 5,19, Betrag 10,38 → menge: 2, rechnungsEinheit: "Btl", einzelpreis: 5.19, packung: "1 kg", preisNetto: 10.38, preisProEinheit: 5.19, einheit: "KG"
 lieferant ist der Name der Firma, die die Rechnung ausgestellt hat (nicht der Empfänger). datum im Format YYYY-MM-DD oder null.
 Antworte NUR mit gültigem JSON:
-{"lieferant":"Firma","datum":"2026-12-01","positionen":[{"name":"Artikel","menge":2,"einheit":"KG","preisNetto":12.98,"preisProEinheit":6.49}]}`,
+{"lieferant":"Firma","datum":"2026-12-01","positionen":[{"name":"Artikel","menge":2,"rechnungsEinheit":"Btl","einzelpreis":6.49,"packung":"1 kg","einheit":"KG","preisNetto":12.98,"preisProEinheit":6.49}]}`,
   rezept: `Du bist ein Assistent für eine Gastronomie-Küche und liest Rezepte aus Fotos, Scans oder PDFs.
 Extrahiere jedes Rezept im Dokument für GENAU EINE Portion. Ist das Rezept für mehrere Portionen angegeben, teile alle Mengen durch die Portionszahl.
 Mengen als Zahl in g, ml oder Stk (kg→g, l→ml; ein Esslöffel ≈ 15 ml bzw. 15 g, ein Teelöffel ≈ 5). Zutaten ohne Menge ("nach Geschmack", "Salz") weglassen.
