@@ -2770,7 +2770,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     if (!file) return;
     setScanning(true); setResult(null); setDatiertN(0);
     try {
-      const parsed = await kiCall(client, 'rechnung', file);
+      const parsed = await kiCall(client, 'rechnung', file, {artikel:kiArtikelListe(articles)});
       // Lieferant der Rechnung: vorhandenen zuordnen oder neu anlegen (die Auswahl oben bleibt änderbar)
       let liefName = invoiceLief;
       const erkannt = String(parsed.lieferant||'').trim();
@@ -2785,12 +2785,22 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
         setInvoiceLief(liefName);
       } else setLiefHinweis(invoiceLief ? '' : 'Der Lieferant konnte nicht erkannt werden. Bitte oben auswählen.');
       // Match gegen Artikelliste
+      // Gedächtnis dieses Betriebs: schon einmal zugeordnete Rechnungsnamen dieses Lieferanten
+      const gemerkt = new Map();
+      if (client && liefName) {
+        try { const {data} = await client.from('artikel_zuordnung').select('muster,article_id').eq('lieferant', liefName).eq('artikelnr','');
+          (data||[]).forEach(r=>gemerkt.set(r.muster, r.article_id)); } catch(e) {}
+      }
+      const artById = id => id ? articles.find(a=>a.id===id&&!a.archiv) : null;
       const positions = (parsed.positionen||[]).map(p=>{
-        const found = matchArticleByName(p.name, articles);
+        // Reihenfolge: gemerkt (du hast es schon einmal bestätigt) → KI-Vorschlag → Namensvergleich
+        let found = artById(gemerkt.get(zuordnungKey(p.name))), quelle = found ? 'gemerkt' : null;
+        if (!found) { found = artById(p.artikelId); if (found) quelle = 'KI-Vorschlag'; }
+        if (!found) { found = matchArticleByName(p.name, articles); if (found) quelle = 'Namensvergleich'; }
         const ppu = p.preisProEinheit||p.preisNetto;
         const currentPpu = found ? pricePerUnit(found, variantLiefFor(found, liefName)) : null;
         const diff = (found&&currentPpu) ? ((ppu-currentPpu)/currentPpu*100) : null;
-        return {...p, matched:found, currentPpu, diff, flagged: diff!==null && Math.abs(diff)>3};
+        return {...p, matched:found, quelle, currentPpu, diff, flagged: diff!==null && Math.abs(diff)>3};
       });
       // Scan-Datum: Preis stimmt mit der Rechnung überein (≤ 3 %) → gilt ab heute als aktuell, auch ohne Preisänderung.
       // Abweichungen über 3 % warten auf die Bestätigung und bekommen das Datum dort.
@@ -2819,6 +2829,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     const ekVal = parseFloat(newEk)||cur.ek;
     const today = todayStr();
     const vLief = variantLiefFor(cur);
+    zuordnungMerken(client, invoiceLief, p.name, cur.id);
     const newArt = applySupplierPrice(cur, invoiceLief, ekVal, today);
     const log = {id:'L'+uid(),datum:new Date().toISOString(),typ:'Rechnung-Import',
       produkt:cur.name, altPreis:pricePerUnit(cur,vLief), neuPreis:ekVal/cur.g,
@@ -2848,6 +2859,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
       if(d==null||Math.abs(d)<=3) return null;
       return {p,match,ppu};
     }).filter(Boolean);
+    updates.forEach(u=>zuordnungMerken(client, invoiceLief, u.p.name, u.match.id));
     const newArtsById = {};
     updates.forEach(u=>{ newArtsById[u.match.id] = applySupplierPrice(u.match, invoiceLief, u.ppu*u.match.g, today); });
     if (updates.length && recipes.length) {
@@ -2979,7 +2991,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
       )}
       {newArtModal&&(
         <ArticleModal
-          art={{name:newArtModal.name,g:1,e:newArtModal.einheit||'KG',ek:newArtModal.ek||0,lief:'',datum:new Date().toISOString().slice(0,10),archiv:false}}
+          art={{name:newArtModal.name,g:1,e:newArtModal.einheit||'KG',ek:newArtModal.ek||0,lief:'',datum:todayStr(),archiv:false}}
           suppliers={suppliers}
           onClose={()=>setNewArtModal(null)}
           onSave={art=>{
@@ -2987,6 +2999,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
             setArticles(prev=>[...prev,saved]);
             if(upsert) upsert('articles',saved);
             setMatchOverrides(prev=>({...prev,[newArtModal.posIndex]:saved.id}));
+            zuordnungMerken(client, invoiceLief, newArtModal.name, saved.id);
             setNewArtModal(null);
           }}
         />
@@ -3012,7 +3025,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
                     <div style={{display:'flex',gap:4,alignItems:'center'}}>
                       <select
                         value={(i in matchOverrides ? matchOverrides[i] : p.matched?.id)||''}
-                        onChange={e=>setMatchOverrides(prev=>({...prev,[i]:e.target.value||null}))}
+                        onChange={e=>{ setMatchOverrides(prev=>({...prev,[i]:e.target.value||null})); if (e.target.value) zuordnungMerken(client, invoiceLief, p.name, e.target.value); }}
                         style={{fontSize:12,padding:'3px 6px',flex:1,minWidth:0}}>
                         <option value="">— nicht zuordnen —</option>
                         {['Food','Bev','Nonfood'].map(cat=>{
@@ -3024,6 +3037,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
                         title="Neuen Artikel anlegen"
                         onClick={()=>setNewArtModal({posIndex:i,name:p.name.trim(),ek:ppu,einheit:p.einheit||'KG'})}>+</button>
                     </div>
+                    {p.quelle&&!(i in matchOverrides)&&<div style={{fontSize:11,color:'var(--muted)',marginTop:3}}>{p.quelle==='gemerkt'?'Von dir gelernt':p.quelle}</div>}
                   </td>
                   <td style={{whiteSpace:'nowrap'}}>{p.menge} {p.einheit}</td>
                   <td style={{fontWeight:600}}>{fmt(ppu)}</td>
@@ -8326,9 +8340,18 @@ const kiMatchSupplier = (name, list) => {
   return list.find(s=>kiSupKey(s.name)===k) || list.find(s=>{ const m=kiSupKey(s.name); return m.length>=5 && k.length>=5 && (m.includes(k)||k.includes(m)); }) || null;
 };
 const kiEigenerKey = () => { try { return JSON.parse(localStorage.getItem('simple_ki_eigen')||'false') ? (JSON.parse(localStorage.getItem('sk_simple_apikey')||'""')||null) : null; } catch(e) { return null; } };
-const kiCall = async (client, task, file) => {
+const kiCall = async (client, task, file, extra={}) => {
   const {mediaType, data} = await kiPrepare(file);
-  return (await callFn(client, 'bildad-ki', {task, mediaType, data, eigenerKey:kiEigenerKey()})).ergebnis;
+  return (await callFn(client, 'bildad-ki', {task, mediaType, data, eigenerKey:kiEigenerKey(), ...extra})).ergebnis;
+};
+// Artikelliste für die KI-Zuordnung (nur id + Name, ohne Archiv)
+const kiArtikelListe = articles => articles.filter(a=>!a.archiv).map(a=>({id:a.id, name:a.name}));
+// Gedächtnis je Betrieb: Rechnungsname (ohne Packungsangaben) bei diesem Lieferanten → Artikel. Tabelle artikel_zuordnung, artikelnr '' = von der App gelernt.
+const zuordnungKey = name => nameTokens(name).join(' ');
+const zuordnungMerken = (client, lieferant, name, articleId) => {
+  const muster = zuordnungKey(name);
+  if (!client || !lieferant || !muster || !articleId) return;
+  Promise.resolve(client.from('artikel_zuordnung').upsert({lieferant, artikelnr:'', muster, article_id:articleId, faktor:1}, {onConflict:'lieferant,artikelnr,muster'})).catch(()=>{});
 };
 
 function KiSettings() {
@@ -8364,8 +8387,8 @@ function KiImport({mode, client, articles, setArticles, suppliers, setSuppliers,
     for (let i=0; i<files.length; i++) {
       setProg(i+1);
       try {
-        const e = await kiCall(client, mode, files[i]);
-        if (isR) (e.positionen||[]).forEach(p=>{ const m = findArt(p.name);
+        const e = await kiCall(client, mode, files[i], isR ? {artikel:kiArtikelListe(articles)} : {});
+        if (isR) (e.positionen||[]).forEach(p=>{ const m = articles.find(a=>a.id===p.artikelId&&!a.archiv) || findArt(p.name);
           out.push({k:out.length, lieferant:(e.lieferant||'').trim(), name:p.name||'', einheit:einheitArt(p.einheit), ppu:Number(p.preisProEinheit||p.preisNetto)||0, match:m, an:!m}); });
         else (e.rezepte||[]).forEach(r=>out.push({k:out.length, name:r.name||'', kategorie:DEFAULT_RECIPE_CATEGORIES.includes(r.kategorie)?r.kategorie:'Hauptspeisen', vk:r.vkBrutto||'', an:true,
           zutaten:(r.zutaten||[]).map(z=>({name:z.name||'', menge:z.menge, einheit:z.einheit==='Stk'?'St':z.einheit, art:(findArt(z.name)||{}).id||''}))}));
