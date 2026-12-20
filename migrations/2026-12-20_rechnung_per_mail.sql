@@ -106,3 +106,6 @@ values ('rechnungseingang', 'rechnungseingang', false, 10485760,
 on conflict (id) do nothing;
 create policy rechnungseingang_lesen on storage.objects for select to authenticated
   using (bucket_id = 'rechnungseingang' and (storage.foldername(name))[1] = public.aktueller_betrieb()::text);
+
+-- Die Function schickt die Artikelliste des Betriebs zur KI-Zuordnung mit (nur Lesen von id, Name, Archiv)
+grant select (betrieb_id, id, name, archiv) on public.articles to service_role;
