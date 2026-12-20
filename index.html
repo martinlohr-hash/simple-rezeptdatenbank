@@ -951,6 +951,7 @@ const LUCIDE = {
   'circle-x':"<circle cx='12' cy='12' r='10' /><path d='m15 9-6 6' /><path d='m9 9 6 6' />",
   'clipboard-copy':"<rect width='8' height='4' x='8' y='2' rx='1' ry='1' /><path d='M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2' /><path d='M16 4h2a2 2 0 0 1 2 2v4' /><path d='M21 14H11' /><path d='m15 10-4 4 4 4' />",
   'clipboard-list':"<rect width='8' height='4' x='8' y='2' rx='1' ry='1' /><path d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' /><path d='M12 11h4' /><path d='M12 16h4' /><path d='M8 11h.01' /><path d='M8 16h.01' />",
+  'mail':"<rect width='20' height='16' x='2' y='4' rx='2' /><path d='m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7' />",
   'copy':"<rect width='14' height='14' x='8' y='8' rx='2' ry='2' /><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' />",
   'download':"<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' /><polyline points='7 10 12 15 17 10' /><line x1='12' x2='12' y1='15' y2='3' />",
   'ellipsis':"<circle cx='12' cy='12' r='1' /><circle cx='19' cy='12' r='1' /><circle cx='5' cy='12' r='1' />",
@@ -2714,6 +2715,114 @@ function VPTab({vps, setVPs, articles, setArticles, upsert, pendingModal=null, o
 
 // ── INVOICE TAB ───────────────────────────────────────────────────────────────
 
+// ── Rechnungen per Mail ───────────────────────────────────────────────────────
+// Jeder Betrieb hat eine eigene Adresse (RPC rechnung_postfach). Mails dorthin liest die Edge Function bildad-rechnung-mail aus;
+// hier erscheinen Adresse, Eingang und Bestätigungsmails von Gmail. Ohne Tabelle (Migration fehlt) oder in Demos bleibt der Block weg.
+const RECHNUNG_MAIL_DOMAIN = 'rechnungen.getbildad.com';
+const EINGANG_OFFEN = ['neu','gelesen','fehler','kontingent'];
+const eingangZeit = t => { try { return new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); } catch(e) { return ''; } };
+const absenderName = a => String(a||'').replace(/<[^>]*>/g,'').replace(/"/g,'').trim() || String(a||'').replace(/[<>]/g,'');
+function MailEingang({client, aktivId, onOeffnen}) {
+  const [lokal, setLokal] = useState(undefined);     // undefined = lädt, null = keine Adresse (Demo/Fehler)
+  const [liste, setListe] = useState([]);
+  const [alle, setAlle] = useState(false);
+  const [kopiert, setKopiert] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const [fehler, setFehler] = useState('');
+  const laden = useCallback(async () => {
+    if (!client) return;
+    try {
+      const {data, error} = await client.from('rechnung_eingang').select('id,empfangen_am,absender,betreff,art,datei_pfad,datei_name,media_type,status,ergebnis,fehler,hinweis,text_auszug')
+        .order('empfangen_am', {ascending:false}).limit(40);
+      if (!error) setListe(data||[]);
+    } catch(e) {}
+  }, [client]);
+  useEffect(()=>{
+    if (!client) { setLokal(null); return; }
+    let aus = false;
+    Promise.resolve(client.rpc('rechnung_postfach')).then(({data, error})=>{ if (!aus) setLokal(error ? null : (data||null)); }).catch(()=>{ if (!aus) setLokal(null); });
+    laden();
+    return ()=>{ aus = true; };
+  }, [client, laden]);
+  // solange etwas ausgelesen wird, alle 8 Sekunden nachsehen; sonst jede Minute
+  useEffect(()=>{
+    if (!lokal) return;
+    const t = setTimeout(laden, liste.some(e=>e.status==='neu') ? 8000 : 60000);
+    return ()=>clearTimeout(t);
+  }, [lokal, liste, laden]);
+  if (!lokal) return null;
+  const adresse = `${lokal}@${RECHNUNG_MAIL_DOMAIN}`;
+  const kopieren = async () => { try { await navigator.clipboard.writeText(adresse); setKopiert(true); setTimeout(()=>setKopiert(false), 2000); } catch(e) { window.prompt('Adresse kopieren:', adresse); } };
+  const status = async (id, s) => { setListe(l=>l.map(e=>e.id===id?{...e,status:s}:e)); try { await client.from('rechnung_eingang').update({status:s}).eq('id', id); } catch(e) {} };
+  const oeffnen = async e => { setBusy(e.id); setFehler(''); try { await onOeffnen(e); setListe(l=>l.map(x=>x.id===e.id&&x.status==='gelesen'?{...x,status:'geprueft'}:x)); } catch(err) { setFehler(err.message); } setBusy(null); };
+  const neueAdresse = async () => {
+    if (!window.confirm('Neue Adresse anlegen? Die bisherige nimmt ab sofort keine Mails mehr an. Lieferanten und Weiterleitungen musst du dann umstellen.')) return;
+    setFehler('');
+    const {data, error} = await client.rpc('rechnung_postfach', {p_neu:true});
+    if (error) setFehler(error.message); else setLokal(data);
+  };
+  const bestaetigungen = liste.filter(e=>e.art==='bestaetigung' && e.status!=='ignoriert' && e.status!=='geprueft').slice(0,3);
+  const eingang = liste.filter(e=>e.art!=='bestaetigung' && (alle || EINGANG_OFFEN.includes(e.status) || e.id===aktivId));
+  const nErledigt = liste.filter(e=>e.art!=='bestaetigung' && !EINGANG_OFFEN.includes(e.status)).length;
+  const badge = e => {
+    if (e.art==='ohne_anhang') return <span className="badge badge-gray">Ohne Anhang</span>;
+    if (e.status==='neu') return <span className="badge badge-blue"><Icon name="loader-circle" size={12} className="spin"/> Wird gelesen</span>;
+    if (e.status==='gelesen') { const n = (e.ergebnis?.positionen||[]).length; return <span className="badge badge-green">Bereit · {n} {n===1?'Position':'Positionen'}</span>; }
+    if (e.status==='kontingent') return <span className="badge badge-orange">Kontingent aufgebraucht</span>;
+    if (e.status==='fehler') return <span className="badge badge-orange">Nicht gelesen</span>;
+    if (e.status==='ignoriert') return <span className="badge badge-gray">{e.fehler ? 'Nicht verarbeitet' : 'Ausgeblendet'}</span>;
+    return <span className="badge badge-gray">Geprüft</span>;
+  };
+  return (
+    <div className="card" style={{padding:'14px 16px',marginBottom:16}}>
+      <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
+        <Icon name="mail" size={18}/><strong style={{fontSize:15}}>Rechnungen per Mail</strong>
+      </div>
+      <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+        <code style={{fontSize:14,padding:'6px 10px',borderRadius:6,background:'var(--b-f8fafc,#f8fafc)',border:'1px solid var(--d-e2e8f0,#e2e8f0)',wordBreak:'break-all'}}>{adresse}</code>
+        <button type="button" className="btn btn-secondary btn-xs" onClick={kopieren}><Icon name={kopiert?'check':'copy'} size={14}/> {kopiert?'Kopiert':'Kopieren'}</button>
+      </div>
+      <p style={{fontSize:13,color:'var(--muted)',margin:'8px 0 0'}}>Trag die Adresse bei deinen Lieferanten als Rechnungsempfänger ein oder leite Rechnungen dorthin weiter. PDFs und Fotos im Anhang liest Bildad automatisch aus (zählt zum Scan-Kontingent). Übernommen wird erst, wenn du hier prüfst.</p>
+      <details style={{fontSize:13,marginTop:6}}>
+        <summary style={{cursor:'pointer',padding:'4px 0'}}>Automatisch weiterleiten aus Gmail oder Outlook</summary>
+        <div style={{color:'var(--muted)',padding:'4px 0 0'}}>
+          <p style={{margin:'0 0 6px'}}><strong>Gmail:</strong> Einstellungen → Alle Einstellungen → Weiterleitung und POP/IMAP → Weiterleitungsadresse hinzufügen. Google schickt eine Bestätigung an diese Adresse, sie erscheint hier oben mit Code und Link. Danach unter Filter z. B. „hat Anhang“ und „Rechnung“ wählen und „Weiterleiten an“ diese Adresse.</p>
+          <p style={{margin:'0 0 6px'}}><strong>Outlook:</strong> Einstellungen → E-Mail → Regeln → neue Regel, z. B. Absender des Lieferanten → „Weiterleiten an“ diese Adresse. In Microsoft 365 sperrt die IT externe Weiterleitungen manchmal; dann Rechnungen von Hand weiterleiten.</p>
+          <p style={{margin:0}}>Pro Mail werden bis zu 5 Anhänge gelesen (PDF bis 10 MB, Fotos bis 5 MB). Rechnungen, die nur als Link kommen, bitte herunterladen und hochladen.</p>
+          <button type="button" className="btn btn-ghost btn-xs" style={{marginTop:8,paddingLeft:0}} onClick={neueAdresse}>Neue Adresse anlegen (bei Spam)</button>
+        </div>
+      </details>
+      {bestaetigungen.map(e=>(
+        <div key={e.id} role="status" style={{marginTop:10,padding:'10px 12px',borderRadius:8,background:'var(--b-fef9f0,#fef9f0)',border:'1px solid var(--d-fde2b8,#fde2b8)',fontSize:13}}>
+          <strong>Gmail möchte die Weiterleitung bestätigen.</strong>
+          {e.hinweis?.code && <> Bestätigungscode: <code style={{fontSize:14,fontWeight:700}}>{e.hinweis.code}</code></>}
+          <div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap'}}>
+            {e.hinweis?.link && <a className="btn btn-primary btn-xs" href={e.hinweis.link} target="_blank" rel="noopener noreferrer"><Icon name="external-link" size={14}/> Bei Google bestätigen</a>}
+            <button type="button" className="btn btn-secondary btn-xs" onClick={()=>status(e.id,'geprueft')}>Erledigt</button>
+          </div>
+        </div>))}
+      {fehler && <div role="alert" style={{color:'var(--caution)',fontSize:13,marginTop:8}}>{fehler}</div>}
+      {eingang.length>0 && <div style={{marginTop:12,borderTop:'1px solid var(--d-e2e8f0,#e2e8f0)'}}>
+        {eingang.map(e=>(
+          <div key={e.id} style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',padding:'8px 0',borderBottom:'1px solid var(--d-e2e8f0,#e2e8f0)',background:e.id===aktivId?'var(--b-f8fafc,#f8fafc)':undefined}}>
+            <div style={{flex:1,minWidth:200,fontSize:13}}>
+              <div style={{fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{e.status==='gelesen'&&e.ergebnis?.lieferant ? e.ergebnis.lieferant : (e.datei_name || e.betreff || 'Mail')}</div>
+              <div style={{fontSize:12,color:'var(--muted)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{eingangZeit(e.empfangen_am)} · {absenderName(e.absender)}{e.datei_name&&e.status==='gelesen'?` · ${e.datei_name}`:''}</div>
+              {e.fehler && e.status!=='gelesen' && <div style={{fontSize:12,color:'var(--caution)'}}>{e.fehler}</div>}
+              {e.art==='ohne_anhang' && e.text_auszug && <details style={{fontSize:12,color:'var(--muted)'}}><summary style={{cursor:'pointer'}}>{e.betreff||'Mailtext'}</summary><div style={{whiteSpace:'pre-wrap',maxHeight:160,overflow:'auto'}}>{e.text_auszug}</div></details>}
+            </div>
+            {badge(e)}
+            {e.datei_pfad && ['gelesen','geprueft','fehler','kontingent'].includes(e.status) &&
+              <button type="button" className={`btn btn-xs ${e.status==='gelesen'?'btn-primary':'btn-secondary'}`} disabled={busy===e.id} onClick={()=>oeffnen(e)}>
+                {busy===e.id ? 'Lädt …' : e.status==='gelesen' ? 'Prüfen' : 'Öffnen'}</button>}
+            {EINGANG_OFFEN.includes(e.status) && e.status!=='neu' && <button type="button" className="btn btn-ghost btn-xs" aria-label="Ausblenden" title="Ausblenden" onClick={()=>status(e.id,'ignoriert')}><Icon name="x" size={14}/></button>}
+          </div>))}
+      </div>}
+      {nErledigt>0 && <button type="button" className="btn btn-ghost btn-xs" style={{marginTop:6,paddingLeft:0}} onClick={()=>setAlle(a=>!a)}>{alle ? 'Nur offene anzeigen' : `Erledigte anzeigen (${nErledigt})`}</button>}
+    </div>
+  );
+}
+
 function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upsert, suppliers=[], setSuppliers, recipes=[]}) {
   const [liefHinweis, setLiefHinweis] = useState('');
   const [file, setFile] = useState(null);
@@ -2727,8 +2836,9 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
   const [confirmModal, setConfirmModal] = useState(null); // {p, i, match, newEk}
   const [impactModal, setImpactModal] = useState(null);
   const dropRef = useRef();
+  const [eingangId, setEingangId] = useState(null);   // Rechnung aus dem Mail-Eingang, die gerade geprüft wird
 
-  const handleFile = (f) => { setFile(f); setLiefHinweis(''); setResult(null); setConfirmed({}); setMatchOverrides({}); };
+  const handleFile = (f, ausEingang=null) => { setFile(f); setEingangId(ausEingang); setLiefHinweis(''); setResult(null); setConfirmed({}); setMatchOverrides({}); };
 
   // Schreibt einen neuen Preis NIE blind in den Default-Slot (art.ek/art.lief) —
   // nur wenn invoiceLief tatsächlich der Default-Lieferant ist (oder der Artikel
@@ -2766,11 +2876,35 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
     return cppu>0 ? (ppu-cppu)/cppu*100 : null;
   };
 
+  // Rechnung per Mail: als „geprüft“ markieren, sobald ihr Ergebnis hier geöffnet ist
+  const eingangGeprueft = id => { if (client && id) Promise.resolve(client.from('rechnung_eingang').update({status:'geprueft'}).eq('id', id)).catch(()=>{}); };
   const scan = async () => {
     if (!file) return;
     setScanning(true); setResult(null); setDatiertN(0);
     try {
       const parsed = await kiCall(client, 'rechnung', file, {artikel:kiArtikelListe(articles)});
+      await auswerten(parsed);
+      eingangGeprueft(eingangId);
+    } catch(e) {
+      setResult([{error:e.message}]);
+    }
+    setScanning(false);
+  };
+  // Rechnung aus dem Mail-Eingang öffnen: Datei laden; ist sie schon ausgelesen, ohne neuen KI-Aufruf auswerten
+  const eingangOeffnen = async (e) => {
+    const {data:blob, error} = await client.storage.from('rechnungseingang').download(e.datei_pfad);
+    if (error || !blob) throw new Error('Die Datei konnte nicht geladen werden.');
+    handleFile(new File([blob], e.datei_name || 'Rechnung', {type:e.media_type||blob.type}), e.id);
+    dropRef.current && dropRef.current.scrollIntoView({behavior:'smooth', block:'center'});
+    if (e.status!=='gelesen' && e.status!=='geprueft' || !e.ergebnis) return;   // Fehler/Kontingent: „Mit KI scannen“ startet es neu
+    setScanning(true); setDatiertN(0);
+    try { await auswerten(e.ergebnis); eingangGeprueft(e.id); }
+    catch(err) { setResult([{error:err.message}]); }
+    setScanning(false);
+  };
+  // Ergebnis der KI (aus dem Hochladen oder aus dem Mail-Eingang) mit Lieferanten und Artikeln abgleichen
+  const auswerten = async (parsed) => {
+    {
       // Lieferant der Rechnung: vorhandenen zuordnen oder neu anlegen (die Auswahl oben bleibt änderbar)
       let liefName = invoiceLief;
       const erkannt = String(parsed.lieferant||'').trim();
@@ -2817,10 +2951,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
       }
       setDatiertN(aenderungen.length);
       setResult(positions);
-    } catch(e) {
-      setResult([{error:e.message}]);
     }
-    setScanning(false);
   };
 
   const doConfirmOne = (p, match, newEk) => {
@@ -2905,6 +3036,7 @@ function InvoiceTab({client, articles, setArticles, priceLog, setPriceLog, upser
 
   return (
     <div className="tab-content">
+      <MailEingang client={client} aktivId={eingangId} onOeffnen={eingangOeffnen}/>
       {/* Lieferant der Rechnung */}
       <div className="card" style={{padding:'14px 16px',marginBottom:16}}>
         <div style={{display:'flex',alignItems:'center',gap:10}}>
@@ -8361,7 +8493,7 @@ function KiSettings() {
     <div style={{display:'grid',gap:10,fontSize:14}}>
       <p style={{margin:0,color:'var(--muted)'}}>Bildad liest Rechnungen und Rezepte per KI aus und legt Artikel, Lieferanten und Rezepte an.</p>
       <label style={{display:'flex',gap:8,alignItems:'flex-start'}}><input type="radio" name="ki-modus" checked={!eigen} onChange={()=>setEigen(false)}/>
-        <span><strong>Über Bildad (Standard)</strong><br/><span style={{color:'var(--muted)'}}>Ohne eigene Einrichtung. Demo: 15 Dokumente, danach 200 Dokumente im Monat.</span></span></label>
+        <span><strong>Über Bildad (Standard)</strong><br/><span style={{color:'var(--muted)'}}>Ohne eigene Einrichtung. Demo: 15 Dokumente, danach im Monat 50 (Basic) oder 300 (Pro, je Standort), Rechnungen per Mail eingeschlossen.</span></span></label>
       <label style={{display:'flex',gap:8,alignItems:'flex-start'}}><input type="radio" name="ki-modus" checked={!!eigen} onChange={()=>setEigen(true)}/>
         <span><strong>Eigener Anthropic-Schlüssel</strong><br/><span style={{color:'var(--muted)'}}>Ohne Kontingent. Die Kosten trägst du direkt bei Anthropic, abgerechnet nach Umfang der Dokumente.</span></span></label>
       {eigen && <div className="form-row"><label htmlFor="ki-key">Anthropic-Schlüssel</label>
