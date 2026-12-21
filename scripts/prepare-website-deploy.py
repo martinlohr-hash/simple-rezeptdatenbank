@@ -8,7 +8,7 @@ from pathlib import Path
 import json, shutil, tempfile, subprocess, sys
 subprocess.run([sys.executable,str(Path(__file__).with_name('build-website-assets.py'))],check=True,stdout=subprocess.DEVNULL)
 root=Path(__file__).resolve().parents[1]/'website'
-required=['index.html','preise.html','admin.html','impressum.html','datenschutz.html','vercel.json','landing.js','landing.css','campaign.js','funktionen.html','common.js','galerie.js','rechner.js']
+required=['index.html','preise.html','admin.html','impressum.html','datenschutz.html','vercel.json','home.js','home.css','landing.css','campaign.js','funktionen.html','common.js','galerie.js','rechner.js']
 for name in required:
  if not (root/name).is_file():raise SystemExit('Missing public website file: '+name)
 stage=Path(tempfile.mkdtemp(prefix='bildad-landing-deploy-'))

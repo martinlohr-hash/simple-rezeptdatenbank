@@ -9,7 +9,7 @@ class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*a,**kw):super().__init__(*a,directory=str(root),**kw)
  def do_GET(self):
   path=urlparse(self.path).path
-  if args.mock_signup and (path=='/landing.js' or path.startswith('/assets/landing.') and path.endswith('.js')):
+  if args.mock_signup and (path=='/home.js' or path.startswith('/assets/home.') and path.endswith('.js')):
    body=(root/path.lstrip('/')).read_text().replace('https://edtstcwavqaekjsyhtbv.supabase.co/functions/v1/bildad-waitlist','/__test-waitlist').encode()
    self.send_response(200);self.send_header('Content-Type','application/javascript');self.end_headers();self.wfile.write(body);return
   if path not in ['/'] and not Path(path).suffix and (root/(path.lstrip('/')+'.html')).exists():self.path=path+'.html'

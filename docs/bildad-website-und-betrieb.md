@@ -178,3 +178,10 @@ Beim Karten-Deployment wurde die App per CLI aus `website/mobil-abschnitte` (Bas
 Die zusätzlichen mobilen Karten wurden aus dem ausgelieferten HTML gesichert und mit main zusammengeführt. Persönliche Begrüßung, Artikelauswahl beim manuellen Einkauf, Kategorien und vollständige Einstellungen bleiben damit gemeinsam erhalten.
 
 Für App-Releases verbindlich: `python3 scripts/deploy-app.py`. Das Skript verlangt sauberes, gepushtes main, prüft Tests und Funktionsmerkmale und kontrolliert den Live-Stand vor und nach Veröffentlichung. `/release.json` enthält Commit und HTML-Prüfsumme. Ohne passenden Versionsnachweis stoppt der Ablauf; zuerst müssen Live-Änderungen gesichert und abgeglichen werden. `--expect-live-sha256` bestätigt ausschließlich einen solchen bereits geprüften Snapshot. Direkte manuelle CLI-Deployments umgehen diesen Schutz und dürfen für die App nicht verwendet werden.
+
+## Neue Startseite (21.12.2026, Branch `website/neue-startseite`)
+
+- Startseite neu aufgebaut: Aussage „Rechnung rein. Jedes Gericht neu gerechnet.“, Anmeldeformular direkt im ersten Bildschirm und noch einmal am Ende, Rechner mit Monatswirkung, Preise auf der Seite, auf dem Handy eine feste Leiste „Zugang anfragen“.
+- Quellen: `website/index.html`, `website/home.css`, `website/home.js`. `landing.css` gehört nur noch zu `/funktionen`, `landing.js` ist entfallen.
+- Beide Formulare nutzen `bildad-waitlist` unverändert (gleicher Einwilligungstext). Die Einwilligung klappt auf, sobald das E-Mail-Feld benutzt wird, und ist Pflicht.
+- Die Aussage „täglich neue Zugänge“ steht nicht mehr auf der Startseite.

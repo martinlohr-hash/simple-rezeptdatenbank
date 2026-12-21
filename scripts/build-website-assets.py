@@ -86,12 +86,12 @@ def write(name,extension,content):
 common=(root/'campaign.js').read_text()+'\n'+(root/'viewer.js').read_text()+'\n'+(root/'navigation.js').read_text()
 (root/'common.js').write_text(common)
 paths={}
-for name,source in [('common',common),('landing',(root/'landing.js').read_text()),('galerie',(root/'galerie.js').read_text()),('rechner',(root/'rechner.js').read_text())]:
+for name,source in [('common',common),('home',(root/'home.js').read_text()),('galerie',(root/'galerie.js').read_text()),('rechner',(root/'rechner.js').read_text())]:
     paths[(name,'js')]=write(name,'js',source)
 css=(root/'landing.css').read_text()
-for page,name in [('index.html','landing'),('funktionen.html','funktionen')]:
-    result=prune_css(css,(root/page).read_text())
-    paths[(name,'css')]=write(name,'css',result)
+paths[('funktionen','css')]=write('funktionen','css',prune_css(css,(root/'funktionen.html').read_text()))
+# Startseite: eigenes Stylesheet, ungekürzt
+paths[('home','css')]=write('home','css',(root/'home.css').read_text())
 for name in ['index.html','funktionen.html','preise.html']:
     page=root/name;text=page.read_text()
     for (stem,ext),path in paths.items():
